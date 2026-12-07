@@ -9,7 +9,7 @@
 - 로컬 산출물(`review-report-yyyy-mm-dd.md`, `PR.md`)과 민감 설정 파일(`local.properties`, 키스토어 등)은 커밋·push 대상에서 제외함.
 
 ## 브랜치와 레이블
-일반 작업 브랜치는 `develop`에서 분기해 `{label}/#{issue}-{slug}` 형식으로 생성하며 PR 기본 대상은 `develop`임.
+일반 작업 브랜치는 `develop`에서 분기해 `{label}/#{issue}-{slug}` 형식으로 생성하며, 연관 이슈가 없으면 이슈 번호를 생략한 `{label}/{slug}` 형식을 사용하고 PR 기본 대상은 `develop`임.
 - `feat`: 신규 기능 개발
 - `fix`: 일반 버그 수정
 - `hotfix`: 긴급 수정

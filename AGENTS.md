@@ -30,7 +30,8 @@
 - [git.md](docs/conventions/git.md): Git·커밋·브랜치 컨벤션 (권한 경계, `{label}/#{issue}-{slug}` 브랜치, `label: message` 커밋, 파일 수 상한)
 
 ### 에이전트 워크플로 및 스킬
-`docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`는 반복 실행하는 리뷰·커밋·PR 절차를 소유함.
+`docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`는 반복 실행하는 계획·리뷰·커밋·PR 절차를 소유함.
+- `imtwol-plan` ([plan.md](docs/workflows/plan.md)): 계획 모드 확인, `develop` 동기화·기능 브랜치 분기 및 배치 기반 구현 계획 수립
 - `imtwol-code-review` ([code-review.md](docs/workflows/code-review.md)): PR·브랜치·작업 트리 diff 검토 및 로컬 리뷰 보고서 작성
 - `imtwol-commit` ([commit.md](docs/workflows/commit.md)): 변경 분할, 파일 수 상한 점검 및 컨벤션 기반 커밋
 - `imtwol-pull-request` ([pull-request.md](docs/workflows/pull-request.md)): 선행 리뷰, 검증, 본문 작성 및 승인 기반 `develop` 대상 PR 생성
