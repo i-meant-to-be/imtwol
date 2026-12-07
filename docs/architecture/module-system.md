@@ -1,0 +1,77 @@
+# 모듈 시스템과 프로젝트 구조
+이 문서는 [아키텍처 가이드](../ARCHITECTURE.md)가 편입한 상세 계약으로, 각 Gradle 모듈의 책임, 의존성 규칙 및 `목표` 프로젝트 구조를 정의함.
+
+## 모듈 구성 및 책임
+앱의 기능 범위가 명확하고 추가 화면 확장 가능성이 낮으므로 기능 계층을 여러 모듈로 쪼개지 않고 단일 `:feature` 모듈로 운영하는 실용적 멀티 모듈 구조를 `목표`로 함.
+- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션 연결을 소유함.
+- **`:feature`**: 단일 기능 모듈로 [스플래시](../screens/splash.md), [메인](../screens/main.md), [즐겨찾기 추가](../screens/favorite-add.md) 등 모든 화면의 MVI(`Contract`, `ViewModel`), Compose `Screen`·`Content`, 전용 UI 컴포넌트와 테마를 소유함.
+- **`:domain`**: 순수 Kotlin(JVM) 모듈임. 도메인 모델, MAC 정규화·포트 및 주소 검증 규칙, Repository 인터페이스, UseCase, UI와 무관한 도메인 결과·오류 모델을 소유함.
+- **`:data`**: 외부 통신 및 로컬 데이터 접근 구현을 소유함. UDP 매직 패킷 송신 데이터 소스, 네트워크 연결 상태 조회, Typed `DataStore<T>`(JSON `Serializer`) 로컬 저장소 및 `:domain`의 Repository 구현체를 담당함.
+- **`:common` (선택 사항)**: 둘 이상의 모듈에서 실제로 함께 사용하는 플랫폼 독립 공통 유틸리티나 기반 모델이 생길 때만 추가함. 단일 모듈에서만 쓰는 코드를 모아두는 용도로 미리 생성하지 않음.
+
+## 의존성 방향과 경계
+모든 의존성은 안쪽 도메인 계층을 향하며 순환 참조와 계층 우회를 금지함.
+```mermaid
+flowchart TD
+    APP[":app"] --> FEAT[":feature"]
+    APP --> DATA[":data"]
+    APP --> DOM[":domain"]
+    FEAT --> DOM
+    DATA --> DOM
+    APP -. "선택 도입 시" .-> COM[":common"]
+    FEAT -. "선택 도입 시" .-> COM
+    DATA -. "선택 도입 시" .-> COM
+    DOM -. "선택 도입 시" .-> COM
+```
+- **허용 의존성**:
+  - `:app` → `:feature`, `:data`, `:domain` (및 도입 시 `:common`): 앱 루트 네비게이션 조립과 의존성 바인딩 연결 목적에 한함. `:app`에서 Repository 구현체를 직접 호출해 비즈니스 로직을 수행하지 않음.
+  - `:feature` → `:domain` (및 도입 시 `:common`): UseCase, 도메인 모델, 검증 규칙 호출 목적임.
+  - `:data` → `:domain` (및 도입 시 `:common`): Repository 인터페이스 구현과 도메인 모델·오류 변환 목적임.
+- **금지 의존성**:
+  - `:feature` → `:data`, `:app` 금지 (UI 계층이 데이터 소스 구현이나 앱 진입점을 직접 참조하지 않음)
+  - `:data` → `:feature`, `:app` 금지 (데이터 계층이 UI 상태나 화면 정책을 알지 못함)
+  - `:domain` → Android Framework, `:data`, `:feature`, `:app` 금지
+  - 별도 `:navigation` 전용 모듈이나 `:feature:*` 다중 분할 모듈의 임의 도입 금지
+
+## 현재 상태와 목표 프로젝트 구조
+현재 `settings.gradle.kts`는 `:app` 단일 모듈만 포함하며, 구현 진행 시 아래 `목표` 구조로 모듈과 패키지를 배치함.
+```text
+imtwol/
+├── gradle/
+│   └── libs.versions.toml
+├── app/                                 # Android 진입점 및 Composition Root
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       └── java/com/imeanttobe/wol/
+│           ├── MainActivity.kt
+│           ├── navigation/              # 최상위 화면 라우팅 연결
+│           └── di/                      # 모듈 간 의존성 바인딩 조립
+├── feature/                             # 목표: 모든 화면 UI 및 MVI 관리 단일 기능 모듈
+│   └── src/main/java/com/imeanttobe/wol/feature/
+│       ├── theme/                       # Material 3 Color, Type, Theme
+│       ├── component/                   # 공용 입력 폼 등 UI 컴포넌트
+│       ├── splash/                      # SplashContract, ViewModel, Screen
+│       ├── main/                        # Main(연결·기록·설정) Contract, ViewModel, Screen
+│       └── favoriteadd/                 # FavoriteAdd Contract, ViewModel, Screen
+├── domain/                              # 목표: 순수 Kotlin 도메인 규칙 및 인터페이스
+│   └── src/main/kotlin/com/imeanttobe/wol/domain/
+│       ├── model/
+│       ├── repository/
+│       └── usecase/
+├── data/                                # 목표: UDP·네트워크·로컬 데이터 소스 및 Repository 구현
+│   └── src/main/java/com/imeanttobe/wol/data/
+│       ├── network/                     # UDP 매직 패킷 송신 및 네트워크 상태 확인
+│       ├── local/                       # Typed DataStore<T>, JSON Serializer, 로컬 모델
+│       └── repository/
+└── common/                              # 목표(선택): 다중 모듈 공유 유틸리티 발생 시에만 추가
+```
+- 현재 `:app` 안에 있는 `ui/theme/` 등 초기 템플릿 코드는 `:feature` 모듈 도입 시점에 `:feature`로 이전함.
+- `settings.gradle.kts`에 모듈이 실제 추가·변경되면 본 문서의 현재 상태 설명도 함께 갱신함.
+
+## 로컬 영속 저장소 계약
+`:data` 모듈은 Protobuf와 SQLite 없이 Jetpack DataStore의 커스텀 `Serializer<T>`와 `kotlinx.serialization` JSON을 조합해 영속 데이터를 관리함.
+- **단일 루트 스냅샷 모델**: `favorites`(최대 30개), `histories`(최대 100개), `selectedFavoriteId`, `themeMode`를 하나의 `@Serializable` 데이터 모델로 저장함. 개수 상한·중복 병합·FIFO 정리 규칙은 [기능 정책서](../wiki.md)를 따름.
+- **원자적 갱신**: 즐겨찾기 추가·삭제와 `selectedFavoriteId`·`histories` 동시 변경은 `dataStore.updateData { ... }` 단일 블록 안에서 원자적으로 처리해 상태 불일치를 방지함.
+- **하위 호환성**: JSON 설정에 `ignoreUnknownKeys = true`를 적용하고 신규 필드는 항상 기본값을 부여해 별도 마이그레이션 없이 스키마 확장을 지원함.
+- **손상 감지 및 폴백 연계**: JSON 역직렬화 실패 시 `Serializer.readFrom()`에서 `CorruptionException`을 전파하여 [스플래시 화면](../screens/splash.md)의 초기화 복구 및 인메모리 임시 모드 분기와 연결함.
+- **의존성 경계**: 직렬화 모델(`@Serializable`)과 `DataStore` 접근은 `:data` 내부에만 격리하며 `:domain`과 `:feature`에 노출하지 않음.

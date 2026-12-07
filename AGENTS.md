@@ -1,0 +1,52 @@
+# AGENTS.md
+이 문서는 `imtwol` 저장소의 서비스 개요, 문서 체계, 검증 기준 및 에이전트 작업·동기화 원칙을 정의함.
+
+## 서비스 개요
+`imtwol`(*I meant to wake (my desktop) on lan*)은 WoL을 위한 Android 앱임.
+- Google Play 스토어 배포를 목표로 하며 단방향 매직 패킷 송신, 원탭 재전송, 즐겨찾기 및 최근 기록 관리에 집중함.
+- 기술 환경은 Android(`com.imeanttobe.wol`, `minSdk = 30`), Kotlin, Jetpack Compose, Material 3, 멀티 모듈 + 단일 `UiState` 기반 MVI + UDF임.
+
+## 문서 체계
+제품 기획, 화면 설계, 기술 아키텍처, 작업 컨벤션과 워크플로는 다섯 계층으로 분리해 관리함.
+
+### 기능 정책서
+[wiki.md](docs/wiki.md)는 구현 기술과 무관한 순수 도메인·기능 정책을 소유함.
+- 입력 검증·정규화, WoL 송신, 최근 기록·즐겨찾기, 상태 동기화, 저장소 오류 폴백 규칙을 정의함.
+- 라이브러리, 클래스명, UI 위젯명 등 기술 종속 표현을 기재하지 않음.
+
+### 화면 정의서
+`docs/screens/*.md`는 화면별 UI 레이아웃, 컴포넌트 배치 근거, 인터랙션 흐름 및 구현 의도를 소유함.
+- [splash.md](docs/screens/splash.md): 스플래시 화면 (로고, 로컬 저장소 선로드, 저장소 오류 폴백 흐름)
+- [main.md](docs/screens/main.md): 메인 화면 (`연결`, `기록`, `설정` 하단 3탭 구조와 모드·인터랙션 설계)
+- [favorite-add.md](docs/screens/favorite-add.md): 즐겨찾기 추가 화면 (단독 등록 및 기존 즐겨찾기 수정 겸용)
+
+### 기술 아키텍처
+[ARCHITECTURE.md](docs/ARCHITECTURE.md)는 기술 아키텍처의 단일 진입점이며 `docs/architecture/*.md` 상세 계약을 편입함.
+- 핵심 불변조건과 작업별 필수 읽기 경로를 제공하며, 세부 모듈 경계([module-system.md](docs/architecture/module-system.md))와 MVI + UDF 규칙([mvi-ui.md](docs/architecture/mvi-ui.md))은 진입점을 통해 탐색함.
+
+### 프로젝트 컨벤션
+`docs/conventions/*.md`는 코드·문서·Git 작업 시 일관되게 지켜야 하는 공통 규칙을 소유함.
+- [docs.md](docs/conventions/docs.md): 문서 작성 컨벤션 (Markdown 형식, 제목 요약·리스트 구조, 분량 제한, 소유권, 링크·갱신 규칙)
+- [git.md](docs/conventions/git.md): Git·커밋·브랜치 컨벤션 (권한 경계, `{label}/#{issue}-{slug}` 브랜치, `label: message` 커밋, 파일 수 상한)
+
+### 에이전트 워크플로 및 스킬
+`docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`는 반복 실행하는 리뷰·커밋·PR 절차를 소유함.
+- `imtwol-code-review` ([code-review.md](docs/workflows/code-review.md)): PR·브랜치·작업 트리 diff 검토 및 로컬 리뷰 보고서 작성
+- `imtwol-commit` ([commit.md](docs/workflows/commit.md)): 변경 분할, 파일 수 상한 점검 및 컨벤션 기반 커밋
+- `imtwol-pull-request` ([pull-request.md](docs/workflows/pull-request.md)): 선행 리뷰, 검증, 본문 작성 및 승인 기반 `develop` 대상 PR 생성
+
+## 작업 및 문서 동기화 원칙
+코드와 문서가 어긋나지 않도록 모든 작업 전후에 아래 규칙을 준수함.
+- 코드 변경 전에 [wiki.md](docs/wiki.md), 관련 `docs/screens/*.md`, [ARCHITECTURE.md](docs/ARCHITECTURE.md)의 작업별 세부 문서, 적용 대상 `docs/conventions/*.md`를 먼저 확인함.
+- 문서·템플릿·스킬을 작성하거나 수정할 때는 [docs.md](docs/conventions/docs.md)를, Git·커밋·PR 작업 시에는 [git.md](docs/conventions/git.md)와 해당 스킬 워크플로를 따름.
+- 기능 정책 변경은 [wiki.md](docs/wiki.md)에, 화면 구성·UX 변경은 `docs/screens/*.md`에, 모듈·상태 관리 계약 변경은 [ARCHITECTURE.md](docs/ARCHITECTURE.md) 및 `docs/architecture/*.md`에 즉시 반영함.
+- 정책·아키텍처 경계가 모호하거나 상위 계약과 충돌하면 임의로 추측해 구현하지 않고 중단 후 사용자에게 확인함.
+
+## 검증 기준
+변경 범위에 맞는 검증을 실행하고 실제 실행 결과만 정직하게 보고함.
+- **단위 테스트**: `./gradlew testDebugUnitTest`
+- **Lint 검사**: `./gradlew lintDebug`
+- **디버그 빌드**: `./gradlew assembleDebug`
+- **통합 검증 (PR 기준)**: `./gradlew testDebugUnitTest lintDebug assembleDebug`
+- **문서 전용 변경**: `git diff --check` 및 내부 상대 링크·컨벤션 점검
+- 실행하지 못한 검증은 통과로 적지 않으며 미실행 명령, 사유, 잔여 위험을 함께 보고함.

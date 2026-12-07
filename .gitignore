@@ -227,3 +227,8 @@ obj/
 
 ### AndroidStudio Patch ###
 !/gradle/wrapper/gradle-wrapper.jar
+
+
+### Local Agent Workflow Artifacts ###
+review-report-*.md
+PR.md
