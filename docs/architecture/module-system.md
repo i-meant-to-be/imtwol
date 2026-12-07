@@ -34,7 +34,7 @@ flowchart TD
   - 별도 `:navigation` 전용 모듈이나 `:feature:*` 다중 분할 모듈의 임의 도입 금지
 
 ## 현재 상태와 목표 프로젝트 구조
-현재 `settings.gradle.kts`는 `:app` 단일 모듈만 포함하며, 구현 진행 시 아래 `목표` 구조로 모듈과 패키지를 배치함.
+현재 `settings.gradle.kts`는 `:app`, `:domain`, `:data` 모듈을 포함하며, 향후 `:feature` 도입 시 아래 `목표` 구조로 모듈과 패키지를 배치함.
 ```text
 imtwol/
 ├── gradle/
@@ -43,9 +43,10 @@ imtwol/
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       └── java/com/imeanttobe/wol/
+│           ├── ImtwolApplication.kt
 │           ├── MainActivity.kt
-│           ├── navigation/              # 최상위 화면 라우팅 연결
-│           └── di/                      # 모듈 간 의존성 바인딩 조립
+│           ├── navigation/              # 목표: 최상위 화면 라우팅 연결
+│           └── di/                      # 목표: 모듈 간 의존성 바인딩 조립
 ├── feature/                             # 목표: 모든 화면 UI 및 MVI 관리 단일 기능 모듈
 │   └── src/main/java/com/imeanttobe/wol/feature/
 │       ├── theme/                       # Material 3 Color, Type, Theme
@@ -53,16 +54,16 @@ imtwol/
 │       ├── splash/                      # SplashContract, ViewModel, Screen
 │       ├── main/                        # Main(연결·기록·설정) Contract, ViewModel, Screen
 │       └── favoriteadd/                 # FavoriteAdd Contract, ViewModel, Screen
-├── domain/                              # 목표: 순수 Kotlin 도메인 규칙 및 인터페이스
+├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
-│       ├── model/
-│       ├── repository/
-│       └── usecase/
-├── data/                                # 목표: UDP·네트워크·로컬 데이터 소스 및 Repository 구현
+│       ├── model/                       # 목표: 도메인 모델 및 오류·결과 타입
+│       ├── repository/                  # 목표: Repository 인터페이스
+│       └── usecase/                     # 목표: 도메인 UseCase
+├── data/                                # UDP·네트워크·로컬 데이터 소스 및 Repository 구현
 │   └── src/main/java/com/imeanttobe/wol/data/
-│       ├── network/                     # UDP 매직 패킷 송신 및 네트워크 상태 확인
-│       ├── local/                       # Typed DataStore<T>, JSON Serializer, 로컬 모델
-│       └── repository/
+│       ├── network/                     # 목표: UDP 매직 패킷 송신 및 네트워크 상태 확인
+│       ├── local/                       # 목표: Typed DataStore<T>, JSON Serializer, 로컬 모델
+│       └── repository/                  # 목표: Repository 구현체 및 매퍼
 └── common/                              # 목표(선택): 다중 모듈 공유 유틸리티 발생 시에만 추가
 ```
 - 현재 `:app` 안에 있는 `ui/theme/` 등 초기 템플릿 코드는 `:feature` 모듈 도입 시점에 `:feature`로 이전함.
@@ -75,3 +76,9 @@ imtwol/
 - **하위 호환성**: JSON 설정에 `ignoreUnknownKeys = true`를 적용하고 신규 필드는 항상 기본값을 부여해 별도 마이그레이션 없이 스키마 확장을 지원함.
 - **손상 감지 및 폴백 연계**: JSON 역직렬화 실패 시 `Serializer.readFrom()`에서 `CorruptionException`을 전파하여 [스플래시 화면](../screens/splash.md)의 초기화 복구 및 인메모리 임시 모드 분기와 연결함.
 - **의존성 경계**: 직렬화 모델(`@Serializable`)과 `DataStore` 접근은 `:data` 내부에만 격리하며 `:domain`과 `:feature`에 노출하지 않음.
+
+## 의존성 관리와 DI 구성
+모듈 간 DI 바인딩과 Gradle 의존성 카탈로그를 일관된 기준으로 관리함.
+- **Hilt 적용 범위**: `:app`, `:data` 및 향후 `:feature` 모듈에 Hilt와 KSP를 적용해 의존성을 조립함.
+- **`:domain` 순수성 유지**: `:domain` 모듈은 Android 및 Hilt 런타임에 의존하지 않으며, 생성자 주입 표기가 필요할 때만 순수 JVM 어노테이션인 `javax.inject`를 사용함.
+- **Version Catalog 작성 규칙**: `gradle/libs.versions.toml`의 `[versions]`, `[libraries]`, `[plugins]` 각 섹션에는 공통 세부 그룹명(`# Build`, `# AndroidX`, `# Compose`, `# Coroutines`, `# Serialization`, `# DataStore`, `# Hilt`, `# Test` 등)을 주석으로 표기하고 각 그룹 사이에 빈 줄을 한 줄씩 두어 구분함.
