@@ -8,6 +8,7 @@
 - **UI 프레임워크**: Android(`minSdk = 30`), Kotlin, Jetpack Compose, Material 3
 - **기본 패키지**: `com.imeanttobe.wol`
 - **로컬 영속 저장소**: Typed `DataStore<T>` + `kotlinx.serialization` JSON `Serializer` (단일 `@Serializable` 루트 스냅샷 모델)
+- **의존성 주입(DI)**: Hilt + KSP (`:app`, `:data`, 향후 `:feature`에 적용하며 `:domain`은 순수 JVM 유지를 위해 `javax.inject`만 허용)
 
 ## 핵심 불변조건
 구현 편의나 코드량 축소를 이유로 아래 계층·상태 경계를 약화하지 않음.
@@ -35,6 +36,6 @@
 
 ## 현재 구조와 목표 구조 해석
 저장소가 초기 부트스트랩에서 단계적으로 전환되는 동안 현재 코드와 `목표` 구조를 구분해 해석함.
-- 현재 저장소는 `:app` 단일 모듈 초기 상태이며, 아키텍처 문서는 승인된 `목표` 멀티 모듈 계약을 정의함.
+- 현재 저장소는 `:app`, `:domain`, `:data` 모듈이 구성된 단계이며, `:feature`와 선택 모듈 `:common`은 `목표` 멀티 모듈 계약을 정의함.
 - 목표 모듈이 아직 분리되지 않았다는 사실만으로 문서 불일치로 판단하지 않되, 신규 기능·모듈 구현 시 목표 경계를 준수함.
 - 본 문서와 세부 문서의 코드 조각은 핵심 계약을 설명하기 위한 개념 예시이며 `package`, `import`, 보일러플레이트는 생략함.

@@ -16,7 +16,7 @@
 data class ConnectUiState(
     val mode: InputMode = InputMode.DirectInput,
     val favorites: List<FavoriteUiModel> = emptyList(),
-    val selectedFavoriteId: Long? = null,
+    val selectedFavoriteId: String? = null,
     val macInput: String = "",
     val hostInput: String = "",
     val portInput: String = "",
@@ -27,7 +27,7 @@ data class ConnectUiState(
 )
 
 sealed interface ConnectIntent {
-    data class SelectFavorite(val id: Long) : ConnectIntent
+    data class SelectFavorite(val id: String) : ConnectIntent
     data object SelectDirectInput : ConnectIntent
     data class ChangeMac(val value: String) : ConnectIntent
     data object ClickConnect : ConnectIntent
