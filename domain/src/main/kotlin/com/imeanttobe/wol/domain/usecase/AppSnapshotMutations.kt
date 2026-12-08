@@ -1,0 +1,360 @@
+package com.imeanttobe.wol.domain.usecase
+
+import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.DeletedFavorite
+import com.imeanttobe.wol.domain.model.DeletedHistory
+import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSortOrder
+import com.imeanttobe.wol.domain.model.SendHistory
+import com.imeanttobe.wol.domain.model.SnapshotMutation
+import com.imeanttobe.wol.domain.model.StorageWriteError
+import com.imeanttobe.wol.domain.model.ThemeMode
+import com.imeanttobe.wol.domain.model.WolTarget
+import com.imeanttobe.wol.domain.model.sortedByOrder
+
+internal data class SendRecordOutcome(
+    val savedFavorite: Favorite?,
+    val favoriteSaveError: StorageWriteError?,
+)
+
+internal object AppSnapshotMutations {
+    fun resolveSelectedFavoriteId(
+        favorites: List<Favorite>,
+        preferredId: String?,
+        sortOrder: FavoriteSortOrder,
+    ): String? {
+        if (favorites.isEmpty()) {
+            return null
+        }
+        if (preferredId != null && favorites.any { it.id == preferredId }) {
+            return preferredId
+        }
+        return favorites.sortedByOrder(sortOrder).first().id
+    }
+
+    fun recordSendSuccess(
+        current: AppSnapshot,
+        target: WolTarget,
+        alias: String,
+        saveToFavorite: Boolean,
+        nowEpochMillis: Long,
+        generateId: () -> String,
+    ): SnapshotMutation.Commit<SendRecordOutcome> {
+        val existingHistory = current.histories.firstOrNull { it.target == target }
+        val mergedAlias = alias.ifBlank { existingHistory?.alias.orEmpty() }
+        val mergedHistory = existingHistory?.copy(
+            alias = mergedAlias,
+            sentAtEpochMillis = nowEpochMillis,
+        ) ?: SendHistory(
+            id = generateId(),
+            target = target,
+            alias = mergedAlias,
+            sentAtEpochMillis = nowEpochMillis,
+        )
+        val nextHistories = upsertAndSortHistories(current.histories, mergedHistory)
+
+        val existingFavorite = current.favorites.firstOrNull { it.target == target }
+        val nextFavorites: List<Favorite>
+        val nextSelectedId: String?
+        val savedFavorite: Favorite?
+        val favoriteSaveError: StorageWriteError?
+
+        if (saveToFavorite) {
+            if (existingFavorite != null) {
+                val updated = existingFavorite.copy(
+                    alias = alias.ifBlank { existingFavorite.alias },
+                    updatedAtEpochMillis = nowEpochMillis,
+                    lastUsedAtEpochMillis = nowEpochMillis,
+                )
+                nextFavorites = current.favorites.map { if (it.id == existingFavorite.id) updated else it }
+                nextSelectedId = updated.id
+                savedFavorite = updated
+                favoriteSaveError = null
+            } else if (current.favorites.size >= AppSnapshot.MAX_FAVORITES) {
+                nextFavorites = current.favorites
+                nextSelectedId = resolveSelectedFavoriteId(
+                    favorites = nextFavorites,
+                    preferredId = current.selectedFavoriteId,
+                    sortOrder = current.favoriteSortOrder,
+                )
+                savedFavorite = null
+                favoriteSaveError = StorageWriteError.FavoriteLimitExceeded
+            } else {
+                val added = Favorite(
+                    id = generateId(),
+                    target = target,
+                    alias = alias,
+                    createdAtEpochMillis = nowEpochMillis,
+                    updatedAtEpochMillis = nowEpochMillis,
+                    lastUsedAtEpochMillis = nowEpochMillis,
+                )
+                nextFavorites = current.favorites + added
+                nextSelectedId = added.id
+                savedFavorite = added
+                favoriteSaveError = null
+            }
+        } else {
+            nextFavorites = if (existingFavorite != null) {
+                current.favorites.map {
+                    if (it.id == existingFavorite.id) {
+                        it.copy(lastUsedAtEpochMillis = nowEpochMillis)
+                    } else {
+                        it
+                    }
+                }
+            } else {
+                current.favorites
+            }
+            nextSelectedId = resolveSelectedFavoriteId(
+                favorites = nextFavorites,
+                preferredId = current.selectedFavoriteId,
+                sortOrder = current.favoriteSortOrder,
+            )
+            savedFavorite = null
+            favoriteSaveError = null
+        }
+
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(
+                favorites = nextFavorites,
+                histories = nextHistories,
+                selectedFavoriteId = nextSelectedId,
+            ),
+            result = SendRecordOutcome(
+                savedFavorite = savedFavorite,
+                favoriteSaveError = favoriteSaveError,
+            ),
+        )
+    }
+
+    fun upsertFavorite(
+        current: AppSnapshot,
+        target: WolTarget,
+        alias: String,
+        keepExistingAliasWhenBlank: Boolean,
+        nowEpochMillis: Long,
+        generateId: () -> String,
+    ): SnapshotMutation<Favorite> {
+        val existing = current.favorites.firstOrNull { it.target == target }
+        if (existing != null) {
+            val nextAlias = if (keepExistingAliasWhenBlank) alias.ifBlank { existing.alias } else alias
+            val updated = existing.copy(
+                alias = nextAlias,
+                updatedAtEpochMillis = nowEpochMillis,
+            )
+            val nextFavorites = current.favorites.map { if (it.id == existing.id) updated else it }
+            val nextSelectedId = resolveSelectedFavoriteId(
+                favorites = nextFavorites,
+                preferredId = current.selectedFavoriteId,
+                sortOrder = current.favoriteSortOrder,
+            )
+            return SnapshotMutation.Commit(
+                newSnapshot = current.copy(
+                    favorites = nextFavorites,
+                    selectedFavoriteId = nextSelectedId,
+                ),
+                result = updated,
+            )
+        }
+
+        if (current.favorites.size >= AppSnapshot.MAX_FAVORITES) {
+            return SnapshotMutation.Abort(StorageWriteError.FavoriteLimitExceeded)
+        }
+
+        val added = Favorite(
+            id = generateId(),
+            target = target,
+            alias = alias,
+            createdAtEpochMillis = nowEpochMillis,
+            updatedAtEpochMillis = nowEpochMillis,
+            lastUsedAtEpochMillis = null,
+        )
+        val nextFavorites = current.favorites + added
+        val nextSelectedId = if (current.favorites.isEmpty()) {
+            added.id
+        } else {
+            resolveSelectedFavoriteId(
+                favorites = nextFavorites,
+                preferredId = current.selectedFavoriteId,
+                sortOrder = current.favoriteSortOrder,
+            )
+        }
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(
+                favorites = nextFavorites,
+                selectedFavoriteId = nextSelectedId,
+            ),
+            result = added,
+        )
+    }
+
+    fun updateFavorite(
+        current: AppSnapshot,
+        favoriteId: String,
+        target: WolTarget,
+        alias: String,
+        nowEpochMillis: Long,
+    ): SnapshotMutation<Favorite> {
+        val existing = current.favorites.firstOrNull { it.id == favoriteId }
+            ?: return SnapshotMutation.Abort(StorageWriteError.FavoriteNotFound)
+        if (current.favorites.any { it.id != favoriteId && it.target == target }) {
+            return SnapshotMutation.Abort(StorageWriteError.DuplicateFavoriteTarget)
+        }
+
+        val updated = existing.copy(
+            target = target,
+            alias = alias,
+            updatedAtEpochMillis = nowEpochMillis,
+        )
+        val nextFavorites = current.favorites.map { if (it.id == favoriteId) updated else it }
+        val nextSelectedId = resolveSelectedFavoriteId(
+            favorites = nextFavorites,
+            preferredId = current.selectedFavoriteId,
+            sortOrder = current.favoriteSortOrder,
+        )
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(
+                favorites = nextFavorites,
+                selectedFavoriteId = nextSelectedId,
+            ),
+            result = updated,
+        )
+    }
+
+    fun deleteFavorite(
+        current: AppSnapshot,
+        favoriteId: String,
+    ): SnapshotMutation<DeletedFavorite> {
+        val removed = current.favorites.firstOrNull { it.id == favoriteId }
+            ?: return SnapshotMutation.Abort(StorageWriteError.FavoriteNotFound)
+        val remaining = current.favorites.filterNot { it.id == favoriteId }
+        val preferred = if (current.selectedFavoriteId == favoriteId) null else current.selectedFavoriteId
+        val nextSelectedId = resolveSelectedFavoriteId(
+            favorites = remaining,
+            preferredId = preferred,
+            sortOrder = current.favoriteSortOrder,
+        )
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(
+                favorites = remaining,
+                selectedFavoriteId = nextSelectedId,
+            ),
+            result = DeletedFavorite(
+                favorite = removed,
+                previousSelectedFavoriteId = current.selectedFavoriteId,
+            ),
+        )
+    }
+
+    fun restoreFavorite(
+        current: AppSnapshot,
+        deleted: DeletedFavorite,
+    ): SnapshotMutation<Favorite> {
+        val favorite = deleted.favorite
+        current.favorites.firstOrNull { it.id == favorite.id }?.let {
+            return SnapshotMutation.Commit(current, it)
+        }
+        if (current.favorites.any { it.target == favorite.target }) {
+            return SnapshotMutation.Abort(StorageWriteError.DuplicateFavoriteTarget)
+        }
+        if (current.favorites.size >= AppSnapshot.MAX_FAVORITES) {
+            return SnapshotMutation.Abort(StorageWriteError.FavoriteLimitExceeded)
+        }
+
+        val nextFavorites = current.favorites + favorite
+        val preferred = when {
+            deleted.previousSelectedFavoriteId == favorite.id -> favorite.id
+            current.selectedFavoriteId == null -> favorite.id
+            else -> current.selectedFavoriteId
+        }
+        val nextSelectedId = resolveSelectedFavoriteId(
+            favorites = nextFavorites,
+            preferredId = preferred,
+            sortOrder = current.favoriteSortOrder,
+        )
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(
+                favorites = nextFavorites,
+                selectedFavoriteId = nextSelectedId,
+            ),
+            result = favorite,
+        )
+    }
+
+    fun selectFavorite(
+        current: AppSnapshot,
+        favoriteId: String,
+    ): SnapshotMutation<String> {
+        if (current.favorites.none { it.id == favoriteId }) {
+            return SnapshotMutation.Abort(StorageWriteError.FavoriteNotFound)
+        }
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(selectedFavoriteId = favoriteId),
+            result = favoriteId,
+        )
+    }
+
+    fun updateFavoriteSortOrder(
+        current: AppSnapshot,
+        sortOrder: FavoriteSortOrder,
+    ): SnapshotMutation<FavoriteSortOrder> = SnapshotMutation.Commit(
+        newSnapshot = current.copy(favoriteSortOrder = sortOrder),
+        result = sortOrder,
+    )
+
+    fun deleteHistory(
+        current: AppSnapshot,
+        historyId: String,
+    ): SnapshotMutation<DeletedHistory?> {
+        val removed = current.histories.firstOrNull { it.id == historyId }
+            ?: return SnapshotMutation.Commit(current, null)
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(
+                histories = current.histories.filterNot { it.id == historyId },
+            ),
+            result = DeletedHistory(removed),
+        )
+    }
+
+    fun restoreHistory(
+        current: AppSnapshot,
+        deleted: DeletedHistory,
+    ): SnapshotMutation<SendHistory> {
+        val history = deleted.history
+        current.histories.firstOrNull { it.id == history.id }?.let {
+            return SnapshotMutation.Commit(current, it)
+        }
+
+        val existingSameTarget = current.histories.firstOrNull { it.target == history.target }
+        val chosen = if (existingSameTarget != null && existingSameTarget.sentAtEpochMillis > history.sentAtEpochMillis) {
+            existingSameTarget
+        } else {
+            history
+        }
+        val nextHistories = upsertAndSortHistories(current.histories, chosen)
+        return SnapshotMutation.Commit(
+            newSnapshot = current.copy(histories = nextHistories),
+            result = chosen,
+        )
+    }
+
+    fun clearHistories(current: AppSnapshot): SnapshotMutation<Unit> = SnapshotMutation.Commit(
+        newSnapshot = current.copy(histories = emptyList()),
+        result = Unit,
+    )
+
+    fun updateThemeMode(
+        current: AppSnapshot,
+        themeMode: ThemeMode,
+    ): SnapshotMutation<ThemeMode> = SnapshotMutation.Commit(
+        newSnapshot = current.copy(themeMode = themeMode),
+        result = themeMode,
+    )
+
+    private fun upsertAndSortHistories(
+        histories: List<SendHistory>,
+        history: SendHistory,
+    ): List<SendHistory> = (histories.filterNot { it.target == history.target } + history)
+        .sortedWith(compareByDescending<SendHistory> { it.sentAtEpochMillis }.thenBy { it.id })
+        .take(AppSnapshot.MAX_HISTORIES)
+}
