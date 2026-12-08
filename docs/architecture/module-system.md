@@ -56,9 +56,10 @@ imtwol/
 │       └── favoriteadd/                 # FavoriteAdd Contract, ViewModel, Screen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
-│       ├── model/                       # 목표: 도메인 모델 및 오류·결과 타입
-│       ├── repository/                  # 목표: Repository 인터페이스
-│       └── usecase/                     # 목표: 도메인 UseCase
+│       ├── model/                       # 도메인 모델 및 오류·결과 타입
+│       ├── validator/                   # MAC·주소·포트 정규화 및 검증 규칙
+│       ├── repository/                  # Repository 인터페이스
+│       └── usecase/                     # 도메인 UseCase
 ├── data/                                # UDP·네트워크·로컬 데이터 소스 및 Repository 구현
 │   └── src/main/java/com/imeanttobe/wol/data/
 │       ├── network/                     # 목표: UDP 매직 패킷 송신 및 네트워크 상태 확인
@@ -71,7 +72,7 @@ imtwol/
 
 ## 로컬 영속 저장소 계약
 `:data` 모듈은 Protobuf와 SQLite 없이 Jetpack DataStore의 커스텀 `Serializer<T>`와 `kotlinx.serialization` JSON을 조합해 영속 데이터를 관리함.
-- **단일 루트 스냅샷 모델**: `favorites`(최대 30개), `histories`(최대 100개), `selectedFavoriteId`, `themeMode`를 하나의 `@Serializable` 데이터 모델로 저장함. 개수 상한·중복 병합·FIFO 정리 규칙은 [기능 정책서](../wiki.md)를 따름.
+- **단일 루트 스냅샷 모델**: `favorites`(최대 30개), `histories`(최대 100개), `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`를 하나의 `@Serializable` 데이터 모델로 저장함. 개수 상한·중복 병합·FIFO 정리 규칙은 [기능 정책서](../wiki.md)를 따름.
 - **원자적 갱신**: 즐겨찾기 추가·삭제와 `selectedFavoriteId`·`histories` 동시 변경은 `dataStore.updateData { ... }` 단일 블록 안에서 원자적으로 처리해 상태 불일치를 방지함.
 - **하위 호환성**: JSON 설정에 `ignoreUnknownKeys = true`를 적용하고 신규 필드는 항상 기본값을 부여해 별도 마이그레이션 없이 스키마 확장을 지원함.
 - **손상 감지 및 폴백 연계**: JSON 역직렬화 실패 시 `Serializer.readFrom()`에서 `CorruptionException`을 전파하여 [스플래시 화면](../screens/splash.md)의 초기화 복구 및 인메모리 임시 모드 분기와 연결함.
