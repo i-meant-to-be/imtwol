@@ -1,4 +1,4 @@
-package com.imeanttobe.wol.ui.theme
+package com.imeanttobe.wol.feature.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -34,7 +34,7 @@ flowchart TD
   - 별도 `:navigation` 전용 모듈이나 `:feature:*` 다중 분할 모듈의 임의 도입 금지
 
 ## 현재 상태와 목표 프로젝트 구조
-현재 `settings.gradle.kts`는 `:app`, `:domain`, `:data` 모듈을 포함하며, 향후 `:feature` 도입 시 아래 `목표` 구조로 모듈과 패키지를 배치함.
+현재 `settings.gradle.kts`는 `:app`, `:feature`, `:domain`, `:data` 모듈을 포함하며, 선택 모듈인 `:common`과 미구현 패키지는 아래 `목표` 구조에 맞춰 배치함.
 ```text
 imtwol/
 ├── gradle/
@@ -47,13 +47,13 @@ imtwol/
 │           ├── MainActivity.kt
 │           ├── navigation/              # 목표: 최상위 화면 라우팅 연결
 │           └── di/                      # 목표: 모듈 간 의존성 바인딩 조립
-├── feature/                             # 목표: 모든 화면 UI 및 MVI 관리 단일 기능 모듈
+├── feature/                             # 모든 화면 UI 및 MVI 관리 단일 기능 모듈
 │   └── src/main/java/com/imeanttobe/wol/feature/
-│       ├── theme/                       # Material 3 Color, Type, Theme
-│       ├── component/                   # 공용 입력 폼 등 UI 컴포넌트
-│       ├── splash/                      # SplashContract, ViewModel, Screen
-│       ├── main/                        # Main(연결·기록·설정) Contract, ViewModel, Screen
-│       └── favoriteadd/                 # FavoriteAdd Contract, ViewModel, Screen
+│       ├── theme/                       # Material 3 Color, Type, Theme (ThemeMode 연동)
+│       ├── component/                   # 목표: 공용 입력 폼 등 UI 컴포넌트
+│       ├── splash/                      # 목표: SplashContract, ViewModel, Screen
+│       ├── main/                        # 목표: Main(연결·기록·설정) Contract, ViewModel, Screen
+│       └── favoriteadd/                 # 목표: FavoriteAdd Contract, ViewModel, Screen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
 │       ├── model/                       # 도메인 모델 및 오류·결과 타입
@@ -68,7 +68,8 @@ imtwol/
 │       └── di/                          # Hilt DI 바인딩 모듈
 └── common/                              # 목표(선택): 다중 모듈 공유 유틸리티 발생 시에만 추가
 ```
-- 현재 `:app` 안에 있는 `ui/theme/` 등 초기 템플릿 코드는 `:feature` 모듈 도입 시점에 `:feature`로 이전함.
+- `:app`의 초기 `ui/theme/` 테마 코드는 `:feature`의 `theme/` 패키지로 이전을 완료했음.
+- **라이브러리 모듈 매니페스트 관리**: Android Library 모듈은 `build.gradle.kts`의 `namespace`만으로 빌드되므로, 별도 컴포넌트나 권한 선언이 없는 모듈(`:feature` 등)은 빈 `AndroidManifest.xml`을 두지 않고 `:app`에서 중앙 관리함. 단, `:data`처럼 권한이 필요한 Android API를 직접 호출해 모듈 단독 Lint(`MissingPermission`) 통과가 필요한 모듈에 한해 최소 권한 매니페스트를 유지함.
 - `settings.gradle.kts`에 모듈이 실제 추가·변경되면 본 문서의 현재 상태 설명도 함께 갱신함.
 
 ## 로컬 영속 저장소 계약
@@ -81,6 +82,6 @@ imtwol/
 
 ## 의존성 관리와 DI 구성
 모듈 간 DI 바인딩과 Gradle 의존성 카탈로그를 일관된 기준으로 관리함.
-- **Hilt 적용 범위**: `:app`, `:data` 및 향후 `:feature` 모듈에 Hilt와 KSP를 적용해 의존성을 조립함.
+- **Hilt 적용 범위**: `:app`, `:feature`, `:data` 모듈에 Hilt와 KSP를 적용해 의존성을 조립하며, `:feature`는 `hilt-lifecycle-viewmodel-compose`로 Compose ViewModel 주입을 연결함.
 - **`:domain` 순수성 유지**: `:domain` 모듈은 Android 및 Hilt 런타임에 의존하지 않으며, 생성자 주입 표기가 필요할 때만 순수 JVM 어노테이션인 `javax.inject`를 사용함.
-- **Version Catalog 작성 규칙**: `gradle/libs.versions.toml`의 `[versions]`, `[libraries]`, `[plugins]` 각 섹션에는 공통 세부 그룹명(`# Build`, `# AndroidX`, `# Compose`, `# Coroutines`, `# Serialization`, `# DataStore`, `# Hilt`, `# Test` 등)을 주석으로 표기하고 각 그룹 사이에 빈 줄을 한 줄씩 두어 구분함.
+- **Version Catalog 작성 규칙**: `gradle/libs.versions.toml`의 `[versions]`, `[libraries]`, `[plugins]` 각 섹션에는 공통 세부 그룹명(`# Build`, `# AndroidX`, `# Compose`, `# Navigation`, `# Coroutines`, `# Serialization`, `# DataStore`, `# Hilt`, `# Test` 등)을 주석으로 표기하고 각 그룹 사이에 빈 줄을 한 줄씩 두어 구분함.
