@@ -72,6 +72,6 @@ class ConnectViewModel(
 
 ## Screen·Content 분리 및 네비게이션 경계
 UI 테스트와 Compose `@Preview`가 `ViewModel`이나 프레임워크 의존성 없이 동작하도록 `Screen`과 `Content`를 분리함.
-- `{Name}Screen`은 `collectAsStateWithLifecycle()`로 `uiState`를 구독하고 `LaunchedEffect`에서 `effect`를 수집해 스낵바 표시나 상위 화면 전환 콜백(`onNavigateToFavoriteAdd`, `onNavigateBack` 등)으로 연결함.
+- `{Name}Screen`은 `hiltViewModel()`(`hilt-lifecycle-viewmodel-compose`)로 `ViewModel`을 주입받고 `collectAsStateWithLifecycle()`로 `uiState`를 구독하며 `LaunchedEffect`에서 `effect`를 수집해 스낵바 표시나 상위 화면 전환 콜백(`onNavigateToFavoriteAdd`, `onNavigateBack` 등)으로 연결함.
 - `{Name}Content`는 순수 상태와 `onIntent` 콜백만 받으며, `@Preview`는 항상 ViewModel-free `Content`를 대상으로 작성함.
-- 최상위 화면 간 라우팅(`스플래시` → `메인` ↔ `즐겨찾기 추가`) 조립은 `:app`이 소유하고, `:feature`의 각 화면은 이동 의도를 상위 콜백으로 노출함. 메인 화면 내부의 하단 3탭(`연결`, `기록`, `설정`) 상태는 메인 화면 컨테이너가 관리함.
+- 최상위 화면 간 라우팅(`스플래시` → `메인` ↔ `즐겨찾기 추가`) 조립은 `:app`이 Jetpack Navigation 3(`NavDisplay` 및 `rememberViewModelStoreNavEntryDecorator`)으로 소유하고, `:feature`는 Navigation 3 라이브러리에 직접 의존하지 않고 이동 의도를 상위 콜백으로만 노출함. 메인 화면 내부의 하단 3탭(`연결`, `기록`, `설정`) 상태는 메인 화면 컨테이너가 관리함.
