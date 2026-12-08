@@ -10,3 +10,16 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Keep kotlinx.serialization generated serializers and enums for :data local snapshot storage
+-keep,includedescriptorclasses class com.imeanttobe.wol.data.local.**$$serializer { *; }
+-keepclassmembers class com.imeanttobe.wol.data.local.** {
+    *** Companion;
+}
+-keepclassmembers class com.imeanttobe.wol.data.local.**$Companion {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclassmembers enum com.imeanttobe.wol.data.local.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
