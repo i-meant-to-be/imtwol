@@ -62,9 +62,10 @@ imtwol/
 │       └── usecase/                     # 도메인 UseCase
 ├── data/                                # UDP·네트워크·로컬 데이터 소스 및 Repository 구현
 │   └── src/main/java/com/imeanttobe/wol/data/
-│       ├── network/                     # 목표: UDP 매직 패킷 송신 및 네트워크 상태 확인
-│       ├── local/                       # 목표: Typed DataStore<T>, JSON Serializer, 로컬 모델
-│       └── repository/                  # 목표: Repository 구현체 및 매퍼
+│       ├── network/                     # UDP 매직 패킷 송신 및 네트워크 상태 확인
+│       ├── local/                       # Typed DataStore<T>, JSON Serializer, 로컬 모델
+│       ├── repository/                  # Repository 구현체 및 매퍼
+│       └── di/                          # Hilt DI 바인딩 모듈
 └── common/                              # 목표(선택): 다중 모듈 공유 유틸리티 발생 시에만 추가
 ```
 - 현재 `:app` 안에 있는 `ui/theme/` 등 초기 템플릿 코드는 `:feature` 모듈 도입 시점에 `:feature`로 이전함.
