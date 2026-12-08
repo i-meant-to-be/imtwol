@@ -24,5 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "imtwol"
 include(":app")
+include(":feature")
 include(":domain")
 include(":data")
