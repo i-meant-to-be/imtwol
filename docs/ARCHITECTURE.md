@@ -19,7 +19,7 @@
 - `:common` 모듈은 둘 이상의 모듈에서 실제로 공유하는 플랫폼 독립 유틸리티가 필요할 때만 선택적으로 도입함.
 - 각 화면의 지속 UI 상태는 단일 불변 `data class UiState` 하나로 소유하고 `copy()`를 통해 통째로 갱신함.
 - `ViewModel`은 Android UI 컴포넌트나 네비게이션 API를 직접 호출하지 않고 일회성 작업은 `Effect`로 발행함.
-- 로컬 영속 데이터(`favorites`, `histories`, `selectedFavoriteId`, `themeMode`)는 단일 Typed `DataStore<T>`(JSON `Serializer`)의 `updateData` 블록으로 원자적으로 갱신하며, SQLite/Room이나 Protobuf 의존성을 도입하지 않음.
+- 로컬 영속 데이터(`favorites`, `histories`, `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`)는 단일 Typed `DataStore<T>`(JSON `Serializer`)의 `updateData` 블록으로 원자적으로 갱신하며, SQLite/Room이나 Protobuf 의존성을 도입하지 않음.
 - 허용 권한은 WoL 송신과 네트워크 상태 확인에 필요한 최소 범위(`INTERNET`, `ACCESS_NETWORK_STATE`)로 제한함.
 
 ## 세부 아키텍처 문서
