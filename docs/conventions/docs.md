@@ -41,7 +41,7 @@
 - 서비스의 순수 도메인·기능 정책(입력 검증, WoL 전송, 기록·즐겨찾기, 상태 동기화, 저장소 오류 폴백)은 [기능 정책서](../wiki.md)가 소유함. 구현 기술이나 UI 위젯에 종속된 표현은 기재하지 않음.
 - 화면별 UI 레이아웃, 컴포넌트 배치 근거, 사용자 인터랙션 흐름 및 구현 의도는 `docs/screens/*.md`가 소유함.
 - 멀티 모듈 책임·의존성 경계와 MVI + UDF 기술 계약은 [아키텍처 가이드](../ARCHITECTURE.md) 및 `docs/architecture/*.md`가 소유함.
-- 문서·Git 등 프로젝트 공통 규칙은 `docs/conventions/*.md`가, 에이전트 계획·리뷰·커밋·PR 절차는 `docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`가 소유함.
+- 문서·Git·디자인 등 프로젝트 공통 규칙은 `docs/conventions/*.md`가, 에이전트 계획·리뷰·커밋·PR 절차는 `docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`가 소유함.
 - 저장소 작업 원칙과 문서 진입점은 [AGENTS.md](../../AGENTS.md), 공개 안내는 [README.md](../../README.md)가 소유함.
 - 다른 문서에서 필요한 규칙은 짧게 언급하고 상대 링크로 원본에 연결하며, 같은 규칙·예시·근거를 반복하지 않음.
 - 작업 수행에 꼭 필요한 내용(호출 방법, 처리 흐름, 책임 경계, 예외 조건, 검증 방법 등)만 유지하고, 장황한 배경이나 반복 설명은 생략함.

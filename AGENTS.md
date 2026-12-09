@@ -28,6 +28,7 @@
 `docs/conventions/*.md`는 코드·문서·Git 작업 시 일관되게 지켜야 하는 공통 규칙을 소유함.
 - [docs.md](docs/conventions/docs.md): 문서 작성 컨벤션 (Markdown 형식, 제목 요약·리스트 구조, 분량 제한, 소유권, 링크·갱신 규칙)
 - [git.md](docs/conventions/git.md): Git·커밋·브랜치 컨벤션 (권한 경계, `{label}/#{issue}-{slug}` 브랜치, `label: message` 커밋, 파일 수 상한)
+- [design.md](docs/conventions/design.md): 디자인·색상 컨벤션 (브랜드 원색 팔레트, Material 3 라이트·다크 `ColorScheme`·타이포그래피 토큰, 시맨틱 사용·테마 규칙)
 
 ### 에이전트 워크플로 및 스킬
 `docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`는 반복 실행하는 계획·리뷰·커밋·PR 절차를 소유함.

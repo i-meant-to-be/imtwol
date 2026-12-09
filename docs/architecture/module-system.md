@@ -50,7 +50,7 @@ imtwol/
 ├── feature/                             # 모든 화면 UI 및 MVI 관리 단일 기능 모듈
 │   └── src/main/java/com/imeanttobe/wol/feature/
 │       ├── theme/                       # Material 3 Color, Type, Theme (ThemeMode 연동)
-│       ├── component/                   # 목표: 공용 입력 폼 등 UI 컴포넌트
+│       ├── component/                   # 공용 UI 컴포넌트 (ImtwolBrandText 등, 입력 폼 추가 예정)
 │       ├── splash/                      # 목표: SplashContract, ViewModel, Screen
 │       ├── main/                        # 목표: Main(연결·기록·설정) Contract, ViewModel, Screen
 │       └── favoriteadd/                 # 목표: FavoriteAdd Contract, ViewModel, Screen
