@@ -33,7 +33,7 @@
 - **모듈 추가·분리 및 Gradle 의존성 변경**: [module-system.md](architecture/module-system.md)
 - **도메인 모델·검증 로직·UseCase·Repository 인터페이스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
 - **UDP 송신·네트워크 상태·로컬 데이터 소스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
-- **화면 UI·ViewModel·상태 전이·네비게이션 연결 변경**: [mvi-ui.md](architecture/mvi-ui.md), 관련 `docs/screens/*.md`
+- **화면 UI·ViewModel·상태 전이·네비게이션 연결 변경**: [mvi-ui.md](architecture/mvi-ui.md), 관련 `docs/screens/*.md`, [디자인·색상 컨벤션](conventions/design.md)
 
 ## 현재 구조와 목표 구조 해석
 저장소가 초기 부트스트랩에서 단계적으로 전환되는 동안 현재 코드와 `목표` 구조를 구분해 해석함.
