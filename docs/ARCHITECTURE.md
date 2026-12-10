@@ -21,6 +21,7 @@
 - 각 화면의 지속 UI 상태는 단일 불변 `data class UiState` 하나로 소유하고 `copy()`를 통해 통째로 갱신함.
 - `ViewModel`은 Android UI 컴포넌트나 네비게이션 API를 직접 호출하지 않고 일회성 작업은 `Effect`로 발행함.
 - 로컬 영속 데이터(`favorites`, `histories`, `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`)는 단일 Typed `DataStore<T>`(JSON `Serializer`)의 `updateData` 블록으로 원자적으로 갱신하며, SQLite/Room이나 Protobuf 의존성을 도입하지 않음.
+- 앱 다국어 리소스는 영어(`values/`)를 기본 폴백으로, 한국어(`values-ko/`)를 번역 리소스로 관리하며, 앱 언어 설정(`AppLanguage`)은 OS 앱별 언어 설정과 충돌을 막기 위해 `AppCompatDelegate`·OS `LocaleManager` 단일 원본으로 연동함.
 - 허용 권한은 WoL 송신과 네트워크 상태 확인에 필요한 최소 범위(`INTERNET`, `ACCESS_NETWORK_STATE`)로 제한함.
 
 ## 세부 아키텍처 문서
@@ -33,7 +34,7 @@
 - **모듈 추가·분리 및 Gradle 의존성 변경**: [module-system.md](architecture/module-system.md)
 - **도메인 모델·검증 로직·UseCase·Repository 인터페이스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
 - **UDP 송신·네트워크 상태·로컬 데이터 소스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
-- **화면 UI·ViewModel·상태 전이·네비게이션 연결 변경**: [mvi-ui.md](architecture/mvi-ui.md), 관련 `docs/screens/*.md`, [디자인·색상 컨벤션](conventions/design.md)
+- **화면 UI·ViewModel·상태 전이·네비게이션 연결 변경**: [mvi-ui.md](architecture/mvi-ui.md), 관련 `docs/screens/*.md`, [디자인·색상 컨벤션](conventions/design.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
 
 ## 현재 구조와 목표 구조 해석
 저장소가 초기 부트스트랩에서 단계적으로 전환되는 동안 현재 코드와 `목표` 구조를 구분해 해석함.

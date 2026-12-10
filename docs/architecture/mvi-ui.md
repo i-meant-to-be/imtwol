@@ -23,7 +23,7 @@ data class ConnectUiState(
     val aliasInput: String = "",
     val shouldSaveToFavorite: Boolean = false,
     val isSending: Boolean = false,
-    val macError: String? = null,
+    val macError: UiText? = null,
 )
 
 sealed interface ConnectIntent {
@@ -34,7 +34,7 @@ sealed interface ConnectIntent {
 }
 
 sealed interface ConnectEffect {
-    data class ShowSnackbar(val message: String) : ConnectEffect
+    data class ShowSnackbar(val message: UiText) : ConnectEffect
 }
 ```
 - **단일 `data class UiState` 통째 갱신**: 화면 상태를 여러 개의 `StateFlow`나 개별 `mutableStateOf`로 쪼개지 않고 하나의 `data class UiState`에 응집함. 불리언 프로퍼티는 `is`, `has`, `can`, `should` 접두어를 사용함.
@@ -69,6 +69,7 @@ class ConnectViewModel(
 - 연타 방지가 필요한 송신·저장 작업은 코루틴 `suspend` 진입 전에 `isSending` 등 가드를 먼저 확인·갱신함.
 - 비동기 작업은 `viewModelScope`에서 실행하며 `CancellationException`은 삼키지 않고 다시 던짐.
 - `ViewModel`은 `:domain`의 UseCase만 호출하며 `:data` 구현체, Android `Context`, 네비게이션 컨트롤러를 직접 참조하지 않음.
+- **다국어 텍스트 전달**: `ViewModel`, `UiState`, `Effect`에는 번역이 고정된 리터럴 `String` 대신 `UiText`(`@StringRes` + 인자) 또는 도메인 오류 타입을 담고, Composable 경계에서 `stringResource`로 해석해 언어 전환 시 즉시 반영하고 순수 JVM 테스트 가능성을 유지함. 카피 작성·문자열 리소스·접근성·로케일 규칙은 [UX 라이팅·국제화 컨벤션](../conventions/ux-writing-i18n.md)을 따름.
 
 ## Screen·Content 분리 및 네비게이션 경계
 UI 테스트와 Compose `@Preview`가 `ViewModel`이나 프레임워크 의존성 없이 동작하도록 `Screen`과 `Content`를 분리함.
