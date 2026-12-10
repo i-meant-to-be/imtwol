@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="input_mac_label">MAC address *</string>
+    <string name="input_mac_placeholder" translatable="false">AA:BB:CC:DD:EE:FF</string>
+    <string name="input_host_label">IP or domain</string>
+    <string name="input_host_placeholder">Auto (broadcast)</string>
+    <string name="input_port_label">Port</string>
+    <string name="input_port_placeholder" translatable="false">9</string>
+    <string name="input_alias_label">Alias (optional)</string>
+    <string name="input_alias_placeholder">e.g. Home desktop</string>
+
+    <string name="target_host_broadcast">Broadcast</string>
+
+    <string name="error_mac_blank">Enter a MAC address.</string>
+    <string name="error_mac_invalid_format">Enter a valid MAC address (12 hex digits).</string>
+    <string name="error_host_invalid_format">Enter a valid IPv4 address or domain.</string>
+    <string name="error_port_not_a_number">Enter a numeric port.</string>
+    <string name="error_port_out_of_range">Enter a port between 1 and 65535.</string>
+
+    <string name="wol_send_success">Magic packet sent.</string>
+    <string name="wol_send_warning_no_local_network">Magic packet sent, but it may not arrive because you are not connected to a local network (Wi-Fi).</string>
+    <string name="error_send_no_network">No network connection. Check your connection and try again.</string>
+    <string name="error_send_invalid_address">Invalid target address. Check the IP address or domain.</string>
+    <string name="error_send_unknown_host">Domain not found. Check the address and network connection.</string>
+    <string name="error_send_failed">Failed to send magic packet.</string>
+    <string name="error_send_failed_with_detail">Failed to send magic packet. (%1$s)</string>
+
+    <string name="error_favorite_limit_exceeded" tools:ignore="PluralsCandidate">You can save up to %1$d favorites.</string>
+    <string name="error_duplicate_favorite_target">This target is already saved in favorites.</string>
+    <string name="error_favorite_not_found">Could not find the favorite to edit.</string>
+    <string name="error_blocked_in_temporary_mode">Cannot save data in temporary mode.</string>
+    <string name="error_storage_io_failure">Failed to save data. Please try again shortly.</string>
+
+    <string name="fallback_temporary_mode_timeout">Storage response timed out. Running in temporary mode.</string>
+    <string name="fallback_temporary_mode_read_failed">Could not read storage. Running in temporary mode.</string>
+
+    <string name="language_option_system">Follow system</string>
+    <string name="language_option_korean" translatable="false">한국어</string>
+    <string name="language_option_english" translatable="false">English</string>
+</resources>
