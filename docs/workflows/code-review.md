@@ -9,7 +9,7 @@
 
 ## 검토 절차
 정책·화면·아키텍처·컨벤션 계약과 실제 diff, 반례, 검증 결과를 대조해 발견 사항을 분류함.
-- [기능 정책서](../wiki.md), 관련 `docs/screens/*.md`, [아키텍처 가이드](../ARCHITECTURE.md) 및 `docs/architecture/*.md`, [문서 작성 컨벤션](../conventions/docs.md), [Git 컨벤션](../conventions/git.md)을 실제 코드와 대조함.
+- [기능 정책서](../wiki.md), 관련 `docs/screens/*.md`, [아키텍처 가이드](../ARCHITECTURE.md) 및 `docs/architecture/*.md`, 적용 대상 `docs/conventions/*.md`([문서](../conventions/docs.md), [Git](../conventions/git.md), [디자인](../conventions/design.md), [UX 라이팅·국제화](../conventions/ux-writing-i18n.md))를 실제 코드와 대조함.
 - 독립 문맥 서브에이전트를 사용할 수 있으면 독립 리뷰를 수행해 구현 세션의 판단과 대조하고, 불가능하면 같은 세션에서 원본 요구사항과 diff를 다시 열어 재검토한 뒤 검토 방식(`독립 리뷰` / `같은 세션 재검토`)을 기록함.
 - PR·브랜치 리뷰 시 `git rev-list --reverse <base>..<head>`의 각 커밋을 `git show --first-parent --diff-merges=first-parent --format= --name-status --find-renames=50% <SHA>`로 조회해 [Git 컨벤션](../conventions/git.md)의 커밋당 파일 수 상한(최대 10개)을 점검함. 상한 초과 커밋은 `컨벤션 위반`에 SHA·파일 수·분할안을 기록함.
 - 입력(`Intent`)부터 UseCase·데이터 소스(UDP·로컬 저장)·단일 `UiState` 통째 갱신·일회성 `Effect`·모듈 의존성 및 권한 경계까지 추적함.
