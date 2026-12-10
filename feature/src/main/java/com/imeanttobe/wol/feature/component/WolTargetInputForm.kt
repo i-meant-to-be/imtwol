@@ -13,9 +13,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.imeanttobe.wol.domain.model.HostValidationError
@@ -23,7 +25,9 @@ import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolInputErrors
+import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.WolMessageMapper
+import com.imeanttobe.wol.feature.common.asString
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 private const val HOST_COLUMN_WEIGHT = 0.7f
@@ -44,9 +48,9 @@ fun WolTargetInputForm(
     enabled: Boolean = true,
     onDoneAction: (() -> Unit)? = null,
 ) {
-    val macErrorMessage = errors.macError?.let(WolMessageMapper::toMessage)
-    val hostErrorMessage = errors.hostError?.let(WolMessageMapper::toMessage)
-    val portErrorMessage = errors.portError?.let(WolMessageMapper::toMessage)
+    val macErrorMessage = errors.macError?.let(WolMessageMapper::toMessage)?.asString()
+    val hostErrorMessage = errors.hostError?.let(WolMessageMapper::toMessage)?.asString()
+    val portErrorMessage = errors.portError?.let(WolMessageMapper::toMessage)?.asString()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -58,8 +62,20 @@ fun WolTargetInputForm(
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
-            label = { Text(text = "MAC 주소 *") },
-            placeholder = { Text(text = "AA:BB:CC:DD:EE:FF") },
+            label = {
+                Text(
+                    text = stringResource(R.string.input_mac_label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.input_mac_placeholder),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             isError = macErrorMessage != null,
             supportingText = macErrorMessage?.let { message ->
                 { Text(text = message) }
@@ -82,8 +98,20 @@ fun WolTargetInputForm(
                 modifier = Modifier.weight(HOST_COLUMN_WEIGHT),
                 enabled = enabled,
                 singleLine = true,
-                label = { Text(text = "IP 또는 도메인") },
-                placeholder = { Text(text = "자동 (브로드캐스트)") },
+                label = {
+                    Text(
+                        text = stringResource(R.string.input_host_label),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.input_host_placeholder),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 isError = hostErrorMessage != null,
                 supportingText = hostErrorMessage?.let { message ->
                     { Text(text = message) }
@@ -101,8 +129,20 @@ fun WolTargetInputForm(
                 modifier = Modifier.weight(PORT_COLUMN_WEIGHT),
                 enabled = enabled,
                 singleLine = true,
-                label = { Text(text = "포트") },
-                placeholder = { Text(text = "9") },
+                label = {
+                    Text(
+                        text = stringResource(R.string.input_port_label),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.input_port_placeholder),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 isError = portErrorMessage != null,
                 supportingText = portErrorMessage?.let { message ->
                     { Text(text = message) }
@@ -121,8 +161,20 @@ fun WolTargetInputForm(
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
-            label = { Text(text = "별칭 (선택)") },
-            placeholder = { Text(text = "예: 집 데스크톱") },
+            label = {
+                Text(
+                    text = stringResource(R.string.input_alias_label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.input_alias_placeholder),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             keyboardOptions = KeyboardOptions(
                 imeAction = if (onDoneAction != null) ImeAction.Done else ImeAction.Default,
             ),
@@ -133,7 +185,8 @@ fun WolTargetInputForm(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Empty Light (EN)", locale = "en", showBackground = true)
+@Preview(name = "Empty Light (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun WolTargetInputFormEmptyLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
@@ -153,7 +206,8 @@ private fun WolTargetInputFormEmptyLightPreview() {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Empty Dark (EN)", locale = "en", showBackground = true)
+@Preview(name = "Empty Dark (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun WolTargetInputFormEmptyDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
@@ -173,7 +227,8 @@ private fun WolTargetInputFormEmptyDarkPreview() {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Error Light (EN)", locale = "en", showBackground = true)
+@Preview(name = "Error Light (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun WolTargetInputFormErrorLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
@@ -185,7 +240,7 @@ private fun WolTargetInputFormErrorLightPreview() {
                 onHostChange = {},
                 portInput = "70000",
                 onPortChange = {},
-                aliasInput = "집 데스크톱",
+                aliasInput = "Home desktop",
                 onAliasChange = {},
                 errors = WolInputErrors(
                     macError = MacValidationError.INVALID_FORMAT,
@@ -198,7 +253,8 @@ private fun WolTargetInputFormErrorLightPreview() {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Error Dark (EN)", locale = "en", showBackground = true)
+@Preview(name = "Error Dark (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun WolTargetInputFormErrorDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
@@ -210,7 +266,7 @@ private fun WolTargetInputFormErrorDarkPreview() {
                 onHostChange = {},
                 portInput = "70000",
                 onPortChange = {},
-                aliasInput = "집 데스크톱",
+                aliasInput = "Home desktop",
                 onAliasChange = {},
                 errors = WolInputErrors(
                     macError = MacValidationError.INVALID_FORMAT,

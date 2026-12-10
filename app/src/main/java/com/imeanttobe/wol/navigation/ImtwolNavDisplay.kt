@@ -12,12 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.imeanttobe.wol.R
 import com.imeanttobe.wol.feature.component.ImtwolBrandText
 
 @Composable
@@ -74,7 +76,7 @@ private fun SplashPlaceholderEntry(
             ImtwolBrandText()
             Button(onClick = onNavigateToMain) {
                 Text(
-                    text = "메인으로 이동",
+                    text = stringResource(R.string.placeholder_go_to_main),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -99,13 +101,13 @@ private fun MainPlaceholderEntry(
             ImtwolBrandText(style = MaterialTheme.typography.titleLarge)
             Button(onClick = { onNavigateToFavoriteAdd(null) }) {
                 Text(
-                    text = "즐겨찾기 추가",
+                    text = stringResource(R.string.placeholder_add_favorite),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
             OutlinedButton(onClick = { onNavigateToFavoriteAdd("preview-favorite-id") }) {
                 Text(
-                    text = "즐겨찾기 수정 확인",
+                    text = stringResource(R.string.placeholder_check_edit_favorite),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -119,7 +121,11 @@ private fun FavoriteAddPlaceholderEntry(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val title = if (favoriteId == null) "즐겨찾기 추가" else "즐겨찾기 수정"
+    val titleResId = if (favoriteId == null) {
+        R.string.placeholder_add_favorite
+    } else {
+        R.string.placeholder_edit_favorite
+    }
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
@@ -130,7 +136,7 @@ private fun FavoriteAddPlaceholderEntry(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = title,
+                text = stringResource(titleResId),
                 style = MaterialTheme.typography.titleLarge,
             )
             if (favoriteId != null) {
@@ -142,7 +148,7 @@ private fun FavoriteAddPlaceholderEntry(
             }
             OutlinedButton(onClick = onNavigateBack) {
                 Text(
-                    text = "뒤로가기",
+                    text = stringResource(R.string.placeholder_back),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

@@ -26,6 +26,7 @@ android {
 
 dependencies {
     implementation(project(":domain"))
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="input_mac_label">MAC 주소 *</string>
+    <string name="input_host_label">IP 또는 도메인</string>
+    <string name="input_host_placeholder">자동 (브로드캐스트)</string>
+    <string name="input_port_label">포트</string>
+    <string name="input_alias_label">별칭 (선택)</string>
+    <string name="input_alias_placeholder">예: 집 데스크톱</string>
+
+    <string name="target_host_broadcast">브로드캐스트</string>
+
+    <string name="error_mac_blank">MAC 주소를 입력해 주세요.</string>
+    <string name="error_mac_invalid_format">올바른 MAC 주소(12자리 16진수)를 입력해 주세요.</string>
+    <string name="error_host_invalid_format">올바른 IPv4 주소 또는 도메인을 입력해 주세요.</string>
+    <string name="error_port_not_a_number">포트는 숫자로 입력해 주세요.</string>
+    <string name="error_port_out_of_range">포트는 1~65535 범위로 입력해 주세요.</string>
+
+    <string name="wol_send_success">매직 패킷을 전송했습니다.</string>
+    <string name="wol_send_warning_no_local_network">매직 패킷을 전송했지만 로컬 네트워크(Wi-Fi)에 연결되어 있지 않아 전달되지 않을 수 있습니다.</string>
+    <string name="error_send_no_network">네트워크에 연결되어 있지 않습니다. 연결 상태를 확인해 주세요.</string>
+    <string name="error_send_invalid_address">대상 주소가 올바르지 않습니다. IP 또는 도메인을 확인해 주세요.</string>
+    <string name="error_send_unknown_host">도메인 주소를 찾을 수 없습니다. 주소와 네트워크 연결을 확인해 주세요.</string>
+    <string name="error_send_failed">매직 패킷 전송에 실패했습니다.</string>
+    <string name="error_send_failed_with_detail">매직 패킷 전송에 실패했습니다. (%1$s)</string>
+
+    <string name="error_favorite_limit_exceeded">즐겨찾기는 최대 %1$d개까지 등록할 수 있습니다.</string>
+    <string name="error_duplicate_favorite_target">이미 동일한 대상이 즐겨찾기에 등록되어 있습니다.</string>
+    <string name="error_favorite_not_found">수정할 즐겨찾기를 찾을 수 없습니다.</string>
+    <string name="error_blocked_in_temporary_mode">임시 모드에서는 데이터를 저장할 수 없습니다.</string>
+    <string name="error_storage_io_failure">데이터 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.</string>
+
+    <string name="fallback_temporary_mode_timeout">저장소 응답이 지연되어 임시 모드로 실행되었습니다.</string>
+    <string name="fallback_temporary_mode_read_failed">저장소를 읽지 못해 임시 모드로 실행되었습니다.</string>
+
+    <string name="language_option_system">시스템 설정 따름</string>
+</resources>
