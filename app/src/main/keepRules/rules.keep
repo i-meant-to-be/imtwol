@@ -23,3 +23,12 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# Keep kotlinx.serialization generated serializers for :app Navigation 3 route keys
+-keep,includedescriptorclasses class com.imeanttobe.wol.navigation.**$$serializer { *; }
+-keepclassmembers class com.imeanttobe.wol.navigation.** {
+    *** Companion;
+}
+-keepclassmembers class com.imeanttobe.wol.navigation.**$Companion {
+    kotlinx.serialization.KSerializer serializer(...);
+}
