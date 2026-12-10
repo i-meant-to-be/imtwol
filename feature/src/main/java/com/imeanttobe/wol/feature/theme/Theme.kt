@@ -111,7 +111,7 @@ internal val DarkColorScheme = darkColorScheme(
     scrim = ScrimColor,
 )
 
-internal fun ThemeMode.isDarkTheme(isSystemInDarkTheme: Boolean): Boolean = when (this) {
+fun ThemeMode.isDarkTheme(isSystemInDarkTheme: Boolean): Boolean = when (this) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
