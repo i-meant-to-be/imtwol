@@ -1,0 +1,95 @@
+package com.imeanttobe.wol
+
+import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.SnapshotMutation
+import com.imeanttobe.wol.domain.model.StorageMode
+import com.imeanttobe.wol.domain.model.StorageReadResult
+import com.imeanttobe.wol.domain.model.StorageWriteResult
+import com.imeanttobe.wol.domain.model.ThemeMode
+import com.imeanttobe.wol.domain.repository.WolStorageRepository
+import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModelTest {
+    private val mainDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(mainDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun themeModeDefaultsToSystemAndReflectsSnapshotChanges() = runTest(mainDispatcher) {
+        val repository = FakeWolStorageRepository()
+        val viewModel = MainViewModel(ObserveAppSnapshotUseCase(repository))
+
+        assertEquals(ThemeMode.SYSTEM, viewModel.themeMode.value)
+
+        val collected = mutableListOf<ThemeMode>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.themeMode.collect { collected.add(it) }
+        }
+        advanceUntilIdle()
+
+        repository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.DARK))
+        advanceUntilIdle()
+        assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
+
+        repository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.DARK, selectedFavoriteId = "fav-1"))
+        advanceUntilIdle()
+
+        repository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.LIGHT))
+        advanceUntilIdle()
+        assertEquals(ThemeMode.LIGHT, viewModel.themeMode.value)
+
+        assertEquals(listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT), collected)
+        collectJob.cancel()
+    }
+
+    private class FakeWolStorageRepository : WolStorageRepository {
+        private val snapshots = MutableStateFlow(AppSnapshot())
+        private val _storageMode = MutableStateFlow(StorageMode.PERSISTENT)
+
+        override val appSnapshot: Flow<AppSnapshot> = snapshots
+        override val storageMode: StateFlow<StorageMode> = _storageMode.asStateFlow()
+
+        fun emitSnapshot(snapshot: AppSnapshot) {
+            snapshots.value = snapshot
+        }
+
+        override suspend fun readSnapshot(): StorageReadResult = StorageReadResult.Success(snapshots.value)
+
+        override suspend fun resetStorage(): StorageWriteResult<AppSnapshot> =
+            StorageWriteResult.Success(AppSnapshot())
+
+        override suspend fun enterTemporaryMode(): AppSnapshot = AppSnapshot()
+
+        override suspend fun <T> updateSnapshot(
+            transform: (AppSnapshot) -> SnapshotMutation<T>,
+        ): StorageWriteResult<T> {
+            throw UnsupportedOperationException("Not needed in MainViewModelTest")
+        }
+    }
+}

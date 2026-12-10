@@ -1,5 +1,5 @@
 # 디자인·색상 컨벤션
-이 문서는 `imtwol` Android 앱의 브랜드 컬러 팔레트, Material 3 라이트·다크 `ColorScheme` 매핑, 타이포그래피 스케일, 시맨틱 사용 기준 및 테마 작성 규칙을 정의함.
+이 문서는 `imtwol` Android 앱의 브랜드 컬러 팔레트, Material 3 라이트·다크 `ColorScheme` 매핑, 타이포그래피 스케일, 아이콘 규칙, 시맨틱 사용 기준 및 테마 작성 규칙을 정의함.
 
 ## 브랜드 원색 팔레트
 `i-meant-to-be` 브랜드의 핵심 색(`Indigo`, `Cream`)과 스플릿 컴플리멘터리·삼각 배색 보조축(`Teal`, `Amber`, `Rose`)을 기준 원색으로 삼음.
@@ -93,6 +93,16 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
 
 - 화면·컴포넌트에서 `fontSize`나 `fontWeight`를 임의로 하드코딩하지 않고 `MaterialTheme.typography.*` 역할을 우선 참조함.
 - 표에 없는 Material 3 타이포그래피 역할은 기본값을 유지하며, 필요 시 `feature/src/main/java/com/imeanttobe/wol/feature/theme/Type.kt`에 단일 원본으로 추가함.
+
+## 아이콘
+경량 APK 유지와 시각적 일관성을 위해 외부 아이콘 라이브러리(`material-icons-extended`)를 도입하지 않고 Google 공식 Material Symbols의 `Rounded` 스타일 Vector Drawable을 직접 관리함.
+- **출처 및 라이선스**: Google Fonts [Material Symbols & Icons](https://fonts.google.com/icons) 및 공식 `google/material-design-icons` 저장소(Apache License 2.0) 에셋을 사용함.
+- **스타일 기준**: **`Rounded`** (`Material Symbols Rounded`, `24dp`, `Weight 400`, `Grade 0`, `Optical size 24`)을 기본 스타일로 통일함. 기본 상태는 비채움(`Fill 0`)을 사용하고, 즐겨찾기 활성 강조 등 채움이 필요한 아이콘(`ic_star` 등)에 한해 채움(`Fill 1`)을 적용함.
+- **저장 위치 및 작성 규칙**: 모든 앱 UI 아이콘은 `feature/src/main/res/drawable/ic_*.xml`에 단일 관리하며, 단색 패스(`#FF000000`)와 Compose `Icon(..., tint = ...)` 조합으로 테마 색상을 적용함. 방향성이 있는 아이콘(`ic_arrow_back`, `ic_chevron_right` 등)에는 `android:autoMirrored="true"`를 선언함.
+- **취득 방법**:
+  - **Google Fonts Icons 웹**: [Material Symbols & Icons](https://fonts.google.com/icons)에서 아이콘을 검색하고 스타일을 `Rounded`(`Fill 0` 또는 `1`, `Weight 400`, `Optical size 24dp`)로 설정한 뒤 `Android` 탭에서 Vector Drawable XML을 내려받아 `feature/src/main/res/drawable/ic_<name>.xml`에 배치함.
+  - **공식 GitHub 저장소**: `google/material-design-icons` 저장소의 `symbols/android/<icon_name>/materialsymbolsrounded/`(Android XML) 또는 `symbols/web/<icon_name>/materialsymbolsrounded/`(SVG)에서 공식 에셋을 가져와 변환·배치함.
+  - **Android Studio**: `:feature` 모듈의 `res/drawable`에서 `New > Vector Asset`을 실행해 공식 SVG를 Vector Drawable XML로 가져올 수 있음.
 
 ## Android 테마 구현 및 작성 규칙
 색상·타이포그래피 토큰의 단일 원본을 유지하고 Android 시스템 UI와 Material 3 테마 동작이 어긋나지 않도록 아래 규칙을 준수함.

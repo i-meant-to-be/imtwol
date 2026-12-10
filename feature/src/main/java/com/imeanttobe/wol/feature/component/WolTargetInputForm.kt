@@ -1,0 +1,224 @@
+package com.imeanttobe.wol.feature.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.imeanttobe.wol.domain.model.HostValidationError
+import com.imeanttobe.wol.domain.model.MacValidationError
+import com.imeanttobe.wol.domain.model.PortValidationError
+import com.imeanttobe.wol.domain.model.ThemeMode
+import com.imeanttobe.wol.domain.model.WolInputErrors
+import com.imeanttobe.wol.feature.common.WolMessageMapper
+import com.imeanttobe.wol.feature.theme.ImtwolTheme
+
+private const val HOST_COLUMN_WEIGHT = 0.7f
+private const val PORT_COLUMN_WEIGHT = 0.3f
+
+@Composable
+fun WolTargetInputForm(
+    macInput: String,
+    onMacChange: (String) -> Unit,
+    hostInput: String,
+    onHostChange: (String) -> Unit,
+    portInput: String,
+    onPortChange: (String) -> Unit,
+    aliasInput: String,
+    onAliasChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    errors: WolInputErrors = WolInputErrors(),
+    enabled: Boolean = true,
+    onDoneAction: (() -> Unit)? = null,
+) {
+    val macErrorMessage = errors.macError?.let(WolMessageMapper::toMessage)
+    val hostErrorMessage = errors.hostError?.let(WolMessageMapper::toMessage)
+    val portErrorMessage = errors.portError?.let(WolMessageMapper::toMessage)
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedTextField(
+            value = macInput,
+            onValueChange = onMacChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true,
+            label = { Text(text = "MAC 주소 *") },
+            placeholder = { Text(text = "AA:BB:CC:DD:EE:FF") },
+            isError = macErrorMessage != null,
+            supportingText = macErrorMessage?.let { message ->
+                { Text(text = message) }
+            },
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Next,
+            ),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedTextField(
+                value = hostInput,
+                onValueChange = onHostChange,
+                modifier = Modifier.weight(HOST_COLUMN_WEIGHT),
+                enabled = enabled,
+                singleLine = true,
+                label = { Text(text = "IP 또는 도메인") },
+                placeholder = { Text(text = "자동 (브로드캐스트)") },
+                isError = hostErrorMessage != null,
+                supportingText = hostErrorMessage?.let { message ->
+                    { Text(text = message) }
+                },
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Next,
+                ),
+            )
+
+            OutlinedTextField(
+                value = portInput,
+                onValueChange = onPortChange,
+                modifier = Modifier.weight(PORT_COLUMN_WEIGHT),
+                enabled = enabled,
+                singleLine = true,
+                label = { Text(text = "포트") },
+                placeholder = { Text(text = "9") },
+                isError = portErrorMessage != null,
+                supportingText = portErrorMessage?.let { message ->
+                    { Text(text = message) }
+                },
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next,
+                ),
+            )
+        }
+
+        OutlinedTextField(
+            value = aliasInput,
+            onValueChange = onAliasChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true,
+            label = { Text(text = "별칭 (선택)") },
+            placeholder = { Text(text = "예: 집 데스크톱") },
+            keyboardOptions = KeyboardOptions(
+                imeAction = if (onDoneAction != null) ImeAction.Done else ImeAction.Default,
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { onDoneAction?.invoke() },
+            ),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WolTargetInputFormEmptyLightPreview() {
+    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WolTargetInputForm(
+                macInput = "",
+                onMacChange = {},
+                hostInput = "",
+                onHostChange = {},
+                portInput = "",
+                onPortChange = {},
+                aliasInput = "",
+                onAliasChange = {},
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WolTargetInputFormEmptyDarkPreview() {
+    ImtwolTheme(themeMode = ThemeMode.DARK) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WolTargetInputForm(
+                macInput = "",
+                onMacChange = {},
+                hostInput = "",
+                onHostChange = {},
+                portInput = "",
+                onPortChange = {},
+                aliasInput = "",
+                onAliasChange = {},
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WolTargetInputFormErrorLightPreview() {
+    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WolTargetInputForm(
+                macInput = "ZZ:11",
+                onMacChange = {},
+                hostInput = "bad host",
+                onHostChange = {},
+                portInput = "70000",
+                onPortChange = {},
+                aliasInput = "집 데스크톱",
+                onAliasChange = {},
+                errors = WolInputErrors(
+                    macError = MacValidationError.INVALID_FORMAT,
+                    hostError = HostValidationError.INVALID_FORMAT,
+                    portError = PortValidationError.OUT_OF_RANGE,
+                ),
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WolTargetInputFormErrorDarkPreview() {
+    ImtwolTheme(themeMode = ThemeMode.DARK) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            WolTargetInputForm(
+                macInput = "ZZ:11",
+                onMacChange = {},
+                hostInput = "bad host",
+                onHostChange = {},
+                portInput = "70000",
+                onPortChange = {},
+                aliasInput = "집 데스크톱",
+                onAliasChange = {},
+                errors = WolInputErrors(
+                    macError = MacValidationError.INVALID_FORMAT,
+                    hostError = HostValidationError.INVALID_FORMAT,
+                    portError = PortValidationError.OUT_OF_RANGE,
+                ),
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}

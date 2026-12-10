@@ -1,61 +1,56 @@
 package com.imeanttobe.wol
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.imeanttobe.wol.domain.model.ThemeMode
-import com.imeanttobe.wol.feature.component.ImtwolBrandText
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
+import com.imeanttobe.wol.feature.theme.isDarkTheme
+import com.imeanttobe.wol.navigation.ImtwolNavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ImtwolTheme {
-                ImtwolPlaceholderContent()
+            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val darkTheme = themeMode.isDarkTheme(isSystemInDarkTheme())
+
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        lightScrim = Color.TRANSPARENT,
+                        darkScrim = Color.TRANSPARENT,
+                        detectDarkMode = { darkTheme },
+                    ),
+                    navigationBarStyle = SystemBarStyle.auto(
+                        lightScrim = DEFAULT_LIGHT_SCRIM,
+                        darkScrim = DEFAULT_DARK_SCRIM,
+                        detectDarkMode = { darkTheme },
+                    ),
+                )
+                onDispose {}
+            }
+
+            ImtwolTheme(themeMode = themeMode) {
+                ImtwolNavDisplay()
             }
         }
     }
-}
 
-@Composable
-private fun ImtwolPlaceholderContent(modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            ImtwolBrandText()
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ImtwolAppLightPreview() {
-    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        ImtwolPlaceholderContent()
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ImtwolAppDarkPreview() {
-    ImtwolTheme(themeMode = ThemeMode.DARK) {
-        ImtwolPlaceholderContent()
+    private companion object {
+        val DEFAULT_LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        val DEFAULT_DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }
