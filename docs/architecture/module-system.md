@@ -45,15 +45,19 @@ imtwol/
 │       └── java/com/imeanttobe/wol/
 │           ├── ImtwolApplication.kt
 │           ├── MainActivity.kt
-│           ├── navigation/              # 목표: 최상위 화면 라우팅 연결
+│           ├── MainViewModel.kt
+│           ├── navigation/              # 최상위 화면 라우팅 연결 (ImtwolRoute, ImtwolNavDisplay)
 │           └── di/                      # 목표: 모듈 간 의존성 바인딩 조립
 ├── feature/                             # 모든 화면 UI 및 MVI 관리 단일 기능 모듈
-│   └── src/main/java/com/imeanttobe/wol/feature/
-│       ├── theme/                       # Material 3 Color, Type, Theme (ThemeMode 연동)
-│       ├── component/                   # 공용 UI 컴포넌트 (ImtwolBrandText 등, 입력 폼 추가 예정)
-│       ├── splash/                      # 목표: SplashContract, ViewModel, Screen
-│       ├── main/                        # 목표: Main(연결·기록·설정) Contract, ViewModel, Screen
-│       └── favoriteadd/                 # 목표: FavoriteAdd Contract, ViewModel, Screen
+│   └── src/main/
+│       ├── res/drawable/                # Material Symbols Rounded 24dp Vector Drawable (ic_*.xml)
+│       └── java/com/imeanttobe/wol/feature/
+│           ├── theme/                   # Material 3 Color, Type, Theme (ThemeMode 연동)
+│           ├── common/                  # 도메인 표시 포맷터 및 사용자 안내 문구 매퍼
+│           ├── component/               # 공용 UI 컴포넌트 (ImtwolBrandText, WolTargetInputForm 등)
+│           ├── splash/                  # 목표: SplashContract, ViewModel, Screen
+│           ├── main/                    # 목표: Main(연결·기록·설정) Contract, ViewModel, Screen
+│           └── favoriteadd/             # 목표: FavoriteAdd Contract, ViewModel, Screen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
 │       ├── model/                       # 도메인 모델 및 오류·결과 타입
