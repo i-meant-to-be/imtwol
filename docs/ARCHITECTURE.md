@@ -38,6 +38,6 @@
 
 ## 현재 구조와 목표 구조 해석
 저장소가 초기 부트스트랩에서 단계적으로 전환되는 동안 현재 코드와 `목표` 구조를 구분해 해석함.
-- 현재 저장소는 `:app`, `:feature`, `:domain`, `:data` 모듈과 `:app` 최상위 네비게이션(`navigation/`)·`:feature` 공용 UI 기반(`theme/`, `component/`, `common/`)이 구성된 단계이며, 선택 모듈 `:common`과 미구현 화면 패키지(`:feature`의 `splash/`, `main/`, `favoriteadd/` 등)는 `목표` 구조를 정의함.
+- 현재 저장소는 `:app`, `:feature`, `:domain`, `:data` 모듈과 `:app` 최상위 네비게이션(`navigation/`)·`:feature` 공용 UI 기반(`theme/`, `component/`, `common/`) 및 스플래시 화면(`splash/`)이 구성된 단계이며, 선택 모듈 `:common`과 미구현 화면 패키지(`:feature`의 `main/`, `favoriteadd/` 등)는 `목표` 구조를 정의함.
 - 목표 모듈이 아직 분리되지 않았다는 사실만으로 문서 불일치로 판단하지 않되, 신규 기능·모듈 구현 시 목표 경계를 준수함.
 - 본 문서와 세부 문서의 코드 조각은 핵심 계약을 설명하기 위한 개념 예시이며 `package`, `import`, 보일러플레이트는 생략함.
