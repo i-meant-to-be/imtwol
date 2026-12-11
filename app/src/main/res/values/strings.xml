@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">imtwol</string>
 
-    <string name="placeholder_go_to_main">Go to Main</string>
     <string name="placeholder_add_favorite">Add favorite</string>
     <string name="placeholder_edit_favorite">Edit favorite</string>
     <string name="placeholder_check_edit_favorite">Check edit favorite</string>
