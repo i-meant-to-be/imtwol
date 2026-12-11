@@ -31,6 +31,14 @@
 
     <string name="fallback_temporary_mode_timeout">저장소 응답이 지연되어 임시 모드로 실행되었습니다.</string>
     <string name="fallback_temporary_mode_read_failed">저장소를 읽지 못해 임시 모드로 실행되었습니다.</string>
+    <string name="fallback_temporary_mode_corrupted">임시 모드로 실행되었습니다. 즐겨찾기와 기록은 저장되지 않습니다.</string>
+
+    <string name="splash_loading_cd">저장된 데이터를 불러오는 중</string>
+    <string name="splash_corrupted_dialog_title">저장된 데이터를 불러올 수 없습니다</string>
+    <string name="splash_corrupted_dialog_description">저장된 즐겨찾기와 기록 파일이 손상되었습니다. 데이터를 초기화하고 새로 시작하거나, 기존 파일을 유지한 채 저장 없이 임시 모드로 계속 이용할 수 있습니다.</string>
+    <string name="splash_action_reset_storage">초기화 후 시작</string>
+    <string name="splash_action_continue_temporary">임시 모드로 계속</string>
+    <string name="splash_error_reset_failed">저장소를 초기화하지 못했습니다. 다시 시도하거나 임시 모드로 계속 이용해 주세요.</string>
 
     <string name="language_option_system">시스템 설정 따름</string>
 </resources>

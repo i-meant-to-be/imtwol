@@ -33,6 +33,14 @@
 
     <string name="fallback_temporary_mode_timeout">Storage response timed out. Running in temporary mode.</string>
     <string name="fallback_temporary_mode_read_failed">Could not read storage. Running in temporary mode.</string>
+    <string name="fallback_temporary_mode_corrupted">Running in temporary mode. Favorites and history will not be saved.</string>
+
+    <string name="splash_loading_cd">Loading saved data</string>
+    <string name="splash_corrupted_dialog_title">Saved data could not be loaded</string>
+    <string name="splash_corrupted_dialog_description">Saved favorites and history appear to be damaged. Reset storage to start fresh with saving enabled, or continue in temporary mode to send wake packets without saving.</string>
+    <string name="splash_action_reset_storage">Reset and start</string>
+    <string name="splash_action_continue_temporary">Continue in temporary mode</string>
+    <string name="splash_error_reset_failed">Could not reset storage. Try again or continue in temporary mode.</string>
 
     <string name="language_option_system">Follow system</string>
     <string name="language_option_korean" translatable="false">한국어</string>
