@@ -32,7 +32,7 @@
 | `onPrimaryContainer` | `#000054` | `#E4E5F8` | `primaryContainer` 위 아이콘·텍스트 |
 | `secondary` | `#1F7A66` | `#7AD4BF` | 보조 강조 액션, 성공 계열 강조 아이콘 |
 | `onSecondary` | `#FAFAF3` | `#07352B` | `secondary` 위 아이콘·텍스트 |
-| `secondaryContainer` | `#D5ECE6` | `#165245` | 하단 `NavigationBar` 활성 인디케이터, 세그먼트 버튼 선택 배경 |
+| `secondaryContainer` | `#D5ECE6` | `#165245` | 하단 플로팅 네비게이션 바 활성 탭 컨테이너, 세그먼트 버튼 선택 배경 |
 | `onSecondaryContainer` | `#0B382E` | `#D5ECE6` | `secondaryContainer` 위 아이콘·텍스트 |
 | `tertiary` | `#B35A0F` | `#F5B073` | 주의·경고 강조, 즐겨찾기 별 강조 |
 | `onTertiary` | `#FAFAF3` | `#472103` | `tertiary` 위 아이콘·텍스트 |
@@ -56,7 +56,7 @@
 | `onSurfaceVariant` | `#5C5C57` | `#B5B5AC` | 보조 설명(`MAC · 대상 주소:포트`), placeholder, 비활성 탭 아이콘 |
 | `surfaceContainerLowest` | `#FFFFFF` | `#0F0F0D` | 최하위 강조 표면 |
 | `surfaceContainerLow` | `#F5F5EC` | `#1B1B18` | 즐겨찾기·최근 기록 카드, 설정 섹션 배경 |
-| `surfaceContainer` | `#EFEFE4` | `#22221F` | 하단 `NavigationBar`, 드롭다운 메뉴 배경 |
+| `surfaceContainer` | `#EFEFE4` | `#22221F` | 하단 플로팅 네비게이션 바, 드롭다운 메뉴 배경 |
 | `surfaceContainerHigh` | `#E9E9DD` | `#2B2B27` | 모달 다이얼로그, 강조 카드 배경 |
 | `surfaceContainerHighest` | `#E2E2D5` | `#353530` | 최상위 컨테이너, 비활성 배지·스위치 트랙 |
 | `outline` | `#787872` | `#8E8E85` | 입력 필드 테두리, 체크박스 외곽선 |
@@ -72,7 +72,7 @@
 ## UI 역할별 색상 적용 기준
 `imtwol` 화면 구성 요소와 상태별 색상 사용을 통일해 시각적 위계를 일관되게 유지함.
 - **핵심 CTA 및 선택 강조 (`primary` / `onPrimary`)**: [메인 화면](../screens/main.md) `연결` 탭의 대형 원형 연결 버튼, [즐겨찾기 추가 화면](../screens/favorite-add.md) 저장 버튼, 포커스된 입력 필드 테두리에 사용함.
-- **탐색·전환 및 보조 강조 (`secondary` / `secondaryContainer`)**: 하단 `NavigationBar` 활성 인디케이터, `기록` 탭 세그먼트 버튼 선택 상태, 보조 강조 아이콘에 사용함.
+- **탐색·전환 및 보조 강조 (`secondary` / `secondaryContainer`)**: 하단 플로팅 네비게이션 바 활성 탭 컨테이너, `기록` 탭 세그먼트 버튼 선택 상태, 보조 강조 아이콘에 사용함.
 - **주의·경고 및 즐겨찾기 강조 (`tertiary` / `tertiaryContainer`)**: 로컬 네트워크 미연결 상태의 브로드캐스트 경고 안내, 임시 모드 안내, 즐겨찾기 별 강조 등에 사용함.
 - **오류 및 파괴적 액션 (`error` / `errorContainer`)**: MAC·포트 인라인 입력 오류, WoL 송신 실패, 저장소 손상 다이얼로그, 기록 삭제 확인 버튼에 사용함.
 - **스낵바 (`inverseSurface` / `inverseOnSurface` / `inversePrimary`)**: 전송 결과 알림과 삭제 직후 `실행 취소` 액션에 사용함.
@@ -84,12 +84,12 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
 | Material 3 역할 | Weight | Size | Line Height | Letter Spacing | 주요 사용처 |
 | --- | --- | --- | --- | --- | --- |
 | `headlineLarge` | `Bold` (700) | `32sp` | `40sp` | `-0.5sp` | 스플래시·브랜드 워드마크(`imtwol`) |
-| `titleLarge` | `SemiBold` (600) | `22sp` | `28sp` | `0sp` | 상단 앱바(`TopAppBar`) 타이틀 (`imtwol`, `기록`, `설정`) |
+| `titleLarge` | `SemiBold` (600) | `22sp` | `28sp` | `0sp` | 상단 앱바(`TopAppBar`) 타이틀 (`연결`, `기록`, `설정`) |
 | `titleMedium` | `SemiBold` (600) | `16sp` | `24sp` | `0.15sp` | 즐겨찾기·최근 기록 카드 주 텍스트, 다이얼로그·섹션 제목 |
 | `bodyLarge` | `Normal` (400) | `16sp` | `24sp` | `0.25sp` | 입력 필드 텍스트, 기본 본문 |
 | `bodyMedium` | `Normal` (400) | `14sp` | `20sp` | `0.25sp` | 보조 설명(`MAC · 대상 주소:포트`), 도움말 가이드, 스낵바 메시지 |
 | `labelLarge` | `SemiBold` (600) | `14sp` | `20sp` | `0.1sp` | 핵심 CTA 버튼(`연결`, `저장`), 세그먼트 버튼, 다이얼로그 액션 |
-| `labelMedium` | `Medium` (500) | `12sp` | `16sp` | `0.4sp` | 하단 `NavigationBar` 탭 레이블, 배지·보조 태그 |
+| `labelMedium` | `Medium` (500) | `12sp` | `16sp` | `0.4sp` | 배지·보조 태그 |
 
 - 화면·컴포넌트에서 `fontSize`나 `fontWeight`를 임의로 하드코딩하지 않고 `MaterialTheme.typography.*` 역할을 우선 참조함.
 - 표에 없는 Material 3 타이포그래피 역할은 기본값을 유지하며, 필요 시 `feature/src/main/java/com/imeanttobe/wol/feature/theme/Type.kt`에 단일 원본으로 추가함.
