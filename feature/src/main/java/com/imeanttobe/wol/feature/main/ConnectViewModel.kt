@@ -1,0 +1,268 @@
+package com.imeanttobe.wol.feature.main
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.StorageMode
+import com.imeanttobe.wol.domain.model.StorageWriteResult
+import com.imeanttobe.wol.domain.model.WolInputErrors
+import com.imeanttobe.wol.domain.model.WolSendResult
+import com.imeanttobe.wol.domain.model.WolTargetInput
+import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
+import com.imeanttobe.wol.domain.usecase.ObserveStorageModeUseCase
+import com.imeanttobe.wol.domain.usecase.SelectFavoriteUseCase
+import com.imeanttobe.wol.domain.usecase.SendWakeOnLanResult
+import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
+import com.imeanttobe.wol.feature.common.WolMessageMapper
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class ConnectViewModel @Inject constructor(
+    private val observeAppSnapshotUseCase: ObserveAppSnapshotUseCase,
+    private val observeStorageModeUseCase: ObserveStorageModeUseCase,
+    private val selectFavoriteUseCase: SelectFavoriteUseCase,
+    private val sendWakeOnLanUseCase: SendWakeOnLanUseCase,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(ConnectUiState())
+    val uiState: StateFlow<ConnectUiState> = _uiState.asStateFlow()
+
+    private val _effect = Channel<ConnectEffect>(Channel.BUFFERED)
+    val effect: Flow<ConnectEffect> = _effect.receiveAsFlow()
+
+    init {
+        observeState()
+    }
+
+    fun onIntent(intent: ConnectIntent) {
+        when (intent) {
+            is ConnectIntent.SelectFavorite -> selectFavorite(intent.favoriteId)
+            ConnectIntent.SelectDirectInput -> selectDirectInput()
+            is ConnectIntent.ChangeMac -> _uiState.update {
+                it.copy(
+                    macInput = intent.value,
+                    inputErrors = it.inputErrors.copy(macError = null),
+                )
+            }
+            is ConnectIntent.ChangeHost -> _uiState.update {
+                it.copy(
+                    hostInput = intent.value,
+                    inputErrors = it.inputErrors.copy(hostError = null),
+                )
+            }
+            is ConnectIntent.ChangePort -> _uiState.update {
+                it.copy(
+                    portInput = intent.value,
+                    inputErrors = it.inputErrors.copy(portError = null),
+                )
+            }
+            is ConnectIntent.ChangeAlias -> _uiState.update {
+                it.copy(aliasInput = intent.value)
+            }
+            is ConnectIntent.ToggleSaveToFavorite -> _uiState.update { current ->
+                if (current.isTemporaryMode) {
+                    current.copy(shouldSaveToFavorite = false)
+                } else {
+                    current.copy(shouldSaveToFavorite = intent.checked)
+                }
+            }
+            ConnectIntent.ClickConnect -> sendPacket()
+        }
+    }
+
+    private fun observeState() {
+        viewModelScope.launch {
+            var hasObservedSnapshot = false
+            var previousHadFavorites = false
+
+            combine(
+                observeAppSnapshotUseCase(),
+                observeStorageModeUseCase(),
+            ) { snapshot, storageMode ->
+                snapshot to storageMode
+            }.collect { (snapshot, storageMode) ->
+                val isTemporaryMode = storageMode == StorageMode.TEMPORARY
+                val sortedFavorites = if (isTemporaryMode) {
+                    emptyList()
+                } else {
+                    snapshot.sortedFavorites
+                }
+                val resolvedSelectedId = resolveSelectedFavoriteId(
+                    favorites = sortedFavorites,
+                    preferredId = snapshot.selectedFavoriteId,
+                )
+
+                _uiState.update { current ->
+                    val nextMode = when {
+                        isTemporaryMode || sortedFavorites.isEmpty() -> ConnectInputMode.DIRECT_INPUT
+                        !hasObservedSnapshot -> ConnectInputMode.FAVORITE
+                        !previousHadFavorites -> ConnectInputMode.FAVORITE
+                        else -> current.mode
+                    }
+                    current.copy(
+                        mode = nextMode,
+                        favorites = sortedFavorites,
+                        selectedFavoriteId = resolvedSelectedId,
+                        shouldSaveToFavorite = if (isTemporaryMode) false else current.shouldSaveToFavorite,
+                        inputErrors = if (nextMode == ConnectInputMode.FAVORITE) {
+                            WolInputErrors()
+                        } else {
+                            current.inputErrors
+                        },
+                        isTemporaryMode = isTemporaryMode,
+                    )
+                }
+
+                hasObservedSnapshot = true
+                previousHadFavorites = sortedFavorites.isNotEmpty()
+            }
+        }
+    }
+
+    private fun selectFavorite(favoriteId: String) {
+        val current = _uiState.value
+        if (current.isTemporaryMode || current.favorites.none { it.id == favoriteId }) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                mode = ConnectInputMode.FAVORITE,
+                selectedFavoriteId = favoriteId,
+                inputErrors = WolInputErrors(),
+            )
+        }
+
+        viewModelScope.launch {
+            when (val result = selectFavoriteUseCase(favoriteId)) {
+                is StorageWriteResult.Success -> Unit
+                is StorageWriteResult.Failure -> {
+                    _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(result.error)))
+                }
+            }
+        }
+    }
+
+    private fun selectDirectInput() {
+        _uiState.update {
+            it.copy(mode = ConnectInputMode.DIRECT_INPUT)
+        }
+    }
+
+    private fun sendPacket() {
+        val current = _uiState.value
+        if (current.isSending) {
+            return
+        }
+
+        val selectedFavorite = if (current.mode == ConnectInputMode.FAVORITE) {
+            current.selectedFavorite ?: return
+        } else {
+            null
+        }
+
+        _uiState.update { it.copy(isSending = true) }
+
+        viewModelScope.launch {
+            val result = try {
+                if (selectedFavorite != null) {
+                    sendWakeOnLanUseCase(
+                        target = selectedFavorite.target,
+                        alias = selectedFavorite.alias,
+                    )
+                } else {
+                    sendWakeOnLanUseCase(
+                        input = WolTargetInput(
+                            macAddress = current.macInput,
+                            host = current.hostInput,
+                            port = current.portInput,
+                            alias = current.aliasInput,
+                        ),
+                        saveToFavorite = current.shouldSaveToFavorite && !current.isTemporaryMode,
+                    )
+                }
+            } catch (cancellationException: CancellationException) {
+                _uiState.update { it.copy(isSending = false) }
+                throw cancellationException
+            }
+
+            handleSendResult(result)
+        }
+    }
+
+    private suspend fun handleSendResult(result: SendWakeOnLanResult) {
+        when (result) {
+            is SendWakeOnLanResult.ValidationFailed -> {
+                _uiState.update {
+                    it.copy(
+                        isSending = false,
+                        inputErrors = result.errors,
+                    )
+                }
+            }
+
+            is SendWakeOnLanResult.SendFailed -> {
+                _uiState.update { it.copy(isSending = false) }
+                _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(result.reason)))
+            }
+
+            is SendWakeOnLanResult.Sent -> {
+                _uiState.update { current ->
+                    val savedFavorite = result.savedFavorite
+                    if (savedFavorite != null && !current.isTemporaryMode) {
+                        current.copy(
+                            mode = ConnectInputMode.FAVORITE,
+                            selectedFavoriteId = savedFavorite.id,
+                            macInput = "",
+                            hostInput = "",
+                            portInput = "",
+                            aliasInput = "",
+                            shouldSaveToFavorite = false,
+                            inputErrors = WolInputErrors(),
+                            isSending = false,
+                        )
+                    } else {
+                        current.copy(
+                            inputErrors = WolInputErrors(),
+                            isSending = false,
+                        )
+                    }
+                }
+
+                val primaryMessage = result.warning?.let(WolMessageMapper::toMessage)
+                    ?: WolMessageMapper.toMessage(WolSendResult.Success)
+                _effect.send(ConnectEffect.ShowSnackbar(primaryMessage))
+
+                result.favoriteSaveError?.let { error ->
+                    _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(error)))
+                }
+                result.historySaveError?.let { error ->
+                    _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(error)))
+                }
+            }
+        }
+    }
+
+    private fun resolveSelectedFavoriteId(
+        favorites: List<Favorite>,
+        preferredId: String?,
+    ): String? {
+        if (favorites.isEmpty()) {
+            return null
+        }
+        if (preferredId != null && favorites.any { it.id == preferredId }) {
+            return preferredId
+        }
+        return favorites.first().id
+    }
+}
