@@ -4,23 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -30,8 +24,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.imeanttobe.wol.R
 import com.imeanttobe.wol.feature.common.UiText
-import com.imeanttobe.wol.feature.common.asString
-import com.imeanttobe.wol.feature.component.ImtwolBrandText
+import com.imeanttobe.wol.feature.main.MainScreen
 import com.imeanttobe.wol.feature.splash.SplashScreen
 
 @Composable
@@ -59,7 +52,7 @@ fun ImtwolNavDisplay(
                 )
             }
             entry<ImtwolRoute.Main> {
-                MainPlaceholderEntry(
+                MainScreen(
                     initialSnackbarMessage = pendingMainSnackbarMessage,
                     onInitialSnackbarConsumed = { pendingMainSnackbarMessage = null },
                     onNavigateToFavoriteAdd = { favoriteId ->
@@ -75,55 +68,6 @@ fun ImtwolNavDisplay(
             }
         },
     )
-}
-
-@Composable
-private fun MainPlaceholderEntry(
-    initialSnackbarMessage: UiText?,
-    onInitialSnackbarConsumed: () -> Unit,
-    onNavigateToFavoriteAdd: (favoriteId: String?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
-
-    LaunchedEffect(initialSnackbarMessage) {
-        val message = initialSnackbarMessage ?: return@LaunchedEffect
-        try {
-            snackbarHostState.showSnackbar(message.asString(context))
-        } finally {
-            currentOnInitialSnackbarConsumed()
-        }
-    }
-
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ImtwolBrandText(style = MaterialTheme.typography.titleLarge)
-            Button(onClick = { onNavigateToFavoriteAdd(null) }) {
-                Text(
-                    text = stringResource(R.string.placeholder_add_favorite),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            OutlinedButton(onClick = { onNavigateToFavoriteAdd("preview-favorite-id") }) {
-                Text(
-                    text = stringResource(R.string.placeholder_check_edit_favorite),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
-    }
 }
 
 @Composable

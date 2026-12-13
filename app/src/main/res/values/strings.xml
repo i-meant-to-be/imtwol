@@ -4,6 +4,5 @@
 
     <string name="placeholder_add_favorite">Add favorite</string>
     <string name="placeholder_edit_favorite">Edit favorite</string>
-    <string name="placeholder_check_edit_favorite">Check edit favorite</string>
     <string name="placeholder_back">Back</string>
 </resources>
