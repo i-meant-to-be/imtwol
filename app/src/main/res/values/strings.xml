@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">imtwol</string>
-
-    <string name="placeholder_add_favorite">Add favorite</string>
-    <string name="placeholder_edit_favorite">Edit favorite</string>
-    <string name="placeholder_back">Back</string>
 </resources>
