@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -16,6 +17,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,18 +43,30 @@ import com.imeanttobe.wol.feature.theme.ImtwolTheme
 fun MainScreen(
     initialSnackbarMessage: UiText?,
     onInitialSnackbarConsumed: () -> Unit,
-    @Suppress("UNUSED_PARAMETER")
     onNavigateToFavoriteAdd: (favoriteId: String?) -> Unit,
     modifier: Modifier = Modifier,
+    shouldFocusHistoryFavorites: Boolean = false,
+    onFocusHistoryFavoritesConsumed: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.CONNECT) }
+    var focusFavoritesRequestId by rememberSaveable { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
+    val currentOnFocusHistoryFavoritesConsumed by rememberUpdatedState(onFocusHistoryFavoritesConsumed)
+
+    LaunchedEffect(shouldFocusHistoryFavorites) {
+        if (shouldFocusHistoryFavorites) {
+            selectedTab = MainTab.HISTORY
+            focusFavoritesRequestId += 1
+            currentOnFocusHistoryFavoritesConsumed()
+        }
+    }
 
     LaunchedEffect(initialSnackbarMessage) {
         val message = initialSnackbarMessage ?: return@LaunchedEffect
         try {
+            snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message.asString(context))
         } finally {
             currentOnInitialSnackbarConsumed()
@@ -66,13 +80,27 @@ fun MainScreen(
         connectContent = {
             ConnectTab(
                 onShowSnackbar = { message ->
+                    snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(message.asString(context))
                 },
             )
         },
         historyContent = {
-            TabPlaceholderContent(
-                description = stringResource(R.string.history_placeholder_description),
+            HistoryTab(
+                onShowSnackbar = { message, actionLabel ->
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(
+                        message = message.asString(context),
+                        actionLabel = actionLabel?.asString(context),
+                        duration = if (actionLabel != null) {
+                            SnackbarDuration.Long
+                        } else {
+                            SnackbarDuration.Short
+                        },
+                    )
+                },
+                onNavigateToFavoriteAdd = onNavigateToFavoriteAdd,
+                focusFavoritesRequestId = focusFavoritesRequestId,
             )
         },
         settingsContent = {
@@ -216,6 +244,30 @@ private fun MainContentConnectDarkPreview() {
                 )
             },
             historyContent = {},
+            settingsContent = {},
+        )
+    }
+}
+
+@Preview(name = "Main History Light (KO)", locale = "ko", showBackground = true)
+@Composable
+private fun MainContentHistoryLightPreview() {
+    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
+        MainContent(
+            selectedTab = MainTab.HISTORY,
+            onSelectTab = {},
+            snackbarHostState = remember { SnackbarHostState() },
+            connectContent = {},
+            historyContent = {
+                HistoryContent(
+                    uiState = HistoryUiState(
+                        selectedSegment = HistorySegment.FAVORITES,
+                        favorites = listOf(MainPreviewFavorite),
+                        favoriteTargets = setOf(MainPreviewFavorite.target),
+                    ),
+                    onIntent = {},
+                )
+            },
             settingsContent = {},
         )
     }
