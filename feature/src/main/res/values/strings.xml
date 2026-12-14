@@ -27,7 +27,7 @@
 
     <string name="error_favorite_limit_exceeded" tools:ignore="PluralsCandidate">You can save up to %1$d favorites.</string>
     <string name="error_duplicate_favorite_target">This target is already saved in favorites.</string>
-    <string name="error_favorite_not_found">Could not find the favorite to edit.</string>
+    <string name="error_favorite_not_found">Could not find the favorite.</string>
     <string name="error_blocked_in_temporary_mode">Cannot save data in temporary mode.</string>
     <string name="error_storage_io_failure">Failed to save data. Please try again shortly.</string>
 
@@ -51,6 +51,11 @@
     <string name="nav_settings">Settings</string>
 
     <string name="action_connect">Connect</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_navigate_back">Navigate back</string>
 
     <string name="connect_top_bar_title">Connection</string>
     <string name="connect_target_label">Device</string>
@@ -59,7 +64,37 @@
     <string name="connect_temporary_mode_banner">Temporary mode is active. Favorites and history will not be saved.</string>
     <string name="connect_sending_cd">Sending magic packet</string>
 
-    <string name="history_placeholder_description">Favorites and recent history management is coming soon.</string>
+    <string name="history_segment_favorites">Favorites</string>
+    <string name="history_segment_recent">Recent history</string>
+
+    <string name="favorite_sort_recently_used">Recently used</string>
+    <string name="favorite_sort_registered">Date added</string>
+    <string name="favorite_sort_alias">Alias</string>
+    <string name="favorite_sort_menu_cd">Sort favorites</string>
+    <string name="favorite_add_fab_label">Add favorite</string>
+    <string name="favorite_empty_title">No saved favorites yet</string>
+    <string name="favorite_empty_description">Add a device you wake often to send packets with one tap.</string>
+    <string name="favorite_empty_temporary_description">Favorites are unavailable while running in temporary mode.</string>
+    <string name="favorite_deleted_message">Removed %1$s from favorites.</string>
+    <string name="favorite_send_cd">Send magic packet to %1$s</string>
+    <string name="favorite_more_cd">More options for %1$s</string>
+
+    <string name="history_empty_title">No recent history yet</string>
+    <string name="history_empty_description">Devices you wake from Connection will appear here.</string>
+    <string name="history_empty_temporary_description">Recent history is not recorded while running in temporary mode.</string>
+    <string name="history_deleted_message">Removed %1$s from recent history.</string>
+    <string name="history_promoted_to_favorite">Added %1$s to favorites.</string>
+    <string name="history_promote_cd">Add %1$s to favorites</string>
+    <string name="history_resend_cd">Resend magic packet to %1$s</string>
+    <string name="history_delete_cd">Delete %1$s from history</string>
+
+    <string name="favorite_add_title">Add favorite</string>
+    <string name="favorite_edit_title">Edit favorite</string>
+    <string name="favorite_add_saved_message">Saved to favorites.</string>
+    <string name="favorite_edit_saved_message">Updated favorite.</string>
+    <string name="favorite_edit_loading_cd">Loading favorite details</string>
+    <string name="favorite_add_saving_cd">Saving favorite</string>
+    <string name="favorite_edit_missing_action">Go back</string>
 
     <string name="settings_placeholder_description">Theme, language, and guide settings are coming soon.</string>
 </resources>

@@ -63,8 +63,8 @@ imtwol/
 │           ├── common/                  # UiText, 도메인 표시 포맷터 및 사용자 안내 문구 매퍼
 │           ├── component/               # 공용 UI 컴포넌트 (ImtwolBrandText, WolTargetInputForm 등)
 │           ├── splash/                  # SplashContract, SplashViewModel, SplashScreen
-│           ├── main/                    # Main 셸·연결 탭 (목표: 기록·설정 탭 추가)
-│           └── favoriteadd/             # 목표: FavoriteAdd Contract, ViewModel, Screen
+│           ├── main/                    # Main 셸·연결·기록 탭 (목표: 설정 탭 추가)
+│           └── favoriteadd/             # FavoriteAddContract, FavoriteAddViewModel, FavoriteAddScreen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
 │       ├── model/                       # 도메인 모델 및 오류·결과 타입

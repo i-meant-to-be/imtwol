@@ -64,6 +64,7 @@ import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.WolTargetFormatter
+import com.imeanttobe.wol.feature.component.TemporaryModeBanner
 import com.imeanttobe.wol.feature.component.WolTargetInputForm
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
@@ -203,24 +204,6 @@ fun ConnectContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun TemporaryModeBanner(
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-    ) {
-        Text(
-            text = stringResource(R.string.connect_temporary_mode_banner),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
 }
 

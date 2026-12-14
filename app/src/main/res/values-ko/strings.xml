@@ -1,6 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="placeholder_add_favorite">즐겨찾기 추가</string>
-    <string name="placeholder_edit_favorite">즐겨찾기 수정</string>
-    <string name="placeholder_back">뒤로가기</string>
-</resources>
+<resources />

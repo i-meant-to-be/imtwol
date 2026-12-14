@@ -2,6 +2,7 @@ package com.imeanttobe.wol.feature.common
 
 import com.imeanttobe.wol.domain.model.AppLanguage
 import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.HostValidationError
 import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
@@ -79,5 +80,11 @@ object WolMessageMapper {
         AppLanguage.SYSTEM -> UiText.StringResource(R.string.language_option_system)
         AppLanguage.KOREAN -> UiText.StringResource(R.string.language_option_korean)
         AppLanguage.ENGLISH -> UiText.StringResource(R.string.language_option_english)
+    }
+
+    fun toLabel(sortOrder: FavoriteSortOrder): UiText = when (sortOrder) {
+        FavoriteSortOrder.RECENTLY_USED -> UiText.StringResource(R.string.favorite_sort_recently_used)
+        FavoriteSortOrder.REGISTERED -> UiText.StringResource(R.string.favorite_sort_registered)
+        FavoriteSortOrder.ALIAS -> UiText.StringResource(R.string.favorite_sort_alias)
     }
 }

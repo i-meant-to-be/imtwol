@@ -2,6 +2,7 @@ package com.imeanttobe.wol.feature.common
 
 import com.imeanttobe.wol.domain.model.AppLanguage
 import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.HostValidationError
 import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
@@ -128,6 +129,22 @@ class WolMessageMapperTest {
         assertEquals(
             UiText.StringResource(R.string.language_option_english),
             WolMessageMapper.toLabel(AppLanguage.ENGLISH),
+        )
+    }
+
+    @Test
+    fun favoriteSortOrdersMapToExpectedLabelResources() {
+        assertEquals(
+            UiText.StringResource(R.string.favorite_sort_recently_used),
+            WolMessageMapper.toLabel(FavoriteSortOrder.RECENTLY_USED),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_sort_registered),
+            WolMessageMapper.toLabel(FavoriteSortOrder.REGISTERED),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_sort_alias),
+            WolMessageMapper.toLabel(FavoriteSortOrder.ALIAS),
         )
     }
 }
