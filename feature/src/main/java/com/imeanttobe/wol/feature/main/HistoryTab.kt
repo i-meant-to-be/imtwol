@@ -79,15 +79,18 @@ fun HistoryTab(
     onNavigateToFavoriteAdd: (favoriteId: String?) -> Unit,
     modifier: Modifier = Modifier,
     focusFavoritesRequestId: Int = 0,
+    onFocusFavoritesConsumed: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
+    val currentOnFocusFavoritesConsumed by rememberUpdatedState(onFocusFavoritesConsumed)
 
     LaunchedEffect(focusFavoritesRequestId) {
         if (focusFavoritesRequestId > 0) {
             viewModel.onIntent(HistoryIntent.SelectSegment(HistorySegment.FAVORITES))
+            currentOnFocusFavoritesConsumed()
         }
     }
 
@@ -283,7 +286,7 @@ private fun FavoritesSection(
                     favorite = favorite,
                     isSendingThisItem = uiState.sendingItemKey == favoriteSendingKey(favorite.id),
                     isSendingAny = uiState.isSending,
-                    canModifyStorage = uiState.canModifyStorage,
+                    canModifyStorage = uiState.canModifyStorage && !uiState.isMutatingFavorite(favorite.id),
                     onClickSend = { onIntent(HistoryIntent.ClickSendFavorite(favorite.id)) },
                     onClickEdit = { onIntent(HistoryIntent.ClickEditFavorite(favorite.id)) },
                     onClickDelete = { onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id)) },
@@ -527,13 +530,15 @@ private fun RecentHistoriesSection(
             items = uiState.histories,
             key = { it.id },
         ) { history ->
-            val canPromote = uiState.canModifyStorage && history.target !in uiState.favoriteTargets
+            val isMutatingThisHistory = uiState.isMutatingHistory(history.id)
+            val canModifyThisHistory = uiState.canModifyStorage && !isMutatingThisHistory
+            val canPromote = canModifyThisHistory && history.target !in uiState.favoriteTargets
             RecentHistoryItemCard(
                 history = history,
                 canPromoteToFavorite = canPromote,
                 isSendingThisItem = uiState.sendingItemKey == historySendingKey(history.id),
                 isSendingAny = uiState.isSending,
-                canModifyStorage = uiState.canModifyStorage,
+                canModifyStorage = canModifyThisHistory,
                 onClickPromote = { onIntent(HistoryIntent.ClickPromoteHistory(history.id)) },
                 onClickResend = { onIntent(HistoryIntent.ClickSendHistory(history.id)) },
                 onClickDelete = { onIntent(HistoryIntent.ClickDeleteHistory(history.id)) },

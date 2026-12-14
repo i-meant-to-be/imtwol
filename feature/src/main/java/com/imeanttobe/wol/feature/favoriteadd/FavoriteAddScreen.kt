@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -217,6 +218,15 @@ fun FavoriteAddContent(
                             },
                         )
 
+                        val saveButtonColors = if (uiState.isSaving) {
+                            ButtonDefaults.buttonColors(
+                                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                                disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        }
+
                         Button(
                             onClick = {
                                 focusManager.clearFocus()
@@ -224,6 +234,7 @@ fun FavoriteAddContent(
                                 onIntent(FavoriteAddIntent.ClickSave)
                             },
                             enabled = uiState.canSave,
+                            colors = saveButtonColors,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = SAVE_BUTTON_MIN_HEIGHT),

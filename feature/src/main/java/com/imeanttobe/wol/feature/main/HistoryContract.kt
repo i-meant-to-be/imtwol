@@ -20,6 +20,7 @@ data class HistoryUiState(
     val histories: List<SendHistory> = emptyList(),
     val favoriteSortOrder: FavoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
     val sendingItemKey: String? = null,
+    val pendingMutationKeys: Set<String> = emptySet(),
     val isTemporaryMode: Boolean = false,
 ) {
     val isSending: Boolean
@@ -27,6 +28,12 @@ data class HistoryUiState(
 
     val canModifyStorage: Boolean
         get() = !isTemporaryMode
+
+    fun isMutatingFavorite(favoriteId: String): Boolean =
+        favoriteMutationKey(favoriteId) in pendingMutationKeys
+
+    fun isMutatingHistory(historyId: String): Boolean =
+        historyMutationKey(historyId) in pendingMutationKeys
 }
 
 sealed interface HistoryUndoAction {
@@ -72,3 +79,7 @@ sealed interface HistoryEffect {
 internal fun favoriteSendingKey(favoriteId: String): String = "favorite:$favoriteId"
 
 internal fun historySendingKey(historyId: String): String = "history:$historyId"
+
+internal fun favoriteMutationKey(favoriteId: String): String = "mutate:favorite:$favoriteId"
+
+internal fun historyMutationKey(historyId: String): String = "mutate:history:$historyId"

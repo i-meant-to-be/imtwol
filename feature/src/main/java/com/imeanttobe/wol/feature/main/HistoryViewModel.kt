@@ -197,8 +197,12 @@ class HistoryViewModel @Inject constructor(
         if (rejectIfTemporaryMode()) {
             return
         }
+        val mutationKey = favoriteMutationKey(favoriteId)
+        if (mutationKey in _uiState.value.pendingMutationKeys) {
+            return
+        }
 
-        viewModelScope.launch {
+        launchGuardedMutation(mutationKey) {
             when (val result = deleteFavoriteUseCase(favoriteId)) {
                 is StorageWriteResult.Success -> {
                     val deleted = result.value
@@ -224,9 +228,14 @@ class HistoryViewModel @Inject constructor(
         if (rejectIfTemporaryMode()) {
             return
         }
-        val history = _uiState.value.histories.firstOrNull { it.id == historyId } ?: return
+        val mutationKey = historyMutationKey(historyId)
+        val current = _uiState.value
+        if (mutationKey in current.pendingMutationKeys) {
+            return
+        }
+        val history = current.histories.firstOrNull { it.id == historyId } ?: return
 
-        viewModelScope.launch {
+        launchGuardedMutation(mutationKey) {
             when (val result = promoteHistoryToFavoriteUseCase(history)) {
                 is StorageWriteResult.Success -> {
                     _effect.send(
@@ -249,11 +258,15 @@ class HistoryViewModel @Inject constructor(
         if (rejectIfTemporaryMode()) {
             return
         }
+        val mutationKey = historyMutationKey(historyId)
+        if (mutationKey in _uiState.value.pendingMutationKeys) {
+            return
+        }
 
-        viewModelScope.launch {
+        launchGuardedMutation(mutationKey) {
             when (val result = deleteHistoryUseCase(historyId)) {
                 is StorageWriteResult.Success -> {
-                    val deleted = result.value ?: return@launch
+                    val deleted = result.value ?: return@launchGuardedMutation
                     _effect.send(
                         HistoryEffect.ShowSnackbar(
                             message = UiText.StringResource(
@@ -268,6 +281,21 @@ class HistoryViewModel @Inject constructor(
                 is StorageWriteResult.Failure -> {
                     _effect.send(HistoryEffect.ShowSnackbar(WolMessageMapper.toMessage(result.error)))
                 }
+            }
+        }
+    }
+
+    private fun launchGuardedMutation(
+        mutationKey: String,
+        block: suspend () -> Unit,
+    ) {
+        _uiState.update { it.copy(pendingMutationKeys = it.pendingMutationKeys + mutationKey) }
+
+        viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                _uiState.update { it.copy(pendingMutationKeys = it.pendingMutationKeys - mutationKey) }
             }
         }
     }

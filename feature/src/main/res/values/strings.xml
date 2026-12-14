@@ -27,7 +27,7 @@
 
     <string name="error_favorite_limit_exceeded" tools:ignore="PluralsCandidate">You can save up to %1$d favorites.</string>
     <string name="error_duplicate_favorite_target">This target is already saved in favorites.</string>
-    <string name="error_favorite_not_found">Could not find the favorite to edit.</string>
+    <string name="error_favorite_not_found">Could not find the favorite.</string>
     <string name="error_blocked_in_temporary_mode">Cannot save data in temporary mode.</string>
     <string name="error_storage_io_failure">Failed to save data. Please try again shortly.</string>
 

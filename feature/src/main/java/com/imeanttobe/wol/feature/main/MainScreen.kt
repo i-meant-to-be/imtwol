@@ -101,6 +101,7 @@ fun MainScreen(
                 },
                 onNavigateToFavoriteAdd = onNavigateToFavoriteAdd,
                 focusFavoritesRequestId = focusFavoritesRequestId,
+                onFocusFavoritesConsumed = { focusFavoritesRequestId = 0 },
             )
         },
         settingsContent = {
