@@ -303,6 +303,69 @@ class FavoriteAddViewModelTest {
     }
 
     @Test
+    fun editModeAllowsUpdatingExistingFavoriteWhenFavoriteLimitIsReached() = runTest(mainDispatcher) {
+        val fullFavorites = (1..AppSnapshot.MAX_FAVORITES).map { index ->
+            val suffix = index.toString(16).padStart(2, '0').uppercase()
+            createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "Device $index")
+        }
+        val storageRepository = FakeWolStorageRepository(
+            initialSnapshot = AppSnapshot(favorites = fullFavorites),
+        )
+        val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
+        val effects = mutableListOf<FavoriteAddEffect>()
+        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect(effects::add)
+        }
+
+        advanceUntilIdle()
+        viewModel.onIntent(FavoriteAddIntent.ChangeAlias("Renamed Device 1"))
+        viewModel.onIntent(FavoriteAddIntent.ClickSave)
+        advanceUntilIdle()
+
+        assertEquals(
+            "Renamed Device 1",
+            storageRepository.currentSnapshot.favorites.first { it.id == "fav-1" }.alias,
+        )
+        assertEquals(
+            listOf(
+                FavoriteAddEffect.NavigateBackWithSavedMessage(
+                    UiText.StringResource(R.string.favorite_edit_saved_message),
+                ),
+            ),
+            effects,
+        )
+        effectJob.cancel()
+    }
+
+    @Test
+    fun saveSurfacesStorageIoFailureAndRecoversSavingState() = runTest(mainDispatcher) {
+        val storageRepository = FakeWolStorageRepository(
+            forcedUpdateFailure = StorageWriteError.StorageIoFailure("disk error"),
+        )
+        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+        val effects = mutableListOf<FavoriteAddEffect>()
+        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect(effects::add)
+        }
+
+        advanceUntilIdle()
+        viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+        viewModel.onIntent(FavoriteAddIntent.ClickSave)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertEquals(
+            listOf(
+                FavoriteAddEffect.ShowSnackbar(
+                    UiText.StringResource(R.string.error_storage_io_failure),
+                ),
+            ),
+            effects,
+        )
+        effectJob.cancel()
+    }
+
+    @Test
     fun clickBackEmitsNavigateBackEffect() = runTest(mainDispatcher) {
         val storageRepository = FakeWolStorageRepository()
         val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
@@ -352,6 +415,7 @@ class FavoriteAddViewModelTest {
         initialSnapshot: AppSnapshot = AppSnapshot(),
         initialMode: StorageMode = StorageMode.PERSISTENT,
         private val beforeUpdate: (suspend () -> Unit)? = null,
+        private val forcedUpdateFailure: StorageWriteError? = null,
     ) : WolStorageRepository {
         private val _appSnapshot = MutableStateFlow(initialSnapshot)
         private val _storageMode = MutableStateFlow(initialMode)
@@ -386,6 +450,7 @@ class FavoriteAddViewModelTest {
         ): StorageWriteResult<T> {
             updateCount += 1
             beforeUpdate?.invoke()
+            forcedUpdateFailure?.let { return StorageWriteResult.Failure(it) }
             if (_storageMode.value == StorageMode.TEMPORARY) {
                 return StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode)
             }

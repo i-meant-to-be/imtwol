@@ -1,6 +1,7 @@
 package com.imeanttobe.wol.feature.main
 
 import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.DeletedHistory
 import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
@@ -347,8 +348,12 @@ class HistoryViewModelTest {
     @Test
     fun temporaryModeHidesSavedDataAndBlocksMutations() = runTest(mainDispatcher) {
         val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 1_000L)
         val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = listOf(favorite)),
+            initialSnapshot = AppSnapshot(
+                favorites = listOf(favorite),
+                histories = listOf(history),
+            ),
             initialMode = StorageMode.TEMPORARY,
         )
         val viewModel = createViewModel(storageRepository)
@@ -368,17 +373,59 @@ class HistoryViewModelTest {
         viewModel.onIntent(HistoryIntent.ClickEditFavorite("fav-1"))
         viewModel.onIntent(HistoryIntent.SelectSortOrder(FavoriteSortOrder.ALIAS))
         viewModel.onIntent(HistoryIntent.ClickDeleteFavorite("fav-1"))
+        viewModel.onIntent(HistoryIntent.ClickPromoteHistory("hist-1"))
         viewModel.onIntent(HistoryIntent.ClickDeleteHistory("hist-1"))
+        viewModel.onIntent(HistoryIntent.PerformUndo(HistoryUndoAction.RestoreHistory(DeletedHistory(history))))
         advanceUntilIdle()
 
         assertEquals(0, storageRepository.updateCount)
-        assertEquals(5, effects.size)
+        assertEquals(7, effects.size)
         effects.forEach { effect ->
             assertEquals(
                 HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.error_blocked_in_temporary_mode)),
                 effect,
             )
         }
+
+        effectJob.cancel()
+    }
+
+    @Test
+    fun promoteHistoryAndDeleteFavoriteGuardDoubleTap() = runTest(mainDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+        val storageRepository = FakeWolStorageRepository(
+            initialSnapshot = AppSnapshot(
+                favorites = listOf(favorite),
+                histories = listOf(history),
+            ),
+            beforeUpdate = { gate.await() },
+        )
+        val viewModel = createViewModel(storageRepository)
+        val effects = mutableListOf<HistoryEffect>()
+        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect(effects::add)
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
+        viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
+        viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id))
+        viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id))
+        assertTrue(viewModel.uiState.value.isMutatingHistory(history.id))
+        assertTrue(viewModel.uiState.value.isMutatingFavorite(favorite.id))
+
+        runCurrent()
+        assertEquals(2, storageRepository.updateCount)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isMutatingHistory(history.id))
+        assertFalse(viewModel.uiState.value.isMutatingFavorite(favorite.id))
+        assertEquals(2, effects.size)
 
         effectJob.cancel()
     }
@@ -475,6 +522,7 @@ class HistoryViewModelTest {
     private class FakeWolStorageRepository(
         initialSnapshot: AppSnapshot = AppSnapshot(),
         initialMode: StorageMode = StorageMode.PERSISTENT,
+        private val beforeUpdate: (suspend () -> Unit)? = null,
     ) : WolStorageRepository {
         private val _appSnapshot = MutableStateFlow(initialSnapshot)
         private val _storageMode = MutableStateFlow(initialMode)
@@ -508,6 +556,7 @@ class HistoryViewModelTest {
             transform: (AppSnapshot) -> SnapshotMutation<T>,
         ): StorageWriteResult<T> {
             updateCount += 1
+            beforeUpdate?.invoke()
             if (_storageMode.value == StorageMode.TEMPORARY) {
                 return StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode)
             }
