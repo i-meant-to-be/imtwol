@@ -76,7 +76,7 @@
 - **주의·경고 및 즐겨찾기 강조 (`tertiary` / `tertiaryContainer`)**: 로컬 네트워크 미연결 상태의 브로드캐스트 경고 안내, 임시 모드 안내, 즐겨찾기 별 강조 등에 사용함.
 - **오류 및 파괴적 액션 (`error` / `errorContainer`)**: MAC·포트 인라인 입력 오류, WoL 송신 실패, 저장소 손상 다이얼로그, 기록 삭제 확인 버튼에 사용함.
 - **스낵바 (`inverseSurface` / `inverseOnSurface` / `inversePrimary`)**: 전송 결과 알림과 삭제 직후 `실행 취소` 액션에 사용함.
-- **로고 대체 브랜드 텍스트 표기**: 별도 앱 로고 에셋이 확정되기 전까지 [스플래시 화면](../screens/splash.md) 등 로고가 필요한 영역은 서비스 이름(`imtwol`) 텍스트로 대체하며, 라이트·다크 배경에서 고강조 텍스트 색(`#1A1A1A` / `#FAFAF3`) 또는 `primary`를 적용해 가독성을 확보함.
+- **로고 대체 브랜드 텍스트 표기**: 앱 내부의 [스플래시 화면](../screens/splash.md)에서 브랜드 로고가 필요한 영역은 서비스 이름(`imtwol`) 텍스트로 대체하며, 라이트·다크 배경에서 고강조 텍스트 색(`#1A1A1A` / `#FAFAF3`) 또는 `primary`를 적용해 가독성을 확보함.
 
 ## 타이포그래피
 Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 번들 폰트 없이 한글·영문 가독성과 경량 APK를 유지하며, 주요 역할별 타이포그래피 스케일을 고정함.
@@ -103,6 +103,12 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
   - **Google Fonts Icons 웹**: [Material Symbols & Icons](https://fonts.google.com/icons)에서 아이콘을 검색하고 스타일을 `Rounded`(`Fill 0` 또는 `1`, `Weight 400`, `Optical size 24dp`)로 설정한 뒤 `Android` 탭에서 Vector Drawable XML을 내려받아 `feature/src/main/res/drawable/ic_<name>.xml`에 배치함.
   - **공식 GitHub 저장소**: `google/material-design-icons` 저장소의 `symbols/android/<icon_name>/materialsymbolsrounded/`(Android XML) 또는 `symbols/web/<icon_name>/materialsymbolsrounded/`(SVG)에서 공식 에셋을 가져와 변환·배치함.
   - **Android Studio**: `:feature` 모듈의 `res/drawable`에서 `New > Vector Asset`을 실행해 공식 SVG를 Vector Drawable XML로 가져올 수 있음.
+
+### 런처 및 스토어 아이콘
+런처와 Google Play 등록정보는 같은 Cat 디자인을 사용함. [Figma 원본](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/Cat?node-id=1001-2&m=dev)
+- 일반·원형 런처 아이콘은 `:app`의 `mipmap-anydpi`에서 같은 108dp 전경·배경을 참조하며, 전경을 Android 13 이상 테마 아이콘의 단색 레이어로도 사용함.
+- 런처에서 전원 심볼과 고양이 눈·귀는 원형 마스크 안에 배치하고, 얼굴 윤곽과 수염은 마스크 가장자리까지 이어지게 함.
+- [Google Play 등록용 PNG](../../store/google-play/app-icon.png)는 원본 정사각형 구도로 512 × 512px로 출력함.
 
 ## Android 테마 구현 및 작성 규칙
 색상·타이포그래피 토큰의 단일 원본을 유지하고 Android 시스템 UI와 Material 3 테마 동작이 어긋나지 않도록 아래 규칙을 준수함.
