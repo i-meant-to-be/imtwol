@@ -13,7 +13,9 @@ import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.WolMessageMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,23 +50,11 @@ class SplashViewModel @Inject constructor(
 
     private fun startPreload() {
         viewModelScope.launch {
-            val indicatorJob = launch {
-                delay(LOADING_INDICATOR_DELAY_MILLIS)
-                _uiState.update { current ->
-                    if (current.isLoading) {
-                        current.copy(isLoadingIndicatorVisible = true)
-                    } else {
-                        current
-                    }
-                }
+            val loadResult = coroutineScope {
+                val loadDeferred = async { preloadAppSnapshotUseCase() }
+                delay(MIN_SPLASH_DURATION_MILLIS)
+                loadDeferred.await()
             }
-
-            val loadResult = try {
-                preloadAppSnapshotUseCase()
-            } finally {
-                indicatorJob.cancel()
-            }
-
             handleLoadResult(loadResult)
         }
     }
@@ -75,7 +65,7 @@ class SplashViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        isLoadingIndicatorVisible = false,
+                        isReadyForMain = true,
                     )
                 }
                 _effect.send(SplashEffect.NavigateToMain(initialSnackbarMessage = null))
@@ -85,7 +75,7 @@ class SplashViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        isLoadingIndicatorVisible = false,
+                        isReadyForMain = true,
                     )
                 }
                 _effect.send(
@@ -99,7 +89,7 @@ class SplashViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        isLoadingIndicatorVisible = false,
+                        isReadyForMain = false,
                         isCorruptionDialogVisible = true,
                         recoveryErrorMessage = null,
                     )
@@ -126,6 +116,7 @@ class SplashViewModel @Inject constructor(
                 is StorageWriteResult.Success -> {
                     _uiState.update {
                         it.copy(
+                            isReadyForMain = true,
                             isProcessingRecovery = false,
                             isCorruptionDialogVisible = false,
                             recoveryErrorMessage = null,
@@ -168,6 +159,7 @@ class SplashViewModel @Inject constructor(
             enterTemporaryModeUseCase()
             _uiState.update {
                 it.copy(
+                    isReadyForMain = true,
                     isProcessingRecovery = false,
                     isCorruptionDialogVisible = false,
                     recoveryErrorMessage = null,
@@ -182,6 +174,6 @@ class SplashViewModel @Inject constructor(
     }
 
     companion object {
-        const val LOADING_INDICATOR_DELAY_MILLIS = 400L
+        const val MIN_SPLASH_DURATION_MILLIS = 1_000L
     }
 }

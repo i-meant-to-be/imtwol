@@ -52,7 +52,7 @@ class SplashViewModelTest {
     }
 
     @Test
-    fun preloadSucceededFastNavigatesToMainWithoutShowingIndicator() = runTest(mainDispatcher) {
+    fun preloadSucceededFastWaitsAtLeastMinSplashDurationBeforeNavigating() = runTest(mainDispatcher) {
         val repository = FakeWolStorageRepository(
             readHandler = {
                 delay(100L)
@@ -65,28 +65,32 @@ class SplashViewModelTest {
             viewModel.effect.collect { effects.add(it) }
         }
 
-        val observedIndicatorShown = mutableListOf<Boolean>()
-        val stateJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiState.collect { observedIndicatorShown.add(it.isLoadingIndicatorVisible) }
-        }
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
 
-        advanceUntilIdle()
+        advanceTimeBy(SplashViewModel.MIN_SPLASH_DURATION_MILLIS - 1L)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
+        assertTrue(effects.isEmpty())
 
-        assertFalse(observedIndicatorShown.any { it })
+        advanceTimeBy(1L)
+        runCurrent()
+
         assertFalse(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isLoadingIndicatorVisible)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
         assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
 
         collectJob.cancel()
-        stateJob.cancel()
     }
 
     @Test
-    fun preloadDelayedOver400msShowsIndicatorUntilLoadCompletes() = runTest(mainDispatcher) {
+    fun preloadLongerThanMinSplashDurationNavigatesImmediatelyAfterLoadCompletes() = runTest(mainDispatcher) {
         val repository = FakeWolStorageRepository(
             readHandler = {
-                delay(600L)
+                delay(1_500L)
                 StorageReadResult.Success(AppSnapshot())
             },
         )
@@ -96,25 +100,16 @@ class SplashViewModelTest {
             viewModel.effect.collect { effects.add(it) }
         }
 
+        advanceTimeBy(SplashViewModel.MIN_SPLASH_DURATION_MILLIS)
         runCurrent()
         assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isLoadingIndicatorVisible)
-
-        advanceTimeBy(SplashViewModel.LOADING_INDICATOR_DELAY_MILLIS - 1L)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isLoadingIndicatorVisible)
-
-        advanceTimeBy(1L)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertTrue(viewModel.uiState.value.isLoadingIndicatorVisible)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
         assertTrue(effects.isEmpty())
 
-        advanceTimeBy(200L)
+        advanceTimeBy(500L)
         runCurrent()
         assertFalse(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isLoadingIndicatorVisible)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
 
         collectJob.cancel()
@@ -134,12 +129,23 @@ class SplashViewModelTest {
             viewModel.effect.collect { effects.add(it) }
         }
 
-        advanceUntilIdle()
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
+
+        advanceTimeBy(PreloadAppSnapshotUseCase.DEFAULT_TIMEOUT_MILLIS - 1L)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
+        assertTrue(effects.isEmpty())
+
+        advanceTimeBy(1L)
+        runCurrent()
 
         assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
         assertEquals(1, repository.enterTemporaryCount)
         assertFalse(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isLoadingIndicatorVisible)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
         assertEquals(
             listOf(
@@ -169,6 +175,8 @@ class SplashViewModelTest {
         assertEquals(2, repository.readCount)
         assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
         assertEquals(1, repository.enterTemporaryCount)
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertEquals(
             listOf(
                 SplashEffect.NavigateToMain(
@@ -195,7 +203,7 @@ class SplashViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isLoadingIndicatorVisible)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
         assertTrue(viewModel.uiState.value.isCorruptionDialogVisible)
         assertFalse(viewModel.uiState.value.isProcessingRecovery)
         assertNull(viewModel.uiState.value.recoveryErrorMessage)
@@ -221,6 +229,7 @@ class SplashViewModelTest {
 
         assertEquals(1, repository.resetCount)
         assertEquals(StorageMode.PERSISTENT, repository.storageMode.value)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
         assertFalse(viewModel.uiState.value.isProcessingRecovery)
         assertNull(viewModel.uiState.value.recoveryErrorMessage)
@@ -248,6 +257,7 @@ class SplashViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, repository.resetCount)
+        assertFalse(viewModel.uiState.value.isReadyForMain)
         assertTrue(viewModel.uiState.value.isCorruptionDialogVisible)
         assertFalse(viewModel.uiState.value.isProcessingRecovery)
         assertEquals(
@@ -276,6 +286,7 @@ class SplashViewModelTest {
 
         assertEquals(1, repository.enterTemporaryCount)
         assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
         assertFalse(viewModel.uiState.value.isProcessingRecovery)
         assertEquals(
@@ -320,6 +331,7 @@ class SplashViewModelTest {
 
         assertEquals(1, repository.resetCount)
         assertEquals(0, repository.enterTemporaryCount)
+        assertTrue(viewModel.uiState.value.isReadyForMain)
         assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
 
         collectJob.cancel()
