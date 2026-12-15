@@ -1,0 +1,11 @@
+## 1. PC BIOS/UEFI settings
+Enable Wake on LAN, Resume by PCI-E Device, or Power On By PCI-E in BIOS/UEFI. Disable ErP or Deep Sleep power-saving modes so the network adapter stays powered while shut down.
+
+## 2. OS network adapter and Fast Startup
+In Device Manager, open your Ethernet adapter properties and enable Wake on Magic Packet and power management wake options. On Windows, disable Fast Startup because it can prevent WoL after shutdown.
+
+## 3. Local Wi-Fi broadcast
+Leave IP or domain blank to send to your local Wi-Fi subnet broadcast address (falling back to global broadcast if unavailable). Connect the target PC over wired Ethernet on the same local network as your phone.
+
+## 4. External network (DDNS, port forwarding, ARP binding)
+To wake a PC from outside your local network, enter your public IP or DDNS domain and the forwarded UDP port (default 9). Configure UDP port forwarding, a static local IP (DHCP reservation), and static ARP binding on your router.

@@ -47,6 +47,26 @@ class StringResourcesParityTest {
         }
     }
 
+    @Test
+    fun localizedRawDocumentResourcesStayInParityAndNonLocalizedRawFilesExist() {
+        val repoRoot = resolveRepoRoot()
+        val defaultRawDir = File(repoRoot, "feature/src/main/res/raw")
+        val koreanRawDir = File(repoRoot, "feature/src/main/res/raw-ko")
+
+        listOf("wol_guide.txt", "privacy_policy.txt").forEach { fileName ->
+            val defaultFile = File(defaultRawDir, fileName)
+            val koreanFile = File(koreanRawDir, fileName)
+            assertTrue("Missing default raw file: ${defaultFile.path}", defaultFile.exists())
+            assertTrue("Missing Korean raw file: ${koreanFile.path}", koreanFile.exists())
+            assertFalse("Blank default raw file: ${defaultFile.path}", defaultFile.readText().isBlank())
+            assertFalse("Blank Korean raw file: ${koreanFile.path}", koreanFile.readText().isBlank())
+        }
+
+        val licensesFile = File(defaultRawDir, "open_source_licenses.txt")
+        assertTrue("Missing license raw file: ${licensesFile.path}", licensesFile.exists())
+        assertFalse("Blank license raw file: ${licensesFile.path}", licensesFile.readText().isBlank())
+    }
+
     private fun parseStringsXml(file: File): Map<String, StringResourceEntry> {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = document.getElementsByTagName("string")
