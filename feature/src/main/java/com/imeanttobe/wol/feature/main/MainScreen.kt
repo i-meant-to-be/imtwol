@@ -23,18 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.imeanttobe.wol.domain.model.AppLanguage
 import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolTarget
-import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.asString
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
@@ -44,6 +42,7 @@ fun MainScreen(
     initialSnackbarMessage: UiText?,
     onInitialSnackbarConsumed: () -> Unit,
     onNavigateToFavoriteAdd: (favoriteId: String?) -> Unit,
+    appVersionName: String,
     modifier: Modifier = Modifier,
     shouldFocusHistoryFavorites: Boolean = false,
     onFocusHistoryFavoritesConsumed: () -> Unit = {},
@@ -105,8 +104,12 @@ fun MainScreen(
             )
         },
         settingsContent = {
-            TabPlaceholderContent(
-                description = stringResource(R.string.settings_placeholder_description),
+            SettingsTab(
+                appVersionName = appVersionName,
+                onShowSnackbar = { message ->
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(message.asString(context))
+                },
             )
         },
         modifier = modifier,
@@ -168,26 +171,6 @@ fun MainContent(
                 MainTab.SETTINGS -> settingsContent()
             }
         }
-    }
-}
-
-@Composable
-private fun TabPlaceholderContent(
-    description: String,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -270,6 +253,31 @@ private fun MainContentHistoryLightPreview() {
                 )
             },
             settingsContent = {},
+        )
+    }
+}
+
+@Preview(name = "Main Settings Light (KO)", locale = "ko", showBackground = true)
+@Composable
+private fun MainContentSettingsLightPreview() {
+    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
+        MainContent(
+            selectedTab = MainTab.SETTINGS,
+            onSelectTab = {},
+            snackbarHostState = remember { SnackbarHostState() },
+            connectContent = {},
+            historyContent = {},
+            settingsContent = {
+                SettingsContent(
+                    uiState = SettingsUiState(
+                        themeMode = ThemeMode.SYSTEM,
+                        appLanguage = AppLanguage.SYSTEM,
+                        historyCount = 3,
+                    ),
+                    appVersionName = "1.0",
+                    onIntent = {},
+                )
+            },
         )
     }
 }
