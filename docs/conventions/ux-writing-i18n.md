@@ -27,18 +27,20 @@ UI 화면이나 컴포넌트를 구현할 때 처음 작성하는 문구부터 �
 - **언어별 파일 분리 기입**: 각 언어의 문자열은 한 파일에 합치지 않고 Android 리소스 디렉터리(`values/`, `values-ko/`)로 분리된 `strings.xml` 파일에 각각 기입함.
   - **기본(영어) 리소스**: `res/values/strings.xml`에 영어를 작성해 영어 및 미지원 제3언어 기기에서 영어로 폴백되도록 함.
   - **한국어 리소스**: `res/values-ko/strings.xml`에 한국어 번역을 작성하며, 번역 대상 문자열을 추가·수정·삭제할 때는 영·한 양쪽 파일을 항상 동시에 갱신함.
-- **언어당 단일 `strings.xml` 유지**: 모듈 내에서는 화면·기능별로 `strings_*.xml` 파일을 분할하지 않고 각 언어의 단일 `strings.xml` 파일 하나에서 모든 문자열을 관리하며, 키 접두사(`input_*`, `error_*`, `wol_*` 등)로 영역을 구분함.
-- **향후 신규 언어 추가 기준**: 추후 제3언어(`ja`, `es` 등)를 추가할 때도 기존 파일에 병합하지 않고 동일한 방식으로 `res/values-<lang>/strings.xml` 단일 파일을 언어별로 분리 생성하며, `:app`의 `locales_config.xml`·`localeFilters`, `AppLanguage` 매핑, 리소스 일치 테스트를 함께 확장함.
+- **언어당 단일 `strings.xml` 유지 및 장문 문서 분리**: 모듈 내에서는 화면·기능별로 `strings_*.xml` 파일을 분할하지 않고 각 언어의 단일 `strings.xml` 파일 하나에서 짧은 UI 카피와 안내 문자열을 관리하며, 키 접두사(`input_*`, `error_*`, `wol_*` 등)로 영역을 구분함.
+  - 단, 사용 가이드·개인정보처리방침처럼 여러 문단으로 구성된 장문 안내 문서는 `res/raw/`(영어 기본)와 `res/raw-ko/`(한국어)에 문서별 파일로 분리 배치해 Android 로케일 리소스 해석으로 언어별 문서를 자동 선택하도록 함.
+- **향후 신규 언어 추가 기준**: 추후 제3언어(`ja`, `es` 등)를 추가할 때도 기존 파일에 병합하지 않고 동일한 방식으로 `res/values-<lang>/strings.xml` 단일 파일과 번역 대상 `res/raw-<lang>/` 문서를 언어별로 분리 생성하며, `:app`의 `locales_config.xml`·`localeFilters`, `AppLanguage` 매핑, 리소스 일치 테스트를 함께 확장함.
 - **모듈별 소유 경계**: `:app`은 앱명과 최상위 셸 리소스(`locales_config.xml` 포함)를, `:feature`는 화면·공용 UI 컴포넌트·검증 및 전송 안내 문구를 소유함.
 - **리소스 로케일 필터링**: `:app` 빌드 설정에서 지원 로케일(`en`, `ko`)만 번들링해 미지원 제3언어 기기에서 서드파티 AndroidX·Material 문자열이 제3언어로 혼재되지 않도록 함.
 
 ## 하드코딩 금지 및 비번역 기준
 사용자 노출 문구는 코드에 직접 고정하지 않고 리소스로 분리하되, 언어와 무관한 고유·기술 요소는 비번역으로 명시함.
-- **코드 하드코딩 금지**: Composable, `ViewModel`, 매퍼, 포맷터 등 프로덕션 코드에 사용자 노출 문구를 리터럴 문자열로 작성하지 않고 Android 문자열 리소스(`R.string.*`)를 사용함.
-- **비번역 고정 요소 (`translatable="false"`)**: 아래 요소는 기본 `values/strings.xml`에만 두고 `translatable="false"`를 선언해 불필요한 번역과 Lint 경고를 방지함.
+- **코드 하드코딩 금지**: Composable, `ViewModel`, 매퍼, 포맷터 등 프로덕션 코드에 사용자 노출 문구를 리터럴 문자열로 작성하지 않고 Android 문자열 리소스(`R.string.*`) 또는 `R.raw.*` 문서를 사용함.
+- **비번역 고정 요소 (`translatable="false"` 및 `res/raw/` 고정 문서)**: 아래 요소는 번역 없이 기본 리소스에만 두어 불필요한 번역과 Lint 경고를 방지함.
   - 서비스 브랜드명(`imtwol`) 및 사용자 입력 별칭
   - MAC 주소 예시(`AA:BB:CC:DD:EE:FF`), 기본 포트(`9`), IP 주소·도메인 등 기술 식별자와 예시 값
   - 언어 선택 목록의 언어 고유명사(`한국어`, `English`)
+  - 오픈소스 라이선스 목록 및 법적 고지 전문(Apache License 2.0 등)은 `res/raw/` 단일 파일로 관리함.
 
 ## 문자열 키·포맷 및 MVI 연동
 어순 차이와 실시간 언어 전환을 안전하게 지원하도록 키 명명, 포맷 지정자, 상태 전달 방식을 통일함.
@@ -58,5 +60,5 @@ UI 화면이나 컴포넌트를 구현할 때 처음 작성하는 문구부터 �
 ## 검증 기준
 문자열 리소스나 다국어 UI를 변경할 때는 정적 검사와 단위 테스트로 누락과 포맷 불일치를 확인함.
 - Android Lint(`./gradlew lintDebug`)로 `MissingTranslation`, `ExtraTranslation`, `StringFormatMatches` 경고가 없음을 확인함.
-- `:feature`의 한·영 리소스 키·포맷 지정자 일치 단위 테스트(`./gradlew testDebugUnitTest`)를 통과해야 함.
+- `:feature`의 한·영 `strings.xml` 키·포맷 지정자 일치 및 번역 대상 `res/raw/`·`res/raw-ko/` 문서 일치 단위 테스트(`./gradlew testDebugUnitTest`)를 통과해야 함.
 - 기능 정책 수준의 지원 언어·전환 규칙은 [기능 정책서](../wiki.md)를, 모듈·저장소 연동 경계는 [모듈 시스템과 프로젝트 구조](../architecture/module-system.md)를 따름.

@@ -56,6 +56,8 @@ imtwol/
 │   └── src/main/
 │       ├── res/
 │       │   ├── drawable/                # Material Symbols Rounded 24dp Vector Drawable (ic_*.xml)
+│       │   ├── raw/                     # 기본(영어) 장문 가이드·개인정보처리방침 및 오픈소스 고지 문서
+│       │   ├── raw-ko/                  # 한국어 장문 가이드·개인정보처리방침 문서
 │       │   ├── values/                  # 기본(영어) 공용 UI·안내 문자열 리소스
 │       │   └── values-ko/               # 한국어 공용 UI·안내 문자열 리소스
 │       └── java/com/imeanttobe/wol/feature/
@@ -63,7 +65,7 @@ imtwol/
 │           ├── common/                  # UiText, 도메인 표시 포맷터 및 사용자 안내 문구 매퍼
 │           ├── component/               # 공용 UI 컴포넌트 (ImtwolBrandText, WolTargetInputForm 등)
 │           ├── splash/                  # SplashContract, SplashViewModel, SplashScreen
-│           ├── main/                    # Main 셸·연결·기록 탭 (목표: 설정 탭 추가)
+│           ├── main/                    # Main 셸 및 연결·기록·설정 탭
 │           └── favoriteadd/             # FavoriteAddContract, FavoriteAddViewModel, FavoriteAddScreen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
