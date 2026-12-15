@@ -8,6 +8,7 @@ import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.TemporaryFallbackReason
+import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolSendWarning
@@ -113,6 +114,22 @@ class WolMessageMapperTest {
         assertEquals(
             UiText.StringResource(R.string.fallback_temporary_mode_read_failed),
             WolMessageMapper.toMessage(TemporaryFallbackReason.READ_FAILED),
+        )
+    }
+
+    @Test
+    fun themeModesMapToExpectedLabelResources() {
+        assertEquals(
+            UiText.StringResource(R.string.theme_option_system),
+            WolMessageMapper.toLabel(ThemeMode.SYSTEM),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.theme_option_light),
+            WolMessageMapper.toLabel(ThemeMode.LIGHT),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.theme_option_dark),
+            WolMessageMapper.toLabel(ThemeMode.DARK),
         )
     }
 

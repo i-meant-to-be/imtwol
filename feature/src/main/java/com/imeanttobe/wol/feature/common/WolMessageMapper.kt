@@ -8,6 +8,7 @@ import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.TemporaryFallbackReason
+import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolSendWarning
@@ -74,6 +75,12 @@ object WolMessageMapper {
             UiText.StringResource(R.string.fallback_temporary_mode_timeout)
         TemporaryFallbackReason.READ_FAILED ->
             UiText.StringResource(R.string.fallback_temporary_mode_read_failed)
+    }
+
+    fun toLabel(themeMode: ThemeMode): UiText = when (themeMode) {
+        ThemeMode.SYSTEM -> UiText.StringResource(R.string.theme_option_system)
+        ThemeMode.LIGHT -> UiText.StringResource(R.string.theme_option_light)
+        ThemeMode.DARK -> UiText.StringResource(R.string.theme_option_dark)
     }
 
     fun toLabel(language: AppLanguage): UiText = when (language) {
