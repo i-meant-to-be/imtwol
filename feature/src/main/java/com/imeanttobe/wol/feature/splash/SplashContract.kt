@@ -4,7 +4,7 @@ import com.imeanttobe.wol.feature.common.UiText
 
 data class SplashUiState(
     val isLoading: Boolean = true,
-    val isLoadingIndicatorVisible: Boolean = false,
+    val isReadyForMain: Boolean = false,
     val isCorruptionDialogVisible: Boolean = false,
     val isProcessingRecovery: Boolean = false,
     val recoveryErrorMessage: UiText? = null,

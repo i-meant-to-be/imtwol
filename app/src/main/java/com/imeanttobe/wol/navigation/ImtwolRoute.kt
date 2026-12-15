@@ -10,10 +10,6 @@ import kotlinx.serialization.modules.subclass
 
 sealed interface ImtwolRoute : NavKey {
     @Serializable
-    @SerialName("splash")
-    data object Splash : ImtwolRoute
-
-    @Serializable
     @SerialName("main")
     data object Main : ImtwolRoute
 
@@ -27,16 +23,10 @@ sealed interface ImtwolRoute : NavKey {
 internal val ImtwolNavSavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
-            subclass(ImtwolRoute.Splash::class, ImtwolRoute.Splash.serializer())
             subclass(ImtwolRoute.Main::class, ImtwolRoute.Main.serializer())
             subclass(ImtwolRoute.FavoriteAdd::class, ImtwolRoute.FavoriteAdd.serializer())
         }
     }
-}
-
-internal fun MutableList<NavKey>.replaceWithMain() {
-    clear()
-    add(ImtwolRoute.Main)
 }
 
 internal fun MutableList<NavKey>.navigateToFavoriteAdd(favoriteId: String? = null) {

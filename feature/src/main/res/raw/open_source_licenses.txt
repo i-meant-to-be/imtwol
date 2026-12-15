@@ -1,4 +1,4 @@
-## AndroidX (AppCompat, Core KTX, Activity, Lifecycle, DataStore, Navigation 3, Hilt)
+## AndroidX (AppCompat, Core KTX, Core SplashScreen, Activity, Lifecycle, DataStore, Navigation 3, Hilt)
 The Android Open Source Project · Apache License 2.0
 
 ## Jetpack Compose & Material 3

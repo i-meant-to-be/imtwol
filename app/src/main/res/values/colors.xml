@@ -2,4 +2,5 @@
 <resources>
     <color name="imtwol_background_light">#FAFAF3</color>
     <color name="imtwol_background_dark">#141412</color>
+    <color name="imtwol_splash_icon">#1A1A1A</color>
 </resources>

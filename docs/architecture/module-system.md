@@ -43,7 +43,9 @@ imtwol/
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── res/
-│       │   ├── values/                  # 기본(영어) 문자열·색상·테마 리소스
+│       │   ├── drawable/                # 적응형 런처 레이어 및 단색 OS 스플래시 아이콘(`ic_splash_icon.xml`)
+│       │   ├── values/                  # 기본(영어) 문자열·색상·테마(`Theme.Imtwol`, `Theme.Imtwol.Starting`) 리소스
+│       │   ├── values-night/            # 다크 모드 테마 및 스플래시 아이콘 색상 리소스
 │       │   ├── values-ko/               # 한국어 문자열 리소스
 │       │   └── xml/locales_config.xml   # OS 앱별 언어 지원 목록(en, ko)
 │       └── java/com/imeanttobe/wol/
@@ -63,8 +65,8 @@ imtwol/
 │       └── java/com/imeanttobe/wol/feature/
 │           ├── theme/                   # Material 3 Color, Type, Theme (ThemeMode 연동)
 │           ├── common/                  # UiText, 도메인 표시 포맷터 및 사용자 안내 문구 매퍼
-│           ├── component/               # 공용 UI 컴포넌트 (ImtwolBrandText, WolTargetInputForm 등)
-│           ├── splash/                  # SplashContract, SplashViewModel, SplashScreen
+│           ├── component/               # 공용 UI 컴포넌트 (WolTargetInputForm 등)
+│           ├── splash/                  # SplashContract, SplashViewModel, SplashScreen(SplashContent: 영구 손상 복구 UI)
 │           ├── main/                    # Main 셸 및 연결·기록·설정 탭
 │           └── favoriteadd/             # FavoriteAddContract, FavoriteAddViewModel, FavoriteAddScreen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스

@@ -10,15 +10,6 @@ import org.junit.Test
 
 class ImtwolRouteNavigationTest {
     @Test
-    fun replaceWithMainRemovesSplashFromBackStack() {
-        val backStack = mutableListOf<NavKey>(ImtwolRoute.Splash)
-
-        backStack.replaceWithMain()
-
-        assertEquals(listOf<NavKey>(ImtwolRoute.Main), backStack)
-    }
-
-    @Test
     fun navigateToFavoriteAddPushesNewAndEditRoutesWithoutImmediateDuplicate() {
         val backStack = mutableListOf<NavKey>(ImtwolRoute.Main)
 
@@ -59,7 +50,6 @@ class ImtwolRouteNavigationTest {
 
     @Test
     fun routesDeclareStableExplicitSerialNames() {
-        assertEquals("splash", ImtwolRoute.Splash.serializer().descriptor.serialName)
         assertEquals("main", ImtwolRoute.Main.serializer().descriptor.serialName)
         assertEquals("favorite_add", ImtwolRoute.FavoriteAdd.serializer().descriptor.serialName)
     }
@@ -69,7 +59,6 @@ class ImtwolRouteNavigationTest {
     fun savedStateConfigurationRegistersAllRoutesPolymorphically() {
         val serializersModule = ImtwolNavSavedStateConfiguration.serializersModule
         val routes = listOf(
-            "splash" to ImtwolRoute.Splash,
             "main" to ImtwolRoute.Main,
             "favorite_add" to ImtwolRoute.FavoriteAdd(favoriteId = null),
             "favorite_add" to ImtwolRoute.FavoriteAdd(favoriteId = "fav-1"),
