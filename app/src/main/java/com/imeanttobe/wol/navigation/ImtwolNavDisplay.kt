@@ -2,9 +2,11 @@ package com.imeanttobe.wol.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -16,18 +18,27 @@ import com.imeanttobe.wol.BuildConfig
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.favoriteadd.FavoriteAddScreen
 import com.imeanttobe.wol.feature.main.MainScreen
-import com.imeanttobe.wol.feature.splash.SplashScreen
 
 @Composable
 fun ImtwolNavDisplay(
     modifier: Modifier = Modifier,
+    initialSnackbarMessage: UiText? = null,
+    onInitialSnackbarConsumed: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(
         configuration = ImtwolNavSavedStateConfiguration,
-        ImtwolRoute.Splash,
+        ImtwolRoute.Main,
     )
-    var pendingMainSnackbarMessage by remember { mutableStateOf<UiText?>(null) }
+    var pendingMainSnackbarMessage by remember { mutableStateOf(initialSnackbarMessage) }
     var pendingFocusHistoryFavorites by remember { mutableStateOf(false) }
+    val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
+
+    LaunchedEffect(initialSnackbarMessage) {
+        if (initialSnackbarMessage != null) {
+            pendingMainSnackbarMessage = initialSnackbarMessage
+            currentOnInitialSnackbarConsumed()
+        }
+    }
 
     NavDisplay(
         backStack = backStack,
@@ -38,14 +49,6 @@ fun ImtwolNavDisplay(
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<ImtwolRoute.Splash> {
-                SplashScreen(
-                    onNavigateToMain = { initialSnackbarMessage ->
-                        pendingMainSnackbarMessage = initialSnackbarMessage
-                        backStack.replaceWithMain()
-                    },
-                )
-            }
             entry<ImtwolRoute.Main> {
                 MainScreen(
                     initialSnackbarMessage = pendingMainSnackbarMessage,
