@@ -22,7 +22,10 @@ import com.imeanttobe.wol.feature.splash.SplashScreen
 fun ImtwolNavDisplay(
     modifier: Modifier = Modifier,
 ) {
-    val backStack = rememberNavBackStack(ImtwolRoute.Splash)
+    val backStack = rememberNavBackStack(
+        configuration = ImtwolNavSavedStateConfiguration,
+        ImtwolRoute.Splash,
+    )
     var pendingMainSnackbarMessage by remember { mutableStateOf<UiText?>(null) }
     var pendingFocusHistoryFavorites by remember { mutableStateOf(false) }
 
