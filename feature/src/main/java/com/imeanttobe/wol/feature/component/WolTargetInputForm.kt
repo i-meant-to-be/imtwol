@@ -12,11 +12,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,11 @@ fun WolTargetInputForm(
     enabled: Boolean = true,
     onDoneAction: (() -> Unit)? = null,
 ) {
+    val displayedMac = macInput.replace(':', '-')
+    var macEditor by remember { mutableStateOf(TextFieldValue()) }
+    val currentMac = macEditor.takeIf { it.text == displayedMac }
+        ?: TextFieldValue(displayedMac, TextRange(displayedMac.length))
+
     val macErrorMessage = errors.macError?.let(WolMessageMapper::toMessage)?.asString()
     val hostErrorMessage = errors.hostError?.let(WolMessageMapper::toMessage)?.asString()
     val portErrorMessage = errors.portError?.let(WolMessageMapper::toMessage)?.asString()
@@ -57,8 +68,23 @@ fun WolTargetInputForm(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(
-            value = macInput,
-            onValueChange = onMacChange,
+            value = currentMac,
+            onValueChange = { proposed ->
+                val edit = editMacInput(
+                    currentMac.text,
+                    proposed.text,
+                    proposed.selection.start,
+                    proposed.selection.end,
+                )
+                if (edit != null) {
+                    macEditor = proposed.copy(
+                        text = edit.text,
+                        selection = TextRange(edit.selectionStart, edit.selectionEnd),
+                        composition = proposed.composition.takeIf { edit.text == proposed.text },
+                    )
+                    if (edit.text != displayedMac) onMacChange(edit.text)
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
@@ -125,7 +151,7 @@ fun WolTargetInputForm(
 
             OutlinedTextField(
                 value = portInput,
-                onValueChange = onPortChange,
+                onValueChange = { if (it.length <= MAX_PORT_INPUT_LENGTH) onPortChange(it) },
                 modifier = Modifier.weight(PORT_COLUMN_WEIGHT),
                 enabled = enabled,
                 singleLine = true,
@@ -157,7 +183,7 @@ fun WolTargetInputForm(
 
         OutlinedTextField(
             value = aliasInput,
-            onValueChange = onAliasChange,
+            onValueChange = { if (canEditAlias(aliasInput, it)) onAliasChange(it) },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true,

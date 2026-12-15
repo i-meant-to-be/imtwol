@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="input_mac_label">MAC address *</string>
-    <string name="input_mac_placeholder" translatable="false">AA:BB:CC:DD:EE:FF</string>
+    <string name="input_mac_placeholder" translatable="false">AA-BB-CC-DD-EE-FF</string>
     <string name="input_host_label">IP or domain</string>
     <string name="input_host_placeholder">Auto (broadcast)</string>
     <string name="input_port_label">Port</string>
