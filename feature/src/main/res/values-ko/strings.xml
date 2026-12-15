@@ -40,6 +40,10 @@
     <string name="splash_action_continue_temporary">임시 모드로 계속</string>
     <string name="splash_error_reset_failed">저장소를 초기화하지 못했습니다. 다시 시도하거나 임시 모드로 계속 이용해 주세요.</string>
 
+    <string name="theme_option_system">시스템 설정 따름</string>
+    <string name="theme_option_light">라이트</string>
+    <string name="theme_option_dark">다크</string>
+
     <string name="language_option_system">시스템 설정 따름</string>
 
     <string name="nav_connect">연결</string>
@@ -51,6 +55,8 @@
     <string name="action_edit">수정</string>
     <string name="action_delete">삭제</string>
     <string name="action_undo">실행 취소</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_close">닫기</string>
     <string name="action_navigate_back">뒤로가기</string>
 
     <string name="connect_top_bar_title">연결</string>
@@ -92,5 +98,35 @@
     <string name="favorite_add_saving_cd">즐겨찾기를 저장하는 중</string>
     <string name="favorite_edit_missing_action">이전 화면으로 돌아가기</string>
 
-    <string name="settings_placeholder_description">테마, 언어, 사용 가이드 설정이 준비 중입니다.</string>
+    <string name="settings_section_general">일반</string>
+    <string name="settings_section_help">도움말</string>
+    <string name="settings_section_about">정보</string>
+
+    <string name="settings_theme_title">화면 테마</string>
+    <string name="settings_theme_dialog_title">화면 테마 선택</string>
+    <string name="settings_language_title">앱 언어</string>
+    <string name="settings_language_dialog_title">앱 언어 선택</string>
+    <string name="settings_temporary_mode_unavailable">임시 모드에서는 사용할 수 없습니다.</string>
+
+    <string name="settings_clear_histories_title">최근 기록 전체 삭제</string>
+    <string name="settings_clear_histories_count">저장된 기록 %1$d개</string>
+    <string name="settings_clear_histories_empty">삭제할 최근 기록이 없습니다.</string>
+    <string name="settings_clear_histories_dialog_title">최근 기록을 모두 삭제할까요?</string>
+    <string name="settings_clear_histories_dialog_description">저장된 최근 전송 기록을 모두 삭제합니다. 등록된 즐겨찾기는 그대로 유지되며 삭제 후에는 되돌릴 수 없습니다.</string>
+    <string name="settings_clear_histories_confirm">최근 기록 삭제</string>
+    <string name="settings_clear_histories_success">최근 기록을 모두 삭제했습니다.</string>
+
+    <string name="settings_guide_title">WoL 사용 가이드</string>
+    <string name="settings_guide_subtitle">PC BIOS/UEFI·랜카드·공유기 점검 안내</string>
+    <string name="settings_guide_dialog_title">WoL 사용 가이드</string>
+
+    <string name="settings_version_title">앱 버전</string>
+    <string name="settings_privacy_policy_title">개인정보처리방침</string>
+    <string name="settings_privacy_policy_subtitle">기기 내부 저장 및 외부 미수집 안내</string>
+    <string name="settings_privacy_policy_dialog_title">개인정보처리방침</string>
+
+    <string name="settings_licenses_title">오픈소스 라이선스</string>
+    <string name="settings_licenses_subtitle">imtwol에 사용된 라이브러리 및 아이콘 고지</string>
+    <string name="settings_licenses_dialog_title">오픈소스 라이선스</string>
+    <string name="settings_licenses_intro">imtwol은 아래 오픈소스 소프트웨어와 아이콘 에셋을 사용합니다.</string>
 </resources>

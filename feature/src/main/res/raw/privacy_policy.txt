@@ -1,0 +1,8 @@
+## Local-only storage
+imtwol stores favorites, recent history, sort preferences, and theme settings only on your device. No account is required, and no personal or device data is sent to external servers.
+
+## Minimal permissions
+The app uses only INTERNET to transmit magic packets and ACCESS_NETWORK_STATE to check local network availability before sending.
+
+## Data deletion
+You can delete individual items or clear all recent history inside the app, or remove all stored data at any time from Android app settings or by uninstalling the app.
