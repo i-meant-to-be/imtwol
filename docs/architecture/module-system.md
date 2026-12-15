@@ -92,7 +92,7 @@ imtwol/
 - **원자적 갱신**: 즐겨찾기 추가·삭제와 `selectedFavoriteId`·`histories` 동시 변경은 `dataStore.updateData { ... }` 단일 블록 안에서 원자적으로 처리해 상태 불일치를 방지함.
 - **하위 호환성**: JSON 설정에 `ignoreUnknownKeys = true`를 적용하고 신규 필드는 항상 기본값을 부여해 별도 마이그레이션 없이 스키마 확장을 지원함.
 - **손상 감지 및 폴백 연계**: JSON 역직렬화 실패 시 `Serializer.readFrom()`에서 `CorruptionException`을 전파하여 [스플래시 화면](../screens/splash.md)의 초기화 복구 및 인메모리 임시 모드 분기와 연결함.
-- **의존성 경계**: 직렬화 모델(`@Serializable`)과 `DataStore` 접근은 `:data` 내부에만 격리하며 `:domain`과 `:feature`에 노출하지 않음.
+- **의존성 경계**: 직렬화 모델(`@Serializable`), `DataStore` 접근 및 로컬 스냅샷 직렬화용 R8 consumer 규칙(`data/consumer-rules.pro`)은 `:data` 내부에만 격리하며 `:domain`, `:feature`, `:app`의 규칙 파일로 유출하지 않음.
 - **앱 언어 설정 분리**: `AppLanguage`(`SYSTEM`, `KOREAN`, `ENGLISH`)는 OS 앱별 언어 설정과의 이중 원본 충돌을 막고 저장소 손상·임시 모드에서도 독립 동작하도록 `DataStore` 스냅샷에 중복 저장하지 않으며, AndroidX `AppCompatDelegate`와 OS `LocaleManager`(API 33+)를 단일 원본으로 연동하는 `AppLanguageRepository`로 관리함. 세부 문구·문자열·로케일 규칙은 [UX 라이팅·국제화 컨벤션](../conventions/ux-writing-i18n.md)을 따름.
 
 ## 의존성 관리와 DI 구성
