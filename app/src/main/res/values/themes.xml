@@ -4,4 +4,10 @@
     <style name="Theme.Imtwol" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/imtwol_background_light</item>
     </style>
+
+    <style name="Theme.Imtwol.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/imtwol_background_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Imtwol</item>
+    </style>
 </resources>
