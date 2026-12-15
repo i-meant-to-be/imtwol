@@ -3,32 +3,7 @@
 #
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Keep kotlinx.serialization generated serializers and enums for :data local snapshot storage
--keep,includedescriptorclasses class com.imeanttobe.wol.data.local.**$$serializer { *; }
--keepclassmembers class com.imeanttobe.wol.data.local.** {
-    *** Companion;
-}
--keepclassmembers class com.imeanttobe.wol.data.local.**$Companion {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keepclassmembers enum com.imeanttobe.wol.data.local.** {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-}
-
-# Keep kotlinx.serialization generated serializers for :app Navigation 3 route keys
--keep,includedescriptorclasses class com.imeanttobe.wol.navigation.**$$serializer { *; }
--keepclassmembers class com.imeanttobe.wol.navigation.** {
-    *** Companion;
-}
--keepclassmembers class com.imeanttobe.wol.navigation.**$Companion {
-    kotlinx.serialization.KSerializer serializer(...);
-}
+#
+# Module-specific consumer rules live with their owning modules (e.g. :data/consumer-rules.pro).
+# Navigation 3 routes use explicit SavedStateConfiguration + @SerialName alongside
+# kotlinx-serialization-core's bundled R8 rules.
