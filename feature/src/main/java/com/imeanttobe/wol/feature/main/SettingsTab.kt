@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -130,14 +131,14 @@ fun SettingsContent(
                 enabled = uiState.canModifyStorage,
                 onClick = { onIntent(SettingsIntent.ClickThemeSetting) },
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = ImtwolTheme.colors.divider)
             SettingsActionRow(
                 title = stringResource(R.string.settings_language_title),
                 subtitle = languageSubtitle,
                 enabled = true,
                 onClick = { onIntent(SettingsIntent.ClickLanguageSetting) },
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = ImtwolTheme.colors.divider)
             SettingsActionRow(
                 title = stringResource(R.string.settings_clear_histories_title),
                 subtitle = clearHistoriesSubtitle,
@@ -161,14 +162,14 @@ fun SettingsContent(
                 title = stringResource(R.string.settings_version_title),
                 value = appVersionName,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = ImtwolTheme.colors.divider)
             SettingsActionRow(
                 title = stringResource(R.string.settings_privacy_policy_title),
                 subtitle = stringResource(R.string.settings_privacy_policy_subtitle),
                 enabled = true,
                 onClick = { onIntent(SettingsIntent.ClickPrivacyPolicy) },
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = ImtwolTheme.colors.divider)
             SettingsActionRow(
                 title = stringResource(R.string.settings_licenses_title),
                 subtitle = stringResource(R.string.settings_licenses_subtitle),
@@ -253,15 +254,15 @@ private fun SettingsSection(
             text = title,
             modifier = Modifier.padding(horizontal = 4.dp),
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = ImtwolTheme.colors.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(SECTION_CARD_BORDER_WIDTH, MaterialTheme.colorScheme.outlineVariant),
+            color = ImtwolTheme.colors.surface,
+            border = BorderStroke(SECTION_CARD_BORDER_WIDTH, ImtwolTheme.colors.divider),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -281,19 +282,19 @@ private fun SettingsActionRow(
     isDestructive: Boolean = false,
 ) {
     val titleColor = when {
-        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
-        isDestructive -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
+        !enabled -> ImtwolTheme.colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA)
+        isDestructive -> ImtwolTheme.colors.error
+        else -> ImtwolTheme.colors.onBackground
     }
     val subtitleColor = if (enabled) {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        ImtwolTheme.colors.onBackgroundMuted
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_CONTENT_ALPHA)
+        ImtwolTheme.colors.onBackgroundMuted.copy(alpha = DISABLED_CONTENT_ALPHA)
     }
     val iconColor = if (enabled) {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        ImtwolTheme.colors.onBackgroundMuted
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_CONTENT_ALPHA)
+        ImtwolTheme.colors.onBackgroundMuted.copy(alpha = DISABLED_CONTENT_ALPHA)
     }
 
     Row(
@@ -348,7 +349,7 @@ private fun SettingsInfoRow(
             text = title,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = ImtwolTheme.colors.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -356,7 +357,7 @@ private fun SettingsInfoRow(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ImtwolTheme.colors.onBackgroundMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -403,12 +404,18 @@ private fun <T> SingleChoiceSettingsDialog(
                         RadioButton(
                             selected = isSelected,
                             onClick = null,
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = ImtwolTheme.colors.brand,
+                                unselectedColor = ImtwolTheme.colors.border,
+                                disabledSelectedColor = ImtwolTheme.colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA),
+                                disabledUnselectedColor = ImtwolTheme.colors.border.copy(alpha = DISABLED_CONTENT_ALPHA),
+                            ),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = optionLabel(option),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = ImtwolTheme.colors.onBackground,
                         )
                     }
                 }
@@ -458,7 +465,7 @@ private fun ClearHistoriesConfirmDialog(
                 onClick = onConfirm,
                 enabled = !isClearing,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
+                    contentColor = ImtwolTheme.colors.error,
                 ),
             ) {
                 Text(
@@ -500,7 +507,7 @@ private fun RawDocumentDialog(
             Text(
                 text = introText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ImtwolTheme.colors.onBackgroundMuted,
             )
         }
         sections.forEachIndexed { index, section ->
@@ -509,7 +516,7 @@ private fun RawDocumentDialog(
                 body = section.body,
             )
             if (showDividers && index < sections.lastIndex) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = ImtwolTheme.colors.divider)
             }
         }
     }
@@ -609,14 +616,14 @@ private fun InfoArticleSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ImtwolTheme.colors.onBackground,
             )
         }
         if (body.isNotEmpty()) {
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ImtwolTheme.colors.onBackgroundMuted,
             )
         }
     }
