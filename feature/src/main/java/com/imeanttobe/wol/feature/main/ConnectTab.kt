@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,7 +70,7 @@ import com.imeanttobe.wol.feature.component.WolTargetInputForm
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 private val CONNECT_BUTTON_SIZE = 136.dp
-private val CONNECT_BUTTON_ICON_SIZE = 36.dp
+private val CONNECT_BUTTON_ICON_SIZE = 48.dp
 private val CONNECT_BUTTON_PROGRESS_SIZE = 32.dp
 private val CONNECT_BUTTON_BOTTOM_CLEARANCE = 24.dp
 private val CONNECT_BUTTON_TOP_SPACING = 24.dp
@@ -157,7 +158,7 @@ fun ConnectContent(
                                     .fillMaxWidth()
                                     .padding(horizontal = 4.dp),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = ImtwolTheme.colors.onBackgroundMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -261,7 +262,7 @@ private fun TargetModeDropdown(
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = ImtwolTheme.colors.surfaceElevated,
         ) {
             favorites.forEach { favorite ->
                 DropdownMenuItem(
@@ -278,7 +279,7 @@ private fun TargetModeDropdown(
                             Text(
                                 text = WolTargetFormatter.formatSummary(favorite.target),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = ImtwolTheme.colors.onBackgroundMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -290,7 +291,7 @@ private fun TargetModeDropdown(
                     },
                 )
             }
-            HorizontalDivider()
+            HorizontalDivider(color = ImtwolTheme.colors.divider)
             DropdownMenuItem(
                 text = {
                     Text(
@@ -333,15 +334,22 @@ private fun SaveToFavoriteCheckboxRow(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
+            colors = CheckboxDefaults.colors(
+                checkedColor = ImtwolTheme.colors.brand,
+                uncheckedColor = ImtwolTheme.colors.border,
+                checkmarkColor = ImtwolTheme.colors.onBrand,
+                disabledCheckedColor = ImtwolTheme.colors.onBackground.copy(alpha = 0.38f),
+                disabledUncheckedColor = ImtwolTheme.colors.border.copy(alpha = 0.38f),
+            ),
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = stringResource(R.string.connect_save_to_favorite_label),
             style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) {
-                MaterialTheme.colorScheme.onSurface
+                ImtwolTheme.colors.onBackground
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                ImtwolTheme.colors.onBackgroundMuted
             },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -371,10 +379,10 @@ private fun ConnectActionButton(
         ),
         contentPadding = PaddingValues(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = ImtwolTheme.colors.brand,
+            contentColor = ImtwolTheme.colors.onBrand,
+            disabledContainerColor = ImtwolTheme.colors.brand.copy(alpha = 0.72f),
+            disabledContentColor = ImtwolTheme.colors.onBrand,
         ),
     ) {
         if (isSending) {
@@ -384,7 +392,7 @@ private fun ConnectActionButton(
                     .semantics {
                         contentDescription = sendingDescription
                     },
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = ImtwolTheme.colors.onBrand,
                 strokeWidth = 3.dp,
             )
         } else {
@@ -393,7 +401,7 @@ private fun ConnectActionButton(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_bolt),
+                    painter = painterResource(id = R.drawable.ic_imtwol_cat),
                     contentDescription = null,
                     modifier = Modifier.size(CONNECT_BUTTON_ICON_SIZE),
                 )
@@ -424,7 +432,7 @@ private val PreviewFavorite = Favorite(
 @Composable
 private fun ConnectContentFavoriteLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
                 uiState = ConnectUiState(
                     mode = ConnectInputMode.FAVORITE,
@@ -441,7 +449,7 @@ private fun ConnectContentFavoriteLightPreview() {
 @Composable
 private fun ConnectContentFavoriteDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
                 uiState = ConnectUiState(
                     mode = ConnectInputMode.FAVORITE,
@@ -459,7 +467,7 @@ private fun ConnectContentFavoriteDarkPreview() {
 @Composable
 private fun ConnectContentDirectInputLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
                 uiState = ConnectUiState(
                     mode = ConnectInputMode.DIRECT_INPUT,
@@ -477,7 +485,7 @@ private fun ConnectContentDirectInputLightPreview() {
 @Composable
 private fun ConnectContentTemporaryDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
                 uiState = ConnectUiState(
                     mode = ConnectInputMode.DIRECT_INPUT,

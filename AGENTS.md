@@ -28,7 +28,7 @@
 `docs/conventions/*.md`는 코드·문서·Git 작업 시 일관되게 지켜야 하는 공통 규칙을 소유함.
 - [docs.md](docs/conventions/docs.md): 문서 작성 컨벤션 (Markdown 형식, 제목 요약·리스트 구조, 분량 제한, 소유권, 링크·갱신 규칙)
 - [git.md](docs/conventions/git.md): Git·커밋·브랜치 컨벤션 (권한 경계, `{label}/#{issue}-{slug}` 브랜치, `label: message` 커밋, 파일 수 상한)
-- [design.md](docs/conventions/design.md): 디자인·색상 컨벤션 (브랜드 원색 팔레트, Material 3 라이트·다크 `ColorScheme`·타이포그래피 토큰, 시맨틱 사용·테마 규칙)
+- [design.md](docs/conventions/design.md): 디자인·색상 컨벤션 (프로젝트 자체 라이트·다크 컬러 팔레트 `ImtwolColors`, 특수 조건 색상 규칙, 타이포그래피·아이콘·테마 규칙)
 - [ux-writing-i18n.md](docs/conventions/ux-writing-i18n.md): UX 라이팅·국제화 컨벤션 (UX 라이팅 카피 작성 원칙·어투·CTA·오류 안내 기준과 언어별 단일 `strings.xml` 분리 배치·신규 언어 확장, 하드코딩 금지, `translatable="false"`, 포맷 지정자, 접근성·로케일·레이아웃 확장 기준)
 
 ### 에이전트 워크플로 및 스킬

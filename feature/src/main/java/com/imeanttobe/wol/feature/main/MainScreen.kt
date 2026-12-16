@@ -129,7 +129,7 @@ fun MainContent(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = ImtwolTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -140,8 +140,9 @@ fun MainContent(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = ImtwolTheme.colors.background,
+                    scrolledContainerColor = ImtwolTheme.colors.background,
+                    titleContentColor = ImtwolTheme.colors.onBackground,
                 ),
             )
         },

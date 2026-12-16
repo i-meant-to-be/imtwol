@@ -120,7 +120,7 @@ fun FavoriteAddContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = ImtwolTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -139,8 +139,10 @@ fun FavoriteAddContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = ImtwolTheme.colors.background,
+                    scrolledContainerColor = ImtwolTheme.colors.background,
+                    titleContentColor = ImtwolTheme.colors.onBackground,
+                    navigationIconContentColor = ImtwolTheme.colors.onBackground,
                 ),
             )
         },
@@ -176,7 +178,7 @@ fun FavoriteAddContent(
                         Text(
                             text = stringResource(id = R.string.error_favorite_not_found),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = ImtwolTheme.colors.onBackgroundMuted,
                             textAlign = TextAlign.Center,
                         )
                         OutlinedButton(onClick = { onIntent(FavoriteAddIntent.ClickBack) }) {
@@ -220,11 +222,16 @@ fun FavoriteAddContent(
 
                         val saveButtonColors = if (uiState.isSaving) {
                             ButtonDefaults.buttonColors(
-                                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                                disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = ImtwolTheme.colors.brand,
+                                contentColor = ImtwolTheme.colors.onBrand,
+                                disabledContainerColor = ImtwolTheme.colors.brand.copy(alpha = 0.72f),
+                                disabledContentColor = ImtwolTheme.colors.onBrand,
                             )
                         } else {
-                            ButtonDefaults.buttonColors()
+                            ButtonDefaults.buttonColors(
+                                containerColor = ImtwolTheme.colors.brand,
+                                contentColor = ImtwolTheme.colors.onBrand,
+                            )
                         }
 
                         Button(
@@ -246,7 +253,7 @@ fun FavoriteAddContent(
                                         .size(SAVE_PROGRESS_SIZE)
                                         .semantics { contentDescription = savingCd },
                                     strokeWidth = 2.5.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = ImtwolTheme.colors.onBrand,
                                 )
                             } else {
                                 Text(

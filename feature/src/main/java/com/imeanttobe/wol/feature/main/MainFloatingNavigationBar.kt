@@ -15,7 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,12 +59,12 @@ fun MainFloatingNavigationBar(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = ImtwolTheme.colors.surface,
             shadowElevation = FLOATING_BAR_ELEVATION,
             tonalElevation = 0.dp,
             border = BorderStroke(
                 width = FLOATING_BAR_BORDER_WIDTH,
-                color = MaterialTheme.colorScheme.outlineVariant,
+                color = ImtwolTheme.colors.divider,
             ),
         ) {
             Row(
@@ -76,7 +75,7 @@ fun MainFloatingNavigationBar(
                 horizontalArrangement = Arrangement.spacedBy(FLOATING_BAR_ITEM_SPACING),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val activeContainerColor = MaterialTheme.colorScheme.secondaryContainer
+                val activeContainerColor = ImtwolTheme.colors.surfaceElevated
                 MainTab.entries.forEach { tab ->
                     key(tab) {
                         val selected = tab == selectedTab
@@ -86,9 +85,9 @@ fun MainFloatingNavigationBar(
                         )
                         val contentColor by animateColorAsState(
                             targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
+                                ImtwolTheme.colors.onBackground
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                ImtwolTheme.colors.onBackgroundMuted
                             },
                             label = "floatingNavContentColor",
                         )
@@ -128,7 +127,7 @@ fun MainFloatingNavigationBar(
 @Composable
 private fun MainFloatingNavigationBarLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             MainFloatingNavigationBar(
                 selectedTab = MainTab.CONNECT,
                 onSelectTab = {},
@@ -142,7 +141,7 @@ private fun MainFloatingNavigationBarLightPreview() {
 @Composable
 private fun MainFloatingNavigationBarDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             MainFloatingNavigationBar(
                 selectedTab = MainTab.HISTORY,
                 onSelectTab = {},

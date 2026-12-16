@@ -173,8 +173,8 @@ fun HistoryContent(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 16.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                containerColor = ImtwolTheme.colors.brand,
+                contentColor = ImtwolTheme.colors.onBrand,
                 icon = {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_add),
@@ -217,12 +217,12 @@ private fun HistorySegmentSelector(
                     count = segments.size,
                 ),
                 colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    activeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    inactiveContainerColor = MaterialTheme.colorScheme.surface,
-                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    activeBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    activeContainerColor = ImtwolTheme.colors.surfaceElevated,
+                    activeContentColor = ImtwolTheme.colors.onBackground,
+                    inactiveContainerColor = ImtwolTheme.colors.background,
+                    inactiveContentColor = ImtwolTheme.colors.onBackgroundMuted,
+                    activeBorderColor = ImtwolTheme.colors.divider,
+                    inactiveBorderColor = ImtwolTheme.colors.divider,
                 ),
                 icon = {},
             ) {
@@ -333,7 +333,7 @@ private fun FavoriteSortSelectorRow(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = ImtwolTheme.colors.surfaceElevated,
             ) {
                 FavoriteSortOrder.entries.forEach { sortOrder ->
                     val selected = sortOrder == selectedSortOrder
@@ -343,9 +343,9 @@ private fun FavoriteSortSelectorRow(
                                 text = WolMessageMapper.toLabel(sortOrder).asString(),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (selected) {
-                                    MaterialTheme.colorScheme.primary
+                                    ImtwolTheme.colors.brand
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                    ImtwolTheme.colors.onBackground
                                 },
                             )
                         },
@@ -376,10 +376,10 @@ private fun FavoriteItemCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = ImtwolTheme.colors.surface,
         border = BorderStroke(
             width = CARD_BORDER_WIDTH,
-            color = MaterialTheme.colorScheme.outlineVariant,
+            color = ImtwolTheme.colors.divider,
         ),
     ) {
         Row(
@@ -395,14 +395,14 @@ private fun FavoriteItemCard(
                 Text(
                     text = favorite.displayName,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ImtwolTheme.colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = WolTargetFormatter.formatSummary(favorite.target),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ImtwolTheme.colors.onBackgroundMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -419,7 +419,7 @@ private fun FavoriteItemCard(
                             .size(CARD_ACTION_PROGRESS_SIZE)
                             .semantics { contentDescription = sendingCd },
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = ImtwolTheme.colors.brand,
                     )
                 } else {
                     Icon(
@@ -428,7 +428,7 @@ private fun FavoriteItemCard(
                             id = R.string.favorite_send_cd,
                             favorite.displayName,
                         ),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = ImtwolTheme.colors.brand,
                     )
                 }
             }
@@ -444,14 +444,14 @@ private fun FavoriteItemCard(
                             id = R.string.favorite_more_cd,
                             favorite.displayName,
                         ),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = ImtwolTheme.colors.onBackgroundMuted,
                     )
                 }
 
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = ImtwolTheme.colors.surfaceElevated,
                 ) {
                     DropdownMenuItem(
                         text = {
@@ -477,14 +477,14 @@ private fun FavoriteItemCard(
                             Text(
                                 text = stringResource(id = R.string.action_delete),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.error,
+                                color = ImtwolTheme.colors.error,
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_delete),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = ImtwolTheme.colors.error,
                                 modifier = Modifier.size(MENU_ICON_SIZE),
                             )
                         },
@@ -562,10 +562,10 @@ private fun RecentHistoryItemCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = ImtwolTheme.colors.surface,
         border = BorderStroke(
             width = CARD_BORDER_WIDTH,
-            color = MaterialTheme.colorScheme.outlineVariant,
+            color = ImtwolTheme.colors.divider,
         ),
     ) {
         Row(
@@ -581,21 +581,21 @@ private fun RecentHistoryItemCard(
                 Text(
                     text = history.displayName,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ImtwolTheme.colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = WolTargetFormatter.formatSummary(history.target),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ImtwolTheme.colors.onBackgroundMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = HistoryTimestampFormatter.format(history.sentAtEpochMillis),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ImtwolTheme.colors.onBackgroundMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -609,7 +609,7 @@ private fun RecentHistoryItemCard(
                             id = R.string.history_promote_cd,
                             history.displayName,
                         ),
-                        tint = MaterialTheme.colorScheme.tertiary,
+                        tint = ImtwolTheme.colors.onBackgroundMuted,
                     )
                 }
             }
@@ -625,7 +625,7 @@ private fun RecentHistoryItemCard(
                             .size(CARD_ACTION_PROGRESS_SIZE)
                             .semantics { contentDescription = sendingCd },
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = ImtwolTheme.colors.brand,
                     )
                 } else {
                     Icon(
@@ -634,7 +634,7 @@ private fun RecentHistoryItemCard(
                             id = R.string.history_resend_cd,
                             history.displayName,
                         ),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = ImtwolTheme.colors.brand,
                     )
                 }
             }
@@ -649,7 +649,7 @@ private fun RecentHistoryItemCard(
                         id = R.string.history_delete_cd,
                         history.displayName,
                     ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = ImtwolTheme.colors.onBackgroundMuted,
                 )
             }
         }
@@ -674,18 +674,18 @@ private fun HistoryEmptyState(
             painter = painterResource(id = iconResId),
             contentDescription = null,
             modifier = Modifier.size(EMPTY_ICON_SIZE),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = ImtwolTheme.colors.onBackgroundMuted,
         )
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = ImtwolTheme.colors.onBackground,
             textAlign = TextAlign.Center,
         )
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ImtwolTheme.colors.onBackgroundMuted,
             textAlign = TextAlign.Center,
         )
     }
@@ -736,7 +736,7 @@ private val PreviewHistoryUnsaved = SendHistory(
 @Composable
 private fun HistoryFavoritesLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
                 uiState = HistoryUiState(
                     selectedSegment = HistorySegment.FAVORITES,
@@ -754,7 +754,7 @@ private fun HistoryFavoritesLightPreview() {
 @Composable
 private fun HistoryRecentDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
                 uiState = HistoryUiState(
                     selectedSegment = HistorySegment.RECENT_HISTORIES,
@@ -772,7 +772,7 @@ private fun HistoryRecentDarkPreview() {
 @Composable
 private fun HistoryEmptyLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
                 uiState = HistoryUiState(selectedSegment = HistorySegment.FAVORITES),
                 onIntent = {},
@@ -785,7 +785,7 @@ private fun HistoryEmptyLightPreview() {
 @Composable
 private fun HistoryTemporaryModeDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
                 uiState = HistoryUiState(
                     selectedSegment = HistorySegment.FAVORITES,

@@ -1,6 +1,5 @@
 package com.imeanttobe.wol.feature.theme
 
-import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -15,77 +14,99 @@ import org.junit.Test
 
 class ImtwolColorSchemeTest {
     @Test
-    fun lightColorSchemeMatchesBrandPalette() {
-        assertEquals(Indigo, LightColorScheme.primary)
-        assertEquals(Cream, LightColorScheme.onPrimary)
-        assertEquals(IndigoContainerLight, LightColorScheme.primaryContainer)
-        assertEquals(IndigoEnhanced, LightColorScheme.onPrimaryContainer)
-        assertEquals(Teal, LightColorScheme.secondary)
-        assertEquals(Cream, LightColorScheme.onSecondary)
-        assertEquals(TealContainerLight, LightColorScheme.secondaryContainer)
-        assertEquals(OnTealContainerLight, LightColorScheme.onSecondaryContainer)
-        assertEquals(Amber, LightColorScheme.tertiary)
-        assertEquals(Cream, LightColorScheme.onTertiary)
-        assertEquals(AmberContainerLight, LightColorScheme.tertiaryContainer)
-        assertEquals(OnAmberContainerLight, LightColorScheme.onTertiaryContainer)
-        assertEquals(Rose, LightColorScheme.error)
-        assertEquals(Cream, LightColorScheme.onError)
-        assertEquals(RoseContainerLight, LightColorScheme.errorContainer)
-        assertEquals(OnRoseContainerLight, LightColorScheme.onErrorContainer)
-        assertEquals(Cream, LightColorScheme.background)
-        assertEquals(OnCream, LightColorScheme.onBackground)
-        assertEquals(Cream, LightColorScheme.surface)
-        assertEquals(OnCream, LightColorScheme.onSurface)
-        assertEquals(SurfaceVariantLight, LightColorScheme.surfaceVariant)
-        assertEquals(OnSurfaceVariantLight, LightColorScheme.onSurfaceVariant)
-        assertEquals(SurfaceContainerLowestLight, LightColorScheme.surfaceContainerLowest)
-        assertEquals(SurfaceContainerLowLight, LightColorScheme.surfaceContainerLow)
-        assertEquals(SurfaceContainerLight, LightColorScheme.surfaceContainer)
-        assertEquals(SurfaceContainerHighLight, LightColorScheme.surfaceContainerHigh)
-        assertEquals(SurfaceContainerHighestLight, LightColorScheme.surfaceContainerHighest)
-        assertEquals(OutlineLight, LightColorScheme.outline)
-        assertEquals(OutlineVariantLight, LightColorScheme.outlineVariant)
-        assertEquals(InverseSurfaceLight, LightColorScheme.inverseSurface)
-        assertEquals(Cream, LightColorScheme.inverseOnSurface)
-        assertEquals(InversePrimaryLight, LightColorScheme.inversePrimary)
-        assertEquals(ScrimColor, LightColorScheme.scrim)
+    fun lightColorsMatchProjectPalette() {
+        assertEquals(Cream, LightImtwolColors.background)
+        assertEquals(OnCream, LightImtwolColors.onBackground)
+        assertEquals(SurfaceLight, LightImtwolColors.surface)
+        assertEquals(SurfaceElevatedLight, LightImtwolColors.surfaceElevated)
+        assertEquals(OnBackgroundMutedLight, LightImtwolColors.onBackgroundMuted)
+        assertEquals(BorderLight, LightImtwolColors.border)
+        assertEquals(DividerLight, LightImtwolColors.divider)
+        assertEquals(Indigo, LightImtwolColors.brand)
+        assertEquals(Cream, LightImtwolColors.onBrand)
+        assertEquals(Teal, LightImtwolColors.success)
+        assertEquals(Cream, LightImtwolColors.onSuccess)
+        assertEquals(SuccessSurfaceLight, LightImtwolColors.successSurface)
+        assertEquals(OnSuccessSurfaceLight, LightImtwolColors.onSuccessSurface)
+        assertEquals(Amber, LightImtwolColors.warning)
+        assertEquals(Cream, LightImtwolColors.onWarning)
+        assertEquals(WarningSurfaceLight, LightImtwolColors.warningSurface)
+        assertEquals(OnWarningSurfaceLight, LightImtwolColors.onWarningSurface)
+        assertEquals(Rose, LightImtwolColors.error)
+        assertEquals(Cream, LightImtwolColors.onError)
+        assertEquals(ErrorSurfaceLight, LightImtwolColors.errorSurface)
+        assertEquals(OnErrorSurfaceLight, LightImtwolColors.onErrorSurface)
+        assertEquals(OnCream, LightImtwolColors.inverseSurface)
+        assertEquals(Cream, LightImtwolColors.onInverseSurface)
+        assertEquals(BrandDark, LightImtwolColors.inverseBrand)
+        assertEquals(ScrimColor, LightImtwolColors.scrim)
     }
 
     @Test
-    fun darkColorSchemeMatchesBrandPalette() {
-        assertEquals(IndigoDark, DarkColorScheme.primary)
-        assertEquals(IndigoEnhanced, DarkColorScheme.onPrimary)
-        assertEquals(IndigoContainerDark, DarkColorScheme.primaryContainer)
-        assertEquals(OnIndigoContainerDark, DarkColorScheme.onPrimaryContainer)
-        assertEquals(TealDark, DarkColorScheme.secondary)
-        assertEquals(OnTealDark, DarkColorScheme.onSecondary)
-        assertEquals(TealContainerDark, DarkColorScheme.secondaryContainer)
-        assertEquals(OnTealContainerDark, DarkColorScheme.onSecondaryContainer)
-        assertEquals(AmberDark, DarkColorScheme.tertiary)
-        assertEquals(OnAmberDark, DarkColorScheme.onTertiary)
-        assertEquals(AmberContainerDark, DarkColorScheme.tertiaryContainer)
-        assertEquals(OnAmberContainerDark, DarkColorScheme.onTertiaryContainer)
-        assertEquals(RoseDark, DarkColorScheme.error)
-        assertEquals(OnRoseDark, DarkColorScheme.onError)
-        assertEquals(RoseContainerDark, DarkColorScheme.errorContainer)
-        assertEquals(OnRoseContainerDark, DarkColorScheme.onErrorContainer)
-        assertEquals(SurfaceDark, DarkColorScheme.background)
-        assertEquals(OnSurfaceDark, DarkColorScheme.onBackground)
-        assertEquals(SurfaceDark, DarkColorScheme.surface)
-        assertEquals(OnSurfaceDark, DarkColorScheme.onSurface)
-        assertEquals(SurfaceVariantDark, DarkColorScheme.surfaceVariant)
-        assertEquals(OnSurfaceVariantDark, DarkColorScheme.onSurfaceVariant)
-        assertEquals(SurfaceContainerLowestDark, DarkColorScheme.surfaceContainerLowest)
-        assertEquals(SurfaceContainerLowDark, DarkColorScheme.surfaceContainerLow)
-        assertEquals(SurfaceContainerDark, DarkColorScheme.surfaceContainer)
-        assertEquals(SurfaceContainerHighDark, DarkColorScheme.surfaceContainerHigh)
-        assertEquals(SurfaceContainerHighestDark, DarkColorScheme.surfaceContainerHighest)
-        assertEquals(OutlineDark, DarkColorScheme.outline)
-        assertEquals(OutlineVariantDark, DarkColorScheme.outlineVariant)
-        assertEquals(InverseSurfaceDark, DarkColorScheme.inverseSurface)
-        assertEquals(InverseOnSurfaceDark, DarkColorScheme.inverseOnSurface)
-        assertEquals(Indigo, DarkColorScheme.inversePrimary)
-        assertEquals(ScrimColor, DarkColorScheme.scrim)
+    fun darkColorsMatchProjectPalette() {
+        assertEquals(BackgroundDark, DarkImtwolColors.background)
+        assertEquals(OnBackgroundDark, DarkImtwolColors.onBackground)
+        assertEquals(SurfaceDark, DarkImtwolColors.surface)
+        assertEquals(SurfaceElevatedDark, DarkImtwolColors.surfaceElevated)
+        assertEquals(OnBackgroundMutedDark, DarkImtwolColors.onBackgroundMuted)
+        assertEquals(BorderDark, DarkImtwolColors.border)
+        assertEquals(DividerDark, DarkImtwolColors.divider)
+        assertEquals(BrandDark, DarkImtwolColors.brand)
+        assertEquals(IndigoDeep, DarkImtwolColors.onBrand)
+        assertEquals(SuccessDark, DarkImtwolColors.success)
+        assertEquals(OnSuccessDark, DarkImtwolColors.onSuccess)
+        assertEquals(SuccessSurfaceDark, DarkImtwolColors.successSurface)
+        assertEquals(OnSuccessSurfaceDark, DarkImtwolColors.onSuccessSurface)
+        assertEquals(WarningDark, DarkImtwolColors.warning)
+        assertEquals(OnWarningDark, DarkImtwolColors.onWarning)
+        assertEquals(WarningSurfaceDark, DarkImtwolColors.warningSurface)
+        assertEquals(OnWarningSurfaceDark, DarkImtwolColors.onWarningSurface)
+        assertEquals(ErrorDark, DarkImtwolColors.error)
+        assertEquals(OnErrorDark, DarkImtwolColors.onError)
+        assertEquals(ErrorSurfaceDark, DarkImtwolColors.errorSurface)
+        assertEquals(OnErrorSurfaceDark, DarkImtwolColors.onErrorSurface)
+        assertEquals(OnBackgroundDark, DarkImtwolColors.inverseSurface)
+        assertEquals(OnCream, DarkImtwolColors.onInverseSurface)
+        assertEquals(Indigo, DarkImtwolColors.inverseBrand)
+        assertEquals(ScrimColor, DarkImtwolColors.scrim)
+    }
+
+    @Test
+    fun materialBridgeKeepsSecondaryAndTertiaryNeutral() {
+        val cases = listOf(
+            LightImtwolColors to false,
+            DarkImtwolColors to true,
+        )
+
+        for ((colors, isDark) in cases) {
+            val bridged = colors.toMaterialColorScheme(isDark = isDark)
+            assertEquals(colors.brand, bridged.primary)
+            assertEquals(colors.onBrand, bridged.onPrimary)
+            assertEquals(colors.brand, bridged.primaryContainer)
+            assertEquals(colors.onBrand, bridged.onPrimaryContainer)
+            assertEquals(colors.onBackground, bridged.secondary)
+            assertEquals(colors.surfaceElevated, bridged.secondaryContainer)
+            assertEquals(colors.onBackground, bridged.onSecondaryContainer)
+            assertEquals(colors.onBackground, bridged.tertiary)
+            assertEquals(colors.surfaceElevated, bridged.tertiaryContainer)
+            assertEquals(colors.onBackground, bridged.onTertiaryContainer)
+            assertEquals(colors.error, bridged.error)
+            assertEquals(colors.onError, bridged.onError)
+            assertEquals(colors.errorSurface, bridged.errorContainer)
+            assertEquals(colors.onErrorSurface, bridged.onErrorContainer)
+            assertEquals(colors.background, bridged.background)
+            assertEquals(colors.onBackground, bridged.onBackground)
+            assertEquals(colors.surface, bridged.surfaceContainerLow)
+            assertEquals(colors.surface, bridged.surfaceContainer)
+            assertEquals(colors.surfaceElevated, bridged.surfaceContainerHigh)
+            assertEquals(colors.surfaceElevated, bridged.surfaceContainerHighest)
+            assertEquals(colors.border, bridged.outline)
+            assertEquals(colors.divider, bridged.outlineVariant)
+            assertEquals(colors.inverseSurface, bridged.inverseSurface)
+            assertEquals(colors.onInverseSurface, bridged.inverseOnSurface)
+            assertEquals(colors.inverseBrand, bridged.inversePrimary)
+            assertEquals(colors.scrim, bridged.scrim)
+        }
     }
 
     @Test
@@ -128,74 +149,73 @@ class ImtwolColorSchemeTest {
     }
 
     @Test
-    fun extendedColorsMatchEnhancedBrandContrastTokens() {
-        assertEquals(OnCreamEnhanced, LightExtendedColors.onSurfaceEnhanced)
-        assertEquals(Cream, DarkExtendedColors.onSurfaceEnhanced)
-    }
-
-    @Test
-    fun resolveBrandColorSchemeSelectsExpectedSchemeForThemeMode() {
+    fun resolveImtwolColorsSelectsExpectedPaletteForThemeMode() {
         assertEquals(
-            DarkColorScheme,
-            resolveBrandColorScheme(themeMode = ThemeMode.SYSTEM, isSystemInDarkTheme = true),
+            DarkImtwolColors,
+            resolveImtwolColors(themeMode = ThemeMode.SYSTEM, isSystemInDarkTheme = true),
         )
         assertEquals(
-            LightColorScheme,
-            resolveBrandColorScheme(themeMode = ThemeMode.SYSTEM, isSystemInDarkTheme = false),
+            LightImtwolColors,
+            resolveImtwolColors(themeMode = ThemeMode.SYSTEM, isSystemInDarkTheme = false),
         )
         assertEquals(
-            LightColorScheme,
-            resolveBrandColorScheme(themeMode = ThemeMode.LIGHT, isSystemInDarkTheme = true),
+            LightImtwolColors,
+            resolveImtwolColors(themeMode = ThemeMode.LIGHT, isSystemInDarkTheme = true),
         )
         assertEquals(
-            LightColorScheme,
-            resolveBrandColorScheme(themeMode = ThemeMode.LIGHT, isSystemInDarkTheme = false),
+            LightImtwolColors,
+            resolveImtwolColors(themeMode = ThemeMode.LIGHT, isSystemInDarkTheme = false),
         )
         assertEquals(
-            DarkColorScheme,
-            resolveBrandColorScheme(themeMode = ThemeMode.DARK, isSystemInDarkTheme = true),
+            DarkImtwolColors,
+            resolveImtwolColors(themeMode = ThemeMode.DARK, isSystemInDarkTheme = true),
         )
         assertEquals(
-            DarkColorScheme,
-            resolveBrandColorScheme(themeMode = ThemeMode.DARK, isSystemInDarkTheme = false),
+            DarkImtwolColors,
+            resolveImtwolColors(themeMode = ThemeMode.DARK, isSystemInDarkTheme = false),
         )
     }
 
     @Test
-    fun brandColorPairsMeetWcagAaContrast() {
-        val schemes = listOf(
-            SchemeCase("Light", LightColorScheme, LightExtendedColors),
-            SchemeCase("Dark", DarkColorScheme, DarkExtendedColors),
+    fun projectColorPairsMeetWcagAaContrast() {
+        val palettes = listOf(
+            "Light" to LightImtwolColors,
+            "Dark" to DarkImtwolColors,
         )
 
-        for ((label, scheme, extended) in schemes) {
+        for ((label, colors) in palettes) {
             val textPairs = listOf(
-                "primary/onPrimary" to (scheme.primary to scheme.onPrimary),
-                "primary/surface" to (scheme.primary to scheme.surface),
-                "primaryContainer/onPrimaryContainer" to (scheme.primaryContainer to scheme.onPrimaryContainer),
-                "secondary/onSecondary" to (scheme.secondary to scheme.onSecondary),
-                "secondary/surface" to (scheme.secondary to scheme.surface),
-                "secondaryContainer/onSecondaryContainer" to (scheme.secondaryContainer to scheme.onSecondaryContainer),
-                "tertiary/onTertiary" to (scheme.tertiary to scheme.onTertiary),
-                "tertiary/surface" to (scheme.tertiary to scheme.surface),
-                "tertiaryContainer/onTertiaryContainer" to (scheme.tertiaryContainer to scheme.onTertiaryContainer),
-                "error/onError" to (scheme.error to scheme.onError),
-                "error/surface" to (scheme.error to scheme.surface),
-                "errorContainer/onErrorContainer" to (scheme.errorContainer to scheme.onErrorContainer),
-                "onSurface/surface" to (scheme.onSurface to scheme.surface),
-                "onSurfaceVariant/surface" to (scheme.onSurfaceVariant to scheme.surface),
-                "onSurface/surfaceContainerLow" to (scheme.onSurface to scheme.surfaceContainerLow),
-                "onSurfaceVariant/surfaceContainerLow" to (scheme.onSurfaceVariant to scheme.surfaceContainerLow),
-                "onSurface/surfaceContainer" to (scheme.onSurface to scheme.surfaceContainer),
-                "onSurface/surfaceContainerHigh" to (scheme.onSurface to scheme.surfaceContainerHigh),
-                "onSurfaceVariant/surfaceContainerHigh" to (scheme.onSurfaceVariant to scheme.surfaceContainerHigh),
-                "inverseOnSurface/inverseSurface" to (scheme.inverseOnSurface to scheme.inverseSurface),
-                "inversePrimary/inverseSurface" to (scheme.inversePrimary to scheme.inverseSurface),
-                "onSurfaceEnhanced/surface" to (extended.onSurfaceEnhanced to scheme.surface),
+                "onBackground/background" to (colors.onBackground to colors.background),
+                "onBackground/surface" to (colors.onBackground to colors.surface),
+                "onBackground/surfaceElevated" to (colors.onBackground to colors.surfaceElevated),
+                "onBackgroundMuted/background" to (colors.onBackgroundMuted to colors.background),
+                "onBackgroundMuted/surface" to (colors.onBackgroundMuted to colors.surface),
+                "onBackgroundMuted/surfaceElevated" to (colors.onBackgroundMuted to colors.surfaceElevated),
+                "brand/background" to (colors.brand to colors.background),
+                "brand/surface" to (colors.brand to colors.surface),
+                "brand/surfaceElevated" to (colors.brand to colors.surfaceElevated),
+                "onBrand/brand" to (colors.onBrand to colors.brand),
+                "success/background" to (colors.success to colors.background),
+                "success/surface" to (colors.success to colors.surface),
+                "success/surfaceElevated" to (colors.success to colors.surfaceElevated),
+                "onSuccess/success" to (colors.onSuccess to colors.success),
+                "onSuccessSurface/successSurface" to (colors.onSuccessSurface to colors.successSurface),
+                "warning/background" to (colors.warning to colors.background),
+                "warning/surface" to (colors.warning to colors.surface),
+                "warning/surfaceElevated" to (colors.warning to colors.surfaceElevated),
+                "onWarning/warning" to (colors.onWarning to colors.warning),
+                "onWarningSurface/warningSurface" to (colors.onWarningSurface to colors.warningSurface),
+                "error/background" to (colors.error to colors.background),
+                "error/surface" to (colors.error to colors.surface),
+                "error/surfaceElevated" to (colors.error to colors.surfaceElevated),
+                "onError/error" to (colors.onError to colors.error),
+                "onErrorSurface/errorSurface" to (colors.onErrorSurface to colors.errorSurface),
+                "onInverseSurface/inverseSurface" to (colors.onInverseSurface to colors.inverseSurface),
+                "inverseBrand/inverseSurface" to (colors.inverseBrand to colors.inverseSurface),
             )
 
-            for ((pairName, colors) in textPairs) {
-                val ratio = contrastRatio(colors.first, colors.second)
+            for ((pairName, pair) in textPairs) {
+                val ratio = contrastRatio(pair.first, pair.second)
                 assertTrue(
                     "$label $pairName contrast ratio $ratio is below WCAG AA 4.5",
                     ratio >= 4.5,
@@ -203,12 +223,12 @@ class ImtwolColorSchemeTest {
             }
 
             val uiPairs = listOf(
-                "outline/surface" to (scheme.outline to scheme.surface),
-                "outline/surfaceContainerLow" to (scheme.outline to scheme.surfaceContainerLow),
+                "border/background" to (colors.border to colors.background),
+                "border/surface" to (colors.border to colors.surface),
             )
 
-            for ((pairName, colors) in uiPairs) {
-                val ratio = contrastRatio(colors.first, colors.second)
+            for ((pairName, pair) in uiPairs) {
+                val ratio = contrastRatio(pair.first, pair.second)
                 assertTrue(
                     "$label $pairName contrast ratio $ratio is below WCAG AA UI 3.0",
                     ratio >= 3.0,
@@ -216,12 +236,6 @@ class ImtwolColorSchemeTest {
             }
         }
     }
-
-    private data class SchemeCase(
-        val label: String,
-        val scheme: ColorScheme,
-        val extended: ImtwolExtendedColors,
-    )
 
     private fun contrastRatio(first: Color, second: Color): Double {
         val l1 = relativeLuminance(first)
