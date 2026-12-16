@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -216,7 +215,7 @@ fun WolTargetInputForm(
 @Composable
 private fun WolTargetInputFormEmptyLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             WolTargetInputForm(
                 macInput = "",
                 onMacChange = {},
@@ -237,7 +236,7 @@ private fun WolTargetInputFormEmptyLightPreview() {
 @Composable
 private fun WolTargetInputFormEmptyDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             WolTargetInputForm(
                 macInput = "",
                 onMacChange = {},
@@ -258,7 +257,7 @@ private fun WolTargetInputFormEmptyDarkPreview() {
 @Composable
 private fun WolTargetInputFormErrorLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             WolTargetInputForm(
                 macInput = "ZZ:11",
                 onMacChange = {},
@@ -284,7 +283,7 @@ private fun WolTargetInputFormErrorLightPreview() {
 @Composable
 private fun WolTargetInputFormErrorDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Surface(color = ImtwolTheme.colors.background) {
             WolTargetInputForm(
                 macInput = "ZZ:11",
                 onMacChange = {},

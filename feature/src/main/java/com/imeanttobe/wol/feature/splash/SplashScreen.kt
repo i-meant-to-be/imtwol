@@ -29,7 +29,7 @@ fun SplashContent(
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = ImtwolTheme.colors.background,
     ) {
         if (uiState.isCorruptionDialogVisible) {
             StorageCorruptedDialog(
@@ -73,7 +73,7 @@ private fun StorageCorruptedDialog(
                     Text(
                         text = errorMessage.asString(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        color = ImtwolTheme.colors.error,
                     )
                 }
             }
@@ -83,7 +83,7 @@ private fun StorageCorruptedDialog(
                 onClick = onClickResetStorage,
                 enabled = !isProcessingRecovery,
                 colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
+                    contentColor = ImtwolTheme.colors.error,
                 ),
             ) {
                 Text(
