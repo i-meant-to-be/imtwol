@@ -10,17 +10,19 @@ object WolTargetFormatter {
     fun formatHost(
         host: TargetHost,
         broadcastLabel: String,
-    ): String = when (host) {
-        TargetHost.Broadcast -> broadcastLabel
-        is TargetHost.Ipv4 -> host.address
-        is TargetHost.Domain -> host.hostname
-    }
+    ): String =
+        when (host) {
+            TargetHost.Broadcast -> broadcastLabel
+            is TargetHost.Ipv4 -> host.address
+            is TargetHost.Domain -> host.hostname
+        }
 
     @Composable
-    fun formatHost(host: TargetHost): String = formatHost(
-        host = host,
-        broadcastLabel = stringResource(R.string.target_host_broadcast),
-    )
+    fun formatHost(host: TargetHost): String =
+        formatHost(
+            host = host,
+            broadcastLabel = stringResource(R.string.target_host_broadcast),
+        )
 
     fun formatHostWithPort(
         host: TargetHost,
@@ -32,11 +34,12 @@ object WolTargetFormatter {
     fun formatHostWithPort(
         host: TargetHost,
         port: Int,
-    ): String = formatHostWithPort(
-        host = host,
-        port = port,
-        broadcastLabel = stringResource(R.string.target_host_broadcast),
-    )
+    ): String =
+        formatHostWithPort(
+            host = host,
+            port = port,
+            broadcastLabel = stringResource(R.string.target_host_broadcast),
+        )
 
     fun formatSummary(
         target: WolTarget,
@@ -44,14 +47,16 @@ object WolTargetFormatter {
     ): String = "${target.macAddress} · ${formatHostWithPort(target.host, target.port, broadcastLabel)}"
 
     @Composable
-    fun formatSummary(target: WolTarget): String = formatSummary(
-        target = target,
-        broadcastLabel = stringResource(R.string.target_host_broadcast),
-    )
+    fun formatSummary(target: WolTarget): String =
+        formatSummary(
+            target = target,
+            broadcastLabel = stringResource(R.string.target_host_broadcast),
+        )
 
-    fun formatHostInput(host: TargetHost): String = when (host) {
-        TargetHost.Broadcast -> ""
-        is TargetHost.Ipv4 -> host.address
-        is TargetHost.Domain -> host.hostname
-    }
+    fun formatHostInput(host: TargetHost): String =
+        when (host) {
+            TargetHost.Broadcast -> ""
+            is TargetHost.Ipv4 -> host.address
+            is TargetHost.Domain -> host.hostname
+        }
 }

@@ -10,7 +10,10 @@ sealed interface UiText {
         @param:StringRes val resId: Int,
         val args: List<Any> = emptyList(),
     ) : UiText {
-        constructor(@StringRes resId: Int, vararg args: Any) : this(resId, args.toList())
+        constructor(
+            @StringRes resId: Int,
+            vararg args: Any,
+        ) : this(resId, args.toList())
     }
 
     data class DynamicString(
@@ -19,24 +22,32 @@ sealed interface UiText {
 }
 
 @Composable
-fun UiText.asString(): String = when (this) {
-    is UiText.DynamicString -> value
-    is UiText.StringResource -> {
-        if (args.isEmpty()) {
-            stringResource(id = resId)
-        } else {
-            stringResource(id = resId, *args.toTypedArray())
+fun UiText.asString(): String =
+    when (this) {
+        is UiText.DynamicString -> {
+            value
         }
-    }
-}
 
-fun UiText.asString(context: Context): String = when (this) {
-    is UiText.DynamicString -> value
-    is UiText.StringResource -> {
-        if (args.isEmpty()) {
-            context.getString(resId)
-        } else {
-            context.getString(resId, *args.toTypedArray())
+        is UiText.StringResource -> {
+            if (args.isEmpty()) {
+                stringResource(id = resId)
+            } else {
+                stringResource(id = resId, *args.toTypedArray())
+            }
         }
     }
-}
+
+fun UiText.asString(context: Context): String =
+    when (this) {
+        is UiText.DynamicString -> {
+            value
+        }
+
+        is UiText.StringResource -> {
+            if (args.isEmpty()) {
+                context.getString(resId)
+            } else {
+                context.getString(resId, *args.toTypedArray())
+            }
+        }
+    }
