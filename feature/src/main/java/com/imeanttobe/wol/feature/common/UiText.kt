@@ -3,6 +3,7 @@ package com.imeanttobe.wol.feature.common
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 
 sealed interface UiText {
@@ -22,6 +23,7 @@ sealed interface UiText {
 }
 
 @Composable
+@ReadOnlyComposable
 fun UiText.asString(): String =
     when (this) {
         is UiText.DynamicString -> {

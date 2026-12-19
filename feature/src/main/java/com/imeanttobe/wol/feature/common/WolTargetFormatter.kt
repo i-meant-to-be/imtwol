@@ -1,6 +1,7 @@
 package com.imeanttobe.wol.feature.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolTarget
@@ -18,6 +19,7 @@ object WolTargetFormatter {
         }
 
     @Composable
+    @ReadOnlyComposable
     fun formatHost(host: TargetHost): String =
         formatHost(
             host = host,
@@ -31,6 +33,7 @@ object WolTargetFormatter {
     ): String = "${formatHost(host, broadcastLabel)}:$port"
 
     @Composable
+    @ReadOnlyComposable
     fun formatHostWithPort(
         host: TargetHost,
         port: Int,
@@ -47,6 +50,7 @@ object WolTargetFormatter {
     ): String = "${target.macAddress} · ${formatHostWithPort(target.host, target.port, broadcastLabel)}"
 
     @Composable
+    @ReadOnlyComposable
     fun formatSummary(target: WolTarget): String =
         formatSummary(
             target = target,
