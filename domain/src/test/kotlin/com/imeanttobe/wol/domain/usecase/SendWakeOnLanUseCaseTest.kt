@@ -14,7 +14,6 @@ import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolInputErrors
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
@@ -66,6 +65,9 @@ class SendWakeOnLanUseCaseTest {
         )
         val reasons = listOf(
             WolSendFailureReason.NoNetwork,
+            WolSendFailureReason.LocalNetworkUnavailable,
+            WolSendFailureReason.LocalNetworkPermissionRequired,
+            WolSendFailureReason.BroadcastPermissionDenied,
             WolSendFailureReason.InvalidAddress,
             WolSendFailureReason.UnknownHost,
             WolSendFailureReason.SendFailed("socket failure"),
@@ -131,40 +133,6 @@ class SendWakeOnLanUseCaseTest {
                 ),
             ),
             storageRepository.currentPersistentSnapshot.histories,
-        )
-    }
-
-    @Test
-    fun `direct send with broadcast warning returns warning and records history`() = runTest {
-        val packetRepository = FakeWolPacketRepository(
-            nextResult = WolSendResult.SuccessWithWarning(
-                WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST,
-            ),
-        )
-        val storageRepository = FakeWolStorageRepository()
-        val useCase = createUseCase(
-            packetRepository = packetRepository,
-            storageRepository = storageRepository,
-            nowEpochMillis = { 2_000L },
-            generateId = { "hist-warn" },
-        )
-
-        val result = useCase(
-            input = WolTargetInput(macAddress = "11:22:33:44:55:66", alias = "Living Room"),
-        )
-
-        val expectedTarget = target(mac = "11:22:33:44:55:66")
-        assertEquals(
-            SendWakeOnLanResult.Sent(
-                target = expectedTarget,
-                warning = WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST,
-            ),
-            result,
-        )
-        assertEquals(1, storageRepository.currentPersistentSnapshot.histories.size)
-        assertEquals(
-            expectedTarget,
-            storageRepository.currentPersistentSnapshot.histories.first().target,
         )
     }
 
@@ -558,15 +526,11 @@ class SendWakeOnLanUseCaseTest {
             directResult,
         )
 
-        packetRepository.nextResult = WolSendResult.SuccessWithWarning(
-            WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST,
-        )
         val resendResult = useCase(target = persistedTarget, alias = "Resent")
 
         assertEquals(
             SendWakeOnLanResult.Sent(
                 target = persistedTarget,
-                warning = WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST,
                 skippedPersistenceInTemporaryMode = true,
             ),
             resendResult,

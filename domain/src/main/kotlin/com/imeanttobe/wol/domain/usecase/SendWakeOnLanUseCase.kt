@@ -7,7 +7,6 @@ import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.WolInputErrors
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
 import com.imeanttobe.wol.domain.model.WolValidationResult
@@ -28,7 +27,6 @@ sealed interface SendWakeOnLanResult {
 
     data class Sent(
         val target: WolTarget,
-        val warning: WolSendWarning? = null,
         val savedFavorite: Favorite? = null,
         val favoriteSaveError: StorageWriteError? = null,
         val historySaveError: StorageWriteError? = null,
@@ -82,16 +80,14 @@ class SendWakeOnLanUseCase internal constructor(
         alias: String,
         saveToFavorite: Boolean,
     ): SendWakeOnLanResult {
-        val warning = when (val sendResult = packetRepository.sendMagicPacket(target)) {
+        when (val sendResult = packetRepository.sendMagicPacket(target)) {
             is WolSendResult.Failure -> return SendWakeOnLanResult.SendFailed(sendResult.reason)
-            WolSendResult.Success -> null
-            is WolSendResult.SuccessWithWarning -> sendResult.warning
+            WolSendResult.Success -> Unit
         }
 
         if (storageRepository.storageMode.value == StorageMode.TEMPORARY) {
             return SendWakeOnLanResult.Sent(
                 target = target,
-                warning = warning,
                 skippedPersistenceInTemporaryMode = true,
             )
         }
@@ -110,7 +106,6 @@ class SendWakeOnLanUseCase internal constructor(
         return when (writeResult) {
             is StorageWriteResult.Success -> SendWakeOnLanResult.Sent(
                 target = target,
-                warning = warning,
                 savedFavorite = writeResult.value.savedFavorite,
                 favoriteSaveError = writeResult.value.favoriteSaveError,
             )
@@ -118,13 +113,11 @@ class SendWakeOnLanUseCase internal constructor(
             is StorageWriteResult.Failure -> if (writeResult.error == StorageWriteError.BlockedInTemporaryMode) {
                 SendWakeOnLanResult.Sent(
                     target = target,
-                    warning = warning,
                     skippedPersistenceInTemporaryMode = true,
                 )
             } else {
                 SendWakeOnLanResult.Sent(
                     target = target,
-                    warning = warning,
                     historySaveError = writeResult.error,
                 )
             }

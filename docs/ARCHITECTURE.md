@@ -22,7 +22,7 @@
 - `ViewModel`은 Android UI 컴포넌트나 네비게이션 API를 직접 호출하지 않고 일회성 작업은 `Effect`로 발행함.
 - 로컬 영속 데이터(`favorites`, `histories`, `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`)는 단일 Typed `DataStore<T>`(JSON `Serializer`)의 `updateData` 블록으로 원자적으로 갱신하며, SQLite/Room이나 Protobuf 의존성을 도입하지 않음.
 - 앱 다국어 리소스는 영어(`values/`)를 기본 폴백으로, 한국어(`values-ko/`)를 번역 리소스로 관리하며, 앱 언어 설정(`AppLanguage`)은 OS 앱별 언어 설정과 충돌을 막기 위해 `AppCompatDelegate`·OS `LocaleManager` 단일 원본으로 연동함.
-- 허용 권한은 WoL 송신과 네트워크 상태 확인에 필요한 최소 범위(`INTERNET`, `ACCESS_NETWORK_STATE`)로 제한함.
+- 허용 권한은 WoL 송신, 네트워크 상태 확인 및 Android 17(API 37+) 로컬 네트워크 접근에 필요한 최소 범위(`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_LOCAL_NETWORK`)로 제한함.
 
 ## 세부 아키텍처 문서
 상세 기술 계약은 `docs/architecture/` 하위 문서가 단일 원본으로 소유함.

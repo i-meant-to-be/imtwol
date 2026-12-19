@@ -1,11 +1,13 @@
 package com.imeanttobe.wol.domain.model
 
-enum class WolSendWarning {
-    LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST,
-}
-
 sealed interface WolSendFailureReason {
     data object NoNetwork : WolSendFailureReason
+
+    data object LocalNetworkUnavailable : WolSendFailureReason
+
+    data object LocalNetworkPermissionRequired : WolSendFailureReason
+
+    data object BroadcastPermissionDenied : WolSendFailureReason
 
     data object InvalidAddress : WolSendFailureReason
 
@@ -16,8 +18,6 @@ sealed interface WolSendFailureReason {
 
 sealed interface WolSendResult {
     data object Success : WolSendResult
-
-    data class SuccessWithWarning(val warning: WolSendWarning) : WolSendResult
 
     data class Failure(val reason: WolSendFailureReason) : WolSendResult
 }
