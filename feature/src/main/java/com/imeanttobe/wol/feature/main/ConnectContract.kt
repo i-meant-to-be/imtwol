@@ -33,23 +33,37 @@ data class ConnectUiState(
 }
 
 sealed interface ConnectIntent {
-    data class SelectFavorite(val favoriteId: String) : ConnectIntent
+    data class SelectFavorite(
+        val favoriteId: String,
+    ) : ConnectIntent
 
     data object SelectDirectInput : ConnectIntent
 
-    data class ChangeMac(val value: String) : ConnectIntent
+    data class ChangeMac(
+        val value: String,
+    ) : ConnectIntent
 
-    data class ChangeHost(val value: String) : ConnectIntent
+    data class ChangeHost(
+        val value: String,
+    ) : ConnectIntent
 
-    data class ChangePort(val value: String) : ConnectIntent
+    data class ChangePort(
+        val value: String,
+    ) : ConnectIntent
 
-    data class ChangeAlias(val value: String) : ConnectIntent
+    data class ChangeAlias(
+        val value: String,
+    ) : ConnectIntent
 
-    data class ToggleSaveToFavorite(val checked: Boolean) : ConnectIntent
+    data class ToggleSaveToFavorite(
+        val checked: Boolean,
+    ) : ConnectIntent
 
     data object ClickConnect : ConnectIntent
 
-    data class OnLocalNetworkPermissionResult(val granted: Boolean) : ConnectIntent
+    data class OnLocalNetworkPermissionResult(
+        val granted: Boolean,
+    ) : ConnectIntent
 }
 
 sealed interface ConnectEffect {

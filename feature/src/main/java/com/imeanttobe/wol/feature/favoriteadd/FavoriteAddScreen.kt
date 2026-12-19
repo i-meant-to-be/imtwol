@@ -66,10 +66,11 @@ fun FavoriteAddScreen(
     onNavigateBack: () -> Unit,
     onSaved: (UiText) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: FavoriteAddViewModel = hiltViewModel<FavoriteAddViewModel, FavoriteAddViewModel.Factory>(
-        key = favoriteId ?: "new-favorite",
-        creationCallback = { factory -> factory.create(favoriteId) },
-    ),
+    viewModel: FavoriteAddViewModel =
+        hiltViewModel<FavoriteAddViewModel, FavoriteAddViewModel.Factory>(
+            key = favoriteId ?: "new-favorite",
+            creationCallback = { factory -> factory.create(favoriteId) },
+        ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -84,12 +85,19 @@ fun FavoriteAddScreen(
                 is FavoriteAddEffect.ShowSnackbar -> {
                     snackbarJob?.cancel()
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarJob = launch {
-                        snackbarHostState.showSnackbar(effect.message.asString(context))
-                    }
+                    snackbarJob =
+                        launch {
+                            snackbarHostState.showSnackbar(effect.message.asString(context))
+                        }
                 }
-                FavoriteAddEffect.NavigateBack -> currentOnNavigateBack()
-                is FavoriteAddEffect.NavigateBackWithSavedMessage -> currentOnSaved(effect.message)
+
+                FavoriteAddEffect.NavigateBack -> {
+                    currentOnNavigateBack()
+                }
+
+                is FavoriteAddEffect.NavigateBackWithSavedMessage -> {
+                    currentOnSaved(effect.message)
+                }
             }
         }
     }
@@ -112,11 +120,12 @@ fun FavoriteAddContent(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val titleResId = if (uiState.isEditMode) {
-        R.string.favorite_edit_title
-    } else {
-        R.string.favorite_add_title
-    }
+    val titleResId =
+        if (uiState.isEditMode) {
+            R.string.favorite_edit_title
+        } else {
+            R.string.favorite_add_title
+        }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -138,12 +147,13 @@ fun FavoriteAddContent(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ImtwolTheme.colors.background,
-                    scrolledContainerColor = ImtwolTheme.colors.background,
-                    titleContentColor = ImtwolTheme.colors.onBackground,
-                    navigationIconContentColor = ImtwolTheme.colors.onBackground,
-                ),
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = ImtwolTheme.colors.background,
+                        scrolledContainerColor = ImtwolTheme.colors.background,
+                        titleContentColor = ImtwolTheme.colors.onBackground,
+                        navigationIconContentColor = ImtwolTheme.colors.onBackground,
+                    ),
             )
         },
         snackbarHost = {
@@ -151,27 +161,30 @@ fun FavoriteAddContent(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
         ) {
             when {
                 uiState.isLoading -> {
                     val loadingCd = stringResource(id = R.string.favorite_edit_loading_cd)
                     CircularProgressIndicator(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .semantics { contentDescription = loadingCd },
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .semantics { contentDescription = loadingCd },
                     )
                 }
 
                 uiState.isTargetMissing -> {
                     Column(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 24.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -192,10 +205,11 @@ fun FavoriteAddContent(
 
                 else -> {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (uiState.isTemporaryMode) {
@@ -220,19 +234,20 @@ fun FavoriteAddContent(
                             },
                         )
 
-                        val saveButtonColors = if (uiState.isSaving) {
-                            ButtonDefaults.buttonColors(
-                                containerColor = ImtwolTheme.colors.brand,
-                                contentColor = ImtwolTheme.colors.onBrand,
-                                disabledContainerColor = ImtwolTheme.colors.brand.copy(alpha = 0.72f),
-                                disabledContentColor = ImtwolTheme.colors.onBrand,
-                            )
-                        } else {
-                            ButtonDefaults.buttonColors(
-                                containerColor = ImtwolTheme.colors.brand,
-                                contentColor = ImtwolTheme.colors.onBrand,
-                            )
-                        }
+                        val saveButtonColors =
+                            if (uiState.isSaving) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = ImtwolTheme.colors.brand,
+                                    contentColor = ImtwolTheme.colors.onBrand,
+                                    disabledContainerColor = ImtwolTheme.colors.brand.copy(alpha = 0.72f),
+                                    disabledContentColor = ImtwolTheme.colors.onBrand,
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = ImtwolTheme.colors.brand,
+                                    contentColor = ImtwolTheme.colors.onBrand,
+                                )
+                            }
 
                         Button(
                             onClick = {
@@ -242,16 +257,18 @@ fun FavoriteAddContent(
                             },
                             enabled = uiState.canSave,
                             colors = saveButtonColors,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = SAVE_BUTTON_MIN_HEIGHT),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = SAVE_BUTTON_MIN_HEIGHT),
                         ) {
                             if (uiState.isSaving) {
                                 val savingCd = stringResource(id = R.string.favorite_add_saving_cd)
                                 CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .size(SAVE_PROGRESS_SIZE)
-                                        .semantics { contentDescription = savingCd },
+                                    modifier =
+                                        Modifier
+                                            .size(SAVE_PROGRESS_SIZE)
+                                            .semantics { contentDescription = savingCd },
                                     strokeWidth = 2.5.dp,
                                     color = ImtwolTheme.colors.onBrand,
                                 )
@@ -275,12 +292,13 @@ fun FavoriteAddContent(
 private fun FavoriteAddLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         FavoriteAddContent(
-            uiState = FavoriteAddUiState(
-                macInput = "AA:BB:CC:DD:EE:FF",
-                hostInput = "home.example.com",
-                portInput = "9",
-                aliasInput = "Home desktop",
-            ),
+            uiState =
+                FavoriteAddUiState(
+                    macInput = "AA:BB:CC:DD:EE:FF",
+                    hostInput = "home.example.com",
+                    portInput = "9",
+                    aliasInput = "Home desktop",
+                ),
             onIntent = {},
             snackbarHostState = remember { SnackbarHostState() },
         )
@@ -293,14 +311,15 @@ private fun FavoriteAddLightPreview() {
 private fun FavoriteEditDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         FavoriteAddContent(
-            uiState = FavoriteAddUiState(
-                favoriteId = "fav-1",
-                macInput = "AA:BB:CC:DD:EE:FF",
-                hostInput = "",
-                portInput = "9",
-                aliasInput = "Home desktop",
-                inputErrors = WolInputErrors(macError = MacValidationError.INVALID_FORMAT),
-            ),
+            uiState =
+                FavoriteAddUiState(
+                    favoriteId = "fav-1",
+                    macInput = "AA:BB:CC:DD:EE:FF",
+                    hostInput = "",
+                    portInput = "9",
+                    aliasInput = "Home desktop",
+                    inputErrors = WolInputErrors(macError = MacValidationError.INVALID_FORMAT),
+                ),
             onIntent = {},
             snackbarHostState = remember { SnackbarHostState() },
         )
@@ -312,10 +331,11 @@ private fun FavoriteEditDarkPreview() {
 private fun FavoriteEditMissingPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         FavoriteAddContent(
-            uiState = FavoriteAddUiState(
-                favoriteId = "missing-id",
-                isTargetMissing = true,
-            ),
+            uiState =
+                FavoriteAddUiState(
+                    favoriteId = "missing-id",
+                    isTargetMissing = true,
+                ),
             onIntent = {},
             snackbarHostState = remember { SnackbarHostState() },
         )

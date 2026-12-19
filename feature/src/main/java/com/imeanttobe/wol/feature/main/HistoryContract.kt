@@ -29,41 +29,63 @@ data class HistoryUiState(
     val canModifyStorage: Boolean
         get() = !isTemporaryMode
 
-    fun isMutatingFavorite(favoriteId: String): Boolean =
-        favoriteMutationKey(favoriteId) in pendingMutationKeys
+    fun isMutatingFavorite(favoriteId: String): Boolean = favoriteMutationKey(favoriteId) in pendingMutationKeys
 
-    fun isMutatingHistory(historyId: String): Boolean =
-        historyMutationKey(historyId) in pendingMutationKeys
+    fun isMutatingHistory(historyId: String): Boolean = historyMutationKey(historyId) in pendingMutationKeys
 }
 
 sealed interface HistoryUndoAction {
-    data class RestoreFavorite(val deletedFavorite: DeletedFavorite) : HistoryUndoAction
+    data class RestoreFavorite(
+        val deletedFavorite: DeletedFavorite,
+    ) : HistoryUndoAction
 
-    data class RestoreHistory(val deletedHistory: DeletedHistory) : HistoryUndoAction
+    data class RestoreHistory(
+        val deletedHistory: DeletedHistory,
+    ) : HistoryUndoAction
 }
 
 sealed interface HistoryIntent {
-    data class SelectSegment(val segment: HistorySegment) : HistoryIntent
+    data class SelectSegment(
+        val segment: HistorySegment,
+    ) : HistoryIntent
 
-    data class SelectSortOrder(val sortOrder: FavoriteSortOrder) : HistoryIntent
+    data class SelectSortOrder(
+        val sortOrder: FavoriteSortOrder,
+    ) : HistoryIntent
 
     data object ClickAddFavorite : HistoryIntent
 
-    data class ClickEditFavorite(val favoriteId: String) : HistoryIntent
+    data class ClickEditFavorite(
+        val favoriteId: String,
+    ) : HistoryIntent
 
-    data class ClickSendFavorite(val favoriteId: String) : HistoryIntent
+    data class ClickSendFavorite(
+        val favoriteId: String,
+    ) : HistoryIntent
 
-    data class ClickDeleteFavorite(val favoriteId: String) : HistoryIntent
+    data class ClickDeleteFavorite(
+        val favoriteId: String,
+    ) : HistoryIntent
 
-    data class ClickSendHistory(val historyId: String) : HistoryIntent
+    data class ClickSendHistory(
+        val historyId: String,
+    ) : HistoryIntent
 
-    data class ClickPromoteHistory(val historyId: String) : HistoryIntent
+    data class ClickPromoteHistory(
+        val historyId: String,
+    ) : HistoryIntent
 
-    data class ClickDeleteHistory(val historyId: String) : HistoryIntent
+    data class ClickDeleteHistory(
+        val historyId: String,
+    ) : HistoryIntent
 
-    data class PerformUndo(val action: HistoryUndoAction) : HistoryIntent
+    data class PerformUndo(
+        val action: HistoryUndoAction,
+    ) : HistoryIntent
 
-    data class OnLocalNetworkPermissionResult(val granted: Boolean) : HistoryIntent
+    data class OnLocalNetworkPermissionResult(
+        val granted: Boolean,
+    ) : HistoryIntent
 }
 
 sealed interface HistoryEffect {

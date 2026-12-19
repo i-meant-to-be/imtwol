@@ -93,11 +93,12 @@ fun HistoryTab(
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
     val currentOnFocusFavoritesConsumed by rememberUpdatedState(onFocusFavoritesConsumed)
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted))
-    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted))
+        }
 
     LaunchedEffect(focusFavoritesRequestId) {
         if (focusFavoritesRequestId > 0) {
@@ -112,20 +113,23 @@ fun HistoryTab(
             when (effect) {
                 is HistoryEffect.ShowSnackbar -> {
                     snackbarJob?.cancel()
-                    snackbarJob = launch {
-                        val result = currentOnShowSnackbar(effect.message, effect.actionLabel)
-                        if (result == SnackbarResult.ActionPerformed) {
-                            when {
-                                effect.undoAction != null -> {
-                                    viewModel.onIntent(HistoryIntent.PerformUndo(effect.undoAction))
-                                }
-                                effect.openAppSettingsOnAction -> {
-                                    context.openAppDetailsSettings()
+                    snackbarJob =
+                        launch {
+                            val result = currentOnShowSnackbar(effect.message, effect.actionLabel)
+                            if (result == SnackbarResult.ActionPerformed) {
+                                when {
+                                    effect.undoAction != null -> {
+                                        viewModel.onIntent(HistoryIntent.PerformUndo(effect.undoAction))
+                                    }
+
+                                    effect.openAppSettingsOnAction -> {
+                                        context.openAppDetailsSettings()
+                                    }
                                 }
                             }
                         }
-                    }
                 }
+
                 HistoryEffect.RequestLocalNetworkPermission -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                         permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
@@ -133,6 +137,7 @@ fun HistoryTab(
                         viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = false))
                     }
                 }
+
                 is HistoryEffect.NavigateToFavoriteAdd -> {
                     currentOnNavigateToFavoriteAdd(effect.favoriteId)
                 }
@@ -157,10 +162,11 @@ fun HistoryContent(
         modifier = modifier.fillMaxSize(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (uiState.isTemporaryMode) {
@@ -196,9 +202,10 @@ fun HistoryContent(
         if (uiState.selectedSegment == HistorySegment.FAVORITES && uiState.canModifyStorage) {
             ExtendedFloatingActionButton(
                 onClick = { onIntent(HistoryIntent.ClickAddFavorite) },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 16.dp),
                 containerColor = ImtwolTheme.colors.brand,
                 contentColor = ImtwolTheme.colors.onBrand,
                 icon = {
@@ -231,25 +238,28 @@ private fun HistorySegmentSelector(
         modifier = modifier.fillMaxWidth(),
     ) {
         segments.forEachIndexed { index, segment ->
-            val labelResId = when (segment) {
-                HistorySegment.FAVORITES -> R.string.history_segment_favorites
-                HistorySegment.RECENT_HISTORIES -> R.string.history_segment_recent
-            }
+            val labelResId =
+                when (segment) {
+                    HistorySegment.FAVORITES -> R.string.history_segment_favorites
+                    HistorySegment.RECENT_HISTORIES -> R.string.history_segment_recent
+                }
             SegmentedButton(
                 selected = selectedSegment == segment,
                 onClick = { onSelectSegment(segment) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    count = segments.size,
-                ),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = ImtwolTheme.colors.surfaceElevated,
-                    activeContentColor = ImtwolTheme.colors.onBackground,
-                    inactiveContainerColor = ImtwolTheme.colors.background,
-                    inactiveContentColor = ImtwolTheme.colors.onBackgroundMuted,
-                    activeBorderColor = ImtwolTheme.colors.divider,
-                    inactiveBorderColor = ImtwolTheme.colors.divider,
-                ),
+                shape =
+                    SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = segments.size,
+                    ),
+                colors =
+                    SegmentedButtonDefaults.colors(
+                        activeContainerColor = ImtwolTheme.colors.surfaceElevated,
+                        activeContentColor = ImtwolTheme.colors.onBackground,
+                        inactiveContainerColor = ImtwolTheme.colors.background,
+                        inactiveContentColor = ImtwolTheme.colors.onBackgroundMuted,
+                        activeBorderColor = ImtwolTheme.colors.divider,
+                        inactiveBorderColor = ImtwolTheme.colors.divider,
+                    ),
                 icon = {},
             ) {
                 Text(
@@ -273,13 +283,15 @@ private fun FavoritesSection(
         HistoryEmptyState(
             iconResId = R.drawable.ic_star_outline,
             title = stringResource(id = R.string.favorite_empty_title),
-            description = stringResource(
-                id = if (uiState.isTemporaryMode) {
-                    R.string.favorite_empty_temporary_description
-                } else {
-                    R.string.favorite_empty_description
-                },
-            ),
+            description =
+                stringResource(
+                    id =
+                        if (uiState.isTemporaryMode) {
+                            R.string.favorite_empty_temporary_description
+                        } else {
+                            R.string.favorite_empty_description
+                        },
+                ),
             modifier = modifier.fillMaxWidth(),
         )
         return
@@ -298,9 +310,10 @@ private fun FavoritesSection(
         )
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
             contentPadding = PaddingValues(bottom = FAVORITE_LIST_BOTTOM_PADDING),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -368,11 +381,12 @@ private fun FavoriteSortSelectorRow(
                             Text(
                                 text = WolMessageMapper.toLabel(sortOrder).asString(),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = if (selected) {
-                                    ImtwolTheme.colors.brand
-                                } else {
-                                    ImtwolTheme.colors.onBackground
-                                },
+                                color =
+                                    if (selected) {
+                                        ImtwolTheme.colors.brand
+                                    } else {
+                                        ImtwolTheme.colors.onBackground
+                                    },
                             )
                         },
                         onClick = {
@@ -403,15 +417,17 @@ private fun FavoriteItemCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = ImtwolTheme.colors.surface,
-        border = BorderStroke(
-            width = CARD_BORDER_WIDTH,
-            color = ImtwolTheme.colors.divider,
-        ),
+        border =
+            BorderStroke(
+                width = CARD_BORDER_WIDTH,
+                color = ImtwolTheme.colors.divider,
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -441,19 +457,21 @@ private fun FavoriteItemCard(
                 if (isSendingThisItem) {
                     val sendingCd = stringResource(id = R.string.connect_sending_cd)
                     CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(CARD_ACTION_PROGRESS_SIZE)
-                            .semantics { contentDescription = sendingCd },
+                        modifier =
+                            Modifier
+                                .size(CARD_ACTION_PROGRESS_SIZE)
+                                .semantics { contentDescription = sendingCd },
                         strokeWidth = 2.dp,
                         color = ImtwolTheme.colors.brand,
                     )
                 } else {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_power_settings_new),
-                        contentDescription = stringResource(
-                            id = R.string.favorite_send_cd,
-                            favorite.displayName,
-                        ),
+                        contentDescription =
+                            stringResource(
+                                id = R.string.favorite_send_cd,
+                                favorite.displayName,
+                            ),
                         tint = ImtwolTheme.colors.brand,
                     )
                 }
@@ -466,10 +484,11 @@ private fun FavoriteItemCard(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_more_vert),
-                        contentDescription = stringResource(
-                            id = R.string.favorite_more_cd,
-                            favorite.displayName,
-                        ),
+                        contentDescription =
+                            stringResource(
+                                id = R.string.favorite_more_cd,
+                                favorite.displayName,
+                            ),
                         tint = ImtwolTheme.colors.onBackgroundMuted,
                     )
                 }
@@ -535,13 +554,15 @@ private fun RecentHistoriesSection(
         HistoryEmptyState(
             iconResId = R.drawable.ic_history,
             title = stringResource(id = R.string.history_empty_title),
-            description = stringResource(
-                id = if (uiState.isTemporaryMode) {
-                    R.string.history_empty_temporary_description
-                } else {
-                    R.string.history_empty_description
-                },
-            ),
+            description =
+                stringResource(
+                    id =
+                        if (uiState.isTemporaryMode) {
+                            R.string.history_empty_temporary_description
+                        } else {
+                            R.string.history_empty_description
+                        },
+                ),
             modifier = modifier.fillMaxWidth(),
         )
         return
@@ -589,15 +610,17 @@ private fun RecentHistoryItemCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = ImtwolTheme.colors.surface,
-        border = BorderStroke(
-            width = CARD_BORDER_WIDTH,
-            color = ImtwolTheme.colors.divider,
-        ),
+        border =
+            BorderStroke(
+                width = CARD_BORDER_WIDTH,
+                color = ImtwolTheme.colors.divider,
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -631,10 +654,11 @@ private fun RecentHistoryItemCard(
                 IconButton(onClick = onClickPromote) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_star_outline),
-                        contentDescription = stringResource(
-                            id = R.string.history_promote_cd,
-                            history.displayName,
-                        ),
+                        contentDescription =
+                            stringResource(
+                                id = R.string.history_promote_cd,
+                                history.displayName,
+                            ),
                         tint = ImtwolTheme.colors.onBackgroundMuted,
                     )
                 }
@@ -647,19 +671,21 @@ private fun RecentHistoryItemCard(
                 if (isSendingThisItem) {
                     val sendingCd = stringResource(id = R.string.connect_sending_cd)
                     CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(CARD_ACTION_PROGRESS_SIZE)
-                            .semantics { contentDescription = sendingCd },
+                        modifier =
+                            Modifier
+                                .size(CARD_ACTION_PROGRESS_SIZE)
+                                .semantics { contentDescription = sendingCd },
                         strokeWidth = 2.dp,
                         color = ImtwolTheme.colors.brand,
                     )
                 } else {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_power_settings_new),
-                        contentDescription = stringResource(
-                            id = R.string.history_resend_cd,
-                            history.displayName,
-                        ),
+                        contentDescription =
+                            stringResource(
+                                id = R.string.history_resend_cd,
+                                history.displayName,
+                            ),
                         tint = ImtwolTheme.colors.brand,
                     )
                 }
@@ -671,10 +697,11 @@ private fun RecentHistoryItemCard(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_delete),
-                    contentDescription = stringResource(
-                        id = R.string.history_delete_cd,
-                        history.displayName,
-                    ),
+                    contentDescription =
+                        stringResource(
+                            id = R.string.history_delete_cd,
+                            history.displayName,
+                        ),
                     tint = ImtwolTheme.colors.onBackgroundMuted,
                 )
             }
@@ -690,9 +717,10 @@ private fun HistoryEmptyState(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -717,45 +745,52 @@ private fun HistoryEmptyState(
     }
 }
 
-private val PreviewFavoriteOne = Favorite(
-    id = "fav-1",
-    target = WolTarget(
-        macAddress = "AA:BB:CC:DD:EE:01",
-        host = TargetHost.Broadcast,
-        port = 9,
-    ),
-    alias = "Home desktop",
-    createdAtEpochMillis = 1_000L,
-)
+private val PreviewFavoriteOne =
+    Favorite(
+        id = "fav-1",
+        target =
+            WolTarget(
+                macAddress = "AA:BB:CC:DD:EE:01",
+                host = TargetHost.Broadcast,
+                port = 9,
+            ),
+        alias = "Home desktop",
+        createdAtEpochMillis = 1_000L,
+    )
 
-private val PreviewFavoriteTwo = Favorite(
-    id = "fav-2",
-    target = WolTarget(
-        macAddress = "AA:BB:CC:DD:EE:02",
-        host = TargetHost.Domain("nas.example.com"),
-        port = 7,
-    ),
-    alias = "",
-    createdAtEpochMillis = 2_000L,
-)
+private val PreviewFavoriteTwo =
+    Favorite(
+        id = "fav-2",
+        target =
+            WolTarget(
+                macAddress = "AA:BB:CC:DD:EE:02",
+                host = TargetHost.Domain("nas.example.com"),
+                port = 7,
+            ),
+        alias = "",
+        createdAtEpochMillis = 2_000L,
+    )
 
-private val PreviewHistorySaved = SendHistory(
-    id = "hist-1",
-    target = PreviewFavoriteOne.target,
-    alias = "Home desktop",
-    sentAtEpochMillis = 1_765_700_000_000L,
-)
+private val PreviewHistorySaved =
+    SendHistory(
+        id = "hist-1",
+        target = PreviewFavoriteOne.target,
+        alias = "Home desktop",
+        sentAtEpochMillis = 1_765_700_000_000L,
+    )
 
-private val PreviewHistoryUnsaved = SendHistory(
-    id = "hist-2",
-    target = WolTarget(
-        macAddress = "11:22:33:44:55:66",
-        host = TargetHost.Ipv4("192.168.0.50"),
-        port = 9,
-    ),
-    alias = "Lab server",
-    sentAtEpochMillis = 1_765_690_000_000L,
-)
+private val PreviewHistoryUnsaved =
+    SendHistory(
+        id = "hist-2",
+        target =
+            WolTarget(
+                macAddress = "11:22:33:44:55:66",
+                host = TargetHost.Ipv4("192.168.0.50"),
+                port = 9,
+            ),
+        alias = "Lab server",
+        sentAtEpochMillis = 1_765_690_000_000L,
+    )
 
 @Preview(name = "Favorites Light (EN)", locale = "en", showBackground = true)
 @Preview(name = "Favorites Light (KO)", locale = "ko", showBackground = true)
@@ -764,11 +799,12 @@ private fun HistoryFavoritesLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
-                uiState = HistoryUiState(
-                    selectedSegment = HistorySegment.FAVORITES,
-                    favorites = listOf(PreviewFavoriteOne, PreviewFavoriteTwo),
-                    favoriteTargets = setOf(PreviewFavoriteOne.target, PreviewFavoriteTwo.target),
-                ),
+                uiState =
+                    HistoryUiState(
+                        selectedSegment = HistorySegment.FAVORITES,
+                        favorites = listOf(PreviewFavoriteOne, PreviewFavoriteTwo),
+                        favoriteTargets = setOf(PreviewFavoriteOne.target, PreviewFavoriteTwo.target),
+                    ),
                 onIntent = {},
             )
         }
@@ -782,12 +818,13 @@ private fun HistoryRecentDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
-                uiState = HistoryUiState(
-                    selectedSegment = HistorySegment.RECENT_HISTORIES,
-                    favorites = listOf(PreviewFavoriteOne),
-                    favoriteTargets = setOf(PreviewFavoriteOne.target),
-                    histories = listOf(PreviewHistorySaved, PreviewHistoryUnsaved),
-                ),
+                uiState =
+                    HistoryUiState(
+                        selectedSegment = HistorySegment.RECENT_HISTORIES,
+                        favorites = listOf(PreviewFavoriteOne),
+                        favoriteTargets = setOf(PreviewFavoriteOne.target),
+                        histories = listOf(PreviewHistorySaved, PreviewHistoryUnsaved),
+                    ),
                 onIntent = {},
             )
         }
@@ -813,10 +850,11 @@ private fun HistoryTemporaryModeDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             HistoryContent(
-                uiState = HistoryUiState(
-                    selectedSegment = HistorySegment.FAVORITES,
-                    isTemporaryMode = true,
-                ),
+                uiState =
+                    HistoryUiState(
+                        selectedSegment = HistorySegment.FAVORITES,
+                        isTemporaryMode = true,
+                    ),
                 onIntent = {},
             )
         }
