@@ -62,6 +62,8 @@ sealed interface HistoryIntent {
     data class ClickDeleteHistory(val historyId: String) : HistoryIntent
 
     data class PerformUndo(val action: HistoryUndoAction) : HistoryIntent
+
+    data class OnLocalNetworkPermissionResult(val granted: Boolean) : HistoryIntent
 }
 
 sealed interface HistoryEffect {
@@ -69,7 +71,10 @@ sealed interface HistoryEffect {
         val message: UiText,
         val actionLabel: UiText? = null,
         val undoAction: HistoryUndoAction? = null,
+        val openAppSettingsOnAction: Boolean = false,
     ) : HistoryEffect
+
+    data object RequestLocalNetworkPermission : HistoryEffect
 
     data class NavigateToFavoriteAdd(
         val favoriteId: String?,

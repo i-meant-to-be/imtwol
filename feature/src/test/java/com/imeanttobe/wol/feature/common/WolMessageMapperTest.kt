@@ -11,7 +11,6 @@ import com.imeanttobe.wol.domain.model.TemporaryFallbackReason
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.feature.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -48,14 +47,20 @@ class WolMessageMapperTest {
             WolMessageMapper.toMessage(WolSendResult.Success),
         )
         assertEquals(
-            UiText.StringResource(R.string.wol_send_warning_no_local_network),
-            WolMessageMapper.toMessage(
-                WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST),
-            ),
-        )
-        assertEquals(
             UiText.StringResource(R.string.error_send_no_network),
             WolMessageMapper.toMessage(WolSendResult.Failure(WolSendFailureReason.NoNetwork)),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_send_local_network_unavailable),
+            WolMessageMapper.toMessage(WolSendResult.Failure(WolSendFailureReason.LocalNetworkUnavailable)),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_send_local_network_permission_required),
+            WolMessageMapper.toMessage(WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_send_broadcast_permission_denied),
+            WolMessageMapper.toMessage(WolSendResult.Failure(WolSendFailureReason.BroadcastPermissionDenied)),
         )
         assertEquals(
             UiText.StringResource(R.string.error_send_invalid_address),
