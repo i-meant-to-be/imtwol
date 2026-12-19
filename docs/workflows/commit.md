@@ -9,7 +9,7 @@
 
 ## 검증과 커밋 실행
 변경 유형에 맞는 검증과 스테이징 확인을 거친 뒤 승인 범위 안에서 커밋을 생성함.
-- 코드 변경이 포함된 경우 관련 검증(`./gradlew :domain:test testDebugUnitTest` 등)을, 문서 변경이 포함된 경우 `git diff --check`와 상대 링크 점검을 먼저 수행하고 실패 시 커밋을 중단함.
+- 코드·빌드 설정(`.kt`, `.gradle.kts`) 변경이 포함된 경우 테스트 등 관련 검증 전에 `./gradlew spotlessApply`를 먼저 실행한 뒤 관련 검증(`./gradlew spotlessCheck :domain:test testDebugUnitTest` 등)을, 문서 변경이 포함된 경우 `git diff --check`와 상대 링크 점검을 수행하고 실패 시 커밋을 중단함.
 - 커밋 직전 `git diff --cached --name-status --find-renames=50%`로 실제 스테이징 파일 목록과 파일 수를 최종 확인하며, 상한(10개)을 넘으면 커밋을 중단하고 분할함.
 - 사용자에게 스테이징 파일 목록, 파일 수, [Git 컨벤션](../conventions/git.md) 형식의 `label: message` 커밋 메시지를 제시하고, 커밋 실행이 승인된 범위에서만 `git commit`을 수행함.
 - 기존 커밋 수정(`--amend`)이나 원격 `git push`는 별도 명시적 요청 없이는 실행하지 않음.

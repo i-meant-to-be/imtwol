@@ -14,7 +14,7 @@
 - PR·브랜치 리뷰 시 `git rev-list --reverse <base>..<head>`의 각 커밋을 `git show --first-parent --diff-merges=first-parent --format= --name-status --find-renames=50% <SHA>`로 조회해 [Git 컨벤션](../conventions/git.md)의 커밋당 파일 수 상한(최대 10개)을 점검함. 상한 초과 커밋은 `컨벤션 위반`에 SHA·파일 수·분할안을 기록함.
 - 입력(`Intent`)부터 UseCase·데이터 소스(UDP·로컬 저장)·단일 `UiState` 통째 갱신·일회성 `Effect`·모듈 의존성 및 권한 경계까지 추적함.
 - 잘못된 MAC·포트 입력, 전송 연타 시 중복 송신·등록, 선택 즐겨찾기 삭제 후 폴백, 저장소 오류 시 폴백 등 변경과 직결된 반례를 구성하고 단위 테스트 검증 여부를 확인함.
-- 실행 가능 범위에서 Gradle 검증(`./gradlew :domain:test testDebugUnitTest`, `./gradlew lintDebug`, `./gradlew assembleDebug`, `:app`·`:feature` UI·계측 테스트 변경 시 [AGENTS.md](../../AGENTS.md)의 계측 테스트 명령, 문서 전용 변경 시 `git diff --check`)을 실행하고 명령·결과·미실행 사유를 기록함.
+- 실행 가능 범위에서 Gradle 검증(`./gradlew spotlessCheck`, `./gradlew :domain:test testDebugUnitTest`, `./gradlew lintDebug`, `./gradlew assembleDebug`, `:app`·`:feature` UI·계측 테스트 변경 시 [AGENTS.md](../../AGENTS.md)의 계측 테스트 명령, 문서 전용 변경 시 `git diff --check`)을 실행하고 명령·결과·미실행 사유를 기록함.
 - 발견 사항은 `상`(핵심 기능·데이터·보안·사용자 흐름 파손), `중`(제한된 경로 오류·유의미한 회귀 위험), `하`(경미한 결함·개선 사항), `컨벤션 위반`(정책·아키텍처·문서·Git 계약 위반)으로 분류하고 파일·위치, 근거, 발생 조건, 영향, 권장 조치를 기재함.
 
 ## 문서 갱신 검토
