@@ -9,7 +9,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -35,6 +34,7 @@ import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.asString
+import com.imeanttobe.wol.feature.component.ImtwolSnackbarHost
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 @Composable
@@ -155,7 +155,7 @@ fun MainContent(
             )
         },
         snackbarHost = {
-            SnackbarHost(
+            ImtwolSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
