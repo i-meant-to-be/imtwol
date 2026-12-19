@@ -42,8 +42,8 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Run unit tests, lint check and debug build
-        run: ./gradlew --stacktrace --continue :domain:test testDebugUnitTest lintDebug assembleDebug
+      - name: Run format check, unit tests, lint check and debug build
+        run: ./gradlew --stacktrace --continue spotlessCheck :domain:test testDebugUnitTest lintDebug assembleDebug
 
       - name: Upload lint report artifact
         if: always()
