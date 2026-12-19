@@ -87,6 +87,7 @@ imtwol/
 - `:app`의 초기 `ui/theme/` 테마 코드는 `:feature`의 `theme/` 패키지로 이전을 완료했음.
 - **라이브러리 모듈 매니페스트 관리**: Android Library 모듈은 `build.gradle.kts`의 `namespace`만으로 빌드되므로, 별도 컴포넌트나 권한 선언이 없는 모듈(`:feature` 등)은 빈 `AndroidManifest.xml`을 두지 않고 `:app`에서 중앙 관리함. 단, `:data`처럼 권한이 필요한 Android API를 직접 호출해 모듈 단독 Lint(`MissingPermission`) 통과가 필요한 모듈에 한해 최소 권한 매니페스트를 유지함.
 - `settings.gradle.kts`에 모듈이 실제 추가·변경되면 본 문서의 현재 상태 설명도 함께 갱신함.
+- 새 모듈에 기존 명령에 포함되지 않는 실행 대상 테스트가 있으면 [AGENTS.md](../../AGENTS.md) 검증 기준의 동기화 규칙에 따라 관련 문서와 CI 명령을 함께 갱신함.
 
 ## 로컬 영속 저장소 계약
 `:data` 모듈은 Protobuf와 SQLite 없이 Jetpack DataStore의 커스텀 `Serializer<T>`와 `kotlinx.serialization` JSON을 조합해 영속 데이터를 관리함.

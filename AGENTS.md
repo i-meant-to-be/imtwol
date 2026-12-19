@@ -47,9 +47,10 @@
 
 ## 검증 기준
 변경 범위에 맞는 검증을 실행하고 실제 실행 결과만 정직하게 보고함.
-- **단위 테스트**: `./gradlew testDebugUnitTest`
+- **단위 테스트**: `./gradlew :domain:test testDebugUnitTest`
 - **Lint 검사**: `./gradlew lintDebug`
 - **디버그 빌드**: `./gradlew assembleDebug`
-- **통합 검증 (PR 기준)**: `./gradlew testDebugUnitTest lintDebug assembleDebug`
+- **통합 검증 (PR 기준)**: `./gradlew :domain:test testDebugUnitTest lintDebug assembleDebug`
 - **문서 전용 변경**: `git diff --check` 및 내부 상대 링크·컨벤션 점검
+- 새 모듈 추가 시 실행 대상 테스트가 기존 명령(`testDebugUnitTest` 등)에 포함되지 않으면 본 섹션과 `docs/workflows/*.md` 중 필요한 곳 및 [.github/workflows/ci.yml](.github/workflows/ci.yml)에 구체적인 실행 명령을 함께 추가함.
 - 실행하지 못한 검증은 통과로 적지 않으며 미실행 명령, 사유, 잔여 위험을 함께 보고함.
