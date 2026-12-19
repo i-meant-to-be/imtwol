@@ -1,12 +1,12 @@
 package com.imeanttobe.wol.data.network
 
-import java.net.InetAddress
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 
 class SubnetBroadcastCalculatorTest {
     @Test
@@ -33,21 +33,23 @@ class SubnetBroadcastCalculatorTest {
 
     @Test
     fun resolveFromPrefixesPicksFirstValidSubnetOrFallsBackToGlobalBroadcast() {
-        val resolved = SubnetBroadcastCalculator.resolveFromPrefixes(
-            listOf(
-                Ipv4Prefix(ipv4Bytes("127.0.0.1"), 8),
-                Ipv4Prefix(ipv4Bytes("10.0.0.1"), 32),
-                Ipv4Prefix(ipv4Bytes("192.168.50.12"), 24),
-            ),
-        )
+        val resolved =
+            SubnetBroadcastCalculator.resolveFromPrefixes(
+                listOf(
+                    Ipv4Prefix(ipv4Bytes("127.0.0.1"), 8),
+                    Ipv4Prefix(ipv4Bytes("10.0.0.1"), 32),
+                    Ipv4Prefix(ipv4Bytes("192.168.50.12"), 24),
+                ),
+            )
         assertEquals("192.168.50.255", resolved.hostAddress)
 
-        val fallback = SubnetBroadcastCalculator.resolveFromPrefixes(
-            listOf(
-                Ipv4Prefix(ipv4Bytes("127.0.0.1"), 8),
-                Ipv4Prefix(ipv4Bytes("10.0.0.1"), 32),
-            ),
-        )
+        val fallback =
+            SubnetBroadcastCalculator.resolveFromPrefixes(
+                listOf(
+                    Ipv4Prefix(ipv4Bytes("127.0.0.1"), 8),
+                    Ipv4Prefix(ipv4Bytes("10.0.0.1"), 32),
+                ),
+            )
         assertEquals("255.255.255.255", fallback.hostAddress)
         assertEquals("255.255.255.255", SubnetBroadcastCalculator.resolveFromPrefixes(emptyList()).hostAddress)
     }
@@ -93,11 +95,14 @@ class SubnetBroadcastCalculatorTest {
         assertFalse(SubnetBroadcastCalculator.isLocalIpv4("invalid"))
     }
 
-    private fun assertBroadcast(ip: String, prefix: Int, expected: String) {
+    private fun assertBroadcast(
+        ip: String,
+        prefix: Int,
+        expected: String,
+    ) {
         val calculated = SubnetBroadcastCalculator.calculate(ipv4Bytes(ip), prefix)
         assertEquals(expected, InetAddress.getByAddress(calculated).hostAddress)
     }
 
-    private fun ipv4Bytes(ip: String): ByteArray =
-        requireNotNull(SubnetBroadcastCalculator.parseIpv4AddressBytes(ip))
+    private fun ipv4Bytes(ip: String): ByteArray = requireNotNull(SubnetBroadcastCalculator.parseIpv4AddressBytes(ip))
 }

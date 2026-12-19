@@ -15,14 +15,15 @@ class WolMagicPacketBuilderTest {
             assertEquals("Sync byte at index $index must be 0xFF", 0xFF.toByte(), packet[index])
         }
 
-        val expectedMac = byteArrayOf(
-            0xAA.toByte(),
-            0xBB.toByte(),
-            0xCC.toByte(),
-            0xDD.toByte(),
-            0xEE.toByte(),
-            0x0F.toByte(),
-        )
+        val expectedMac =
+            byteArrayOf(
+                0xAA.toByte(),
+                0xBB.toByte(),
+                0xCC.toByte(),
+                0xDD.toByte(),
+                0xEE.toByte(),
+                0x0F.toByte(),
+            )
         for (repetition in 0 until 16) {
             val start = 6 + repetition * 6
             val slice = packet.copyOfRange(start, start + 6)
@@ -41,14 +42,15 @@ class WolMagicPacketBuilderTest {
 
     @Test
     fun buildRejectsInvalidMacFormats() {
-        val invalidMacs = listOf(
-            "",
-            "AA:BB:CC:DD:EE",
-            "AA:BB:CC:DD:EE:FF:00",
-            "AA-BB-CC-DD-EE-FF",
-            "AA:BB:CC:DD:EE:GG",
-            "A:BB:CC:DD:EE:FF",
-        )
+        val invalidMacs =
+            listOf(
+                "",
+                "AA:BB:CC:DD:EE",
+                "AA:BB:CC:DD:EE:FF:00",
+                "AA-BB-CC-DD-EE-FF",
+                "AA:BB:CC:DD:EE:GG",
+                "A:BB:CC:DD:EE:FF",
+            )
 
         invalidMacs.forEach { mac ->
             assertThrows(IllegalArgumentException::class.java) {
