@@ -39,6 +39,7 @@ espressoCore = "3.7.0"
 # Code Quality
 spotless = "8.12.0"
 ktlint = "1.8.0"
+composeLintChecks = "1.6.1"
 
 [libraries]
 # AndroidX
@@ -86,6 +87,9 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# Code Quality
+slack-compose-lint-checks = { group = "com.slack.lint.compose", name = "compose-lint-checks", version.ref = "composeLintChecks" }
 
 [plugins]
 # Build

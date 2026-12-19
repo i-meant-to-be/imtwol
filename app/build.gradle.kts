@@ -43,6 +43,11 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        lintConfig = rootProject.file("lint.xml")
+        abortOnError = true
+        enable += "ComposeM2Api"
+    }
 }
 
 dependencies {
@@ -74,4 +79,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    lintChecks(libs.slack.compose.lint.checks)
 }

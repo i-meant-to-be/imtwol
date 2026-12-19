@@ -1,6 +1,7 @@
 package com.imeanttobe.wol.feature.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalLocale
 import java.time.Instant
 import java.time.ZoneId
@@ -25,6 +26,7 @@ object HistoryTimestampFormatter {
     }
 
     @Composable
+    @ReadOnlyComposable
     fun format(epochMillis: Long): String =
         format(
             epochMillis = epochMillis,
