@@ -78,9 +78,17 @@ fun MainScreen(
         snackbarHostState = snackbarHostState,
         connectContent = {
             ConnectTab(
-                onShowSnackbar = { message ->
+                onShowSnackbar = { message, actionLabel ->
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(message.asString(context))
+                    snackbarHostState.showSnackbar(
+                        message = message.asString(context),
+                        actionLabel = actionLabel?.asString(context),
+                        duration = if (actionLabel != null) {
+                            SnackbarDuration.Long
+                        } else {
+                            SnackbarDuration.Short
+                        },
+                    )
                 },
             )
         },
