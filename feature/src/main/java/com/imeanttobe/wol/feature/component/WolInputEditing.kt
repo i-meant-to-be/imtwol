@@ -19,7 +19,7 @@ internal fun editMacInput(
     selectionEnd: Int,
 ): MacInputEdit? {
     if (previous == proposed) return MacInputEdit(proposed, selectionStart, selectionEnd)
-    if (proposed.any { !it.isHexDigit() && it != '-' && it != ':' && !it.isWhitespace() }) {
+    if (proposed.any { !it.isAllowedMacInputChar() }) {
         return null
     }
 
@@ -27,28 +27,54 @@ internal fun editMacInput(
     if (digits.length > MAX_MAC_DIGITS) return null
 
     val addTrailingDash =
-        digits.isNotEmpty() && digits.length < MAX_MAC_DIGITS &&
-            digits.length % 2 == 0 && digits.length > previous.count(Char::isHexDigit) &&
-            selectionStart == proposed.length && selectionEnd == proposed.length
+        shouldAddTrailingDash(
+            digitsLength = digits.length,
+            previousDigitsLength = previous.count(Char::isHexDigit),
+            proposedLength = proposed.length,
+            selectionStart = selectionStart,
+            selectionEnd = selectionEnd,
+        )
     val formatted = digits.chunked(2).joinToString("-") + if (addTrailingDash) "-" else ""
     if (formatted == proposed) return MacInputEdit(formatted, selectionStart, selectionEnd)
 
-    fun mapSelection(offset: Int): Int {
-        val digitsBeforeCursor = proposed.take(offset).count(Char::isHexDigit)
-        if (digitsBeforeCursor == 0) return 0
-        val offsetInFormatted = digitsBeforeCursor + (digitsBeforeCursor - 1) / 2
-        // 구분자만 지우면 대시 앞에 커서를 두어 다음 삭제가 앞자리까지 진행되게 함.
-        val afterSeparator =
-            addTrailingDash ||
-                (offset > 0 && !proposed[offset - 1].isHexDigit())
-        return if (afterSeparator && formatted.getOrNull(offsetInFormatted) == '-') {
-            offsetInFormatted + 1
-        } else {
-            offsetInFormatted
-        }
-    }
+    return MacInputEdit(
+        text = formatted,
+        selectionStart = mapMacSelectionOffset(proposed, formatted, addTrailingDash, selectionStart),
+        selectionEnd = mapMacSelectionOffset(proposed, formatted, addTrailingDash, selectionEnd),
+    )
+}
 
-    return MacInputEdit(formatted, mapSelection(selectionStart), mapSelection(selectionEnd))
+private fun shouldAddTrailingDash(
+    digitsLength: Int,
+    previousDigitsLength: Int,
+    proposedLength: Int,
+    selectionStart: Int,
+    selectionEnd: Int,
+): Boolean =
+    digitsLength in 1 until MAX_MAC_DIGITS &&
+        digitsLength % 2 == 0 &&
+        digitsLength > previousDigitsLength &&
+        selectionStart == proposedLength &&
+        selectionEnd == proposedLength
+
+private fun mapMacSelectionOffset(
+    proposed: String,
+    formatted: String,
+    addTrailingDash: Boolean,
+    offset: Int,
+): Int {
+    val digitsBeforeCursor = proposed.take(offset).count(Char::isHexDigit)
+    if (digitsBeforeCursor == 0) return 0
+    val offsetInFormatted = digitsBeforeCursor + (digitsBeforeCursor - 1) / 2
+    // 구분자만 지우면 대시 앞에 커서를 두어 다음 삭제가 앞자리까지 진행되게 함.
+    val afterSeparator =
+        addTrailingDash ||
+            (offset > 0 && !proposed[offset - 1].isHexDigit())
+    return if (afterSeparator && formatted.getOrNull(offsetInFormatted) == '-') {
+        offsetInFormatted + 1
+    } else {
+        offsetInFormatted
+    }
 }
 
 internal fun canEditAlias(
@@ -59,5 +85,7 @@ internal fun canEditAlias(
     return proposedLength <= MAX_ALIAS_LENGTH ||
         proposedLength < previous.codePointCount(0, previous.length)
 }
+
+private fun Char.isAllowedMacInputChar(): Boolean = isHexDigit() || this == '-' || this == ':' || isWhitespace()
 
 private fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'A'..'F' || this in 'a'..'f'
