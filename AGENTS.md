@@ -50,7 +50,7 @@
 - **포맷 검사**: `./gradlew spotlessCheck` (Kotlin 소스·`.gradle.kts` 대상, 생성 코드·`build/` 제외, [.editorconfig](.editorconfig) 기준)
 - **포맷 자동 수정**: `./gradlew spotlessApply`
 - **단위 테스트**: `./gradlew :domain:test testDebugUnitTest`
-- **Lint 검사**: `./gradlew lintDebug`
+- **Lint 검사**: `./gradlew lintDebug` (`:app`·`:feature` Slack Compose Lint 포함, [lint.xml](lint.xml) 기준)
 - **디버그 빌드**: `./gradlew assembleDebug`
 - **통합 검증 (PR 기준)**: `./gradlew spotlessCheck :domain:test testDebugUnitTest lintDebug assembleDebug`
 - **선행 포맷 적용**: 코드·빌드 설정(`.kt`, `.gradle.kts`) 변경 후 테스트, Lint, 빌드, 통합 검증 및 원격 CI(push·PR)를 실행하기 전에 반드시 `./gradlew spotlessApply`를 먼저 실행함. 단, 읽기 전용 검토(`imtwol-code-review` 등)에서는 파일을 변경하지 않고 `spotlessCheck`만 실행함.
