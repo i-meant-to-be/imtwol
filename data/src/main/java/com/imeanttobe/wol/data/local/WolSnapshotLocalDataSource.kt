@@ -1,6 +1,5 @@
 package com.imeanttobe.wol.data.local
 
-import androidx.datastore.core.Closeable
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -135,6 +134,8 @@ private class AtomicFileStorageConnection<T>(
         }
         transactionMutex.withLock {
             val scratchFile = File("${file.absolutePath}.tmp")
+            // Any Throwable (including CancellationException/Error) must clean up the temporary file before rethrowing.
+            @Suppress("TooGenericExceptionCaught")
             try {
                 AtomicFileWriteScope(scratchFile, serializer, ioDispatcher).use { scope ->
                     block(scope)

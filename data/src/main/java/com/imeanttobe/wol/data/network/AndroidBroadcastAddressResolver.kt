@@ -53,11 +53,7 @@ class AndroidBroadcastAddressResolver
                         .orEmpty()
                         .sortedByDescending { it.name == preferredInterfaceName }
                 for (networkInterface in interfaces) {
-                    if (!networkInterface.isUp ||
-                        networkInterface.isLoopback ||
-                        networkInterface.isPointToPoint ||
-                        networkInterface.isVirtual
-                    ) {
+                    if (!networkInterface.isEligibleLocalInterface()) {
                         continue
                     }
                     for (interfaceAddress in networkInterface.interfaceAddresses) {
@@ -72,4 +68,7 @@ class AndroidBroadcastAddressResolver
                 null
             }
         }
+
+        private fun NetworkInterface.isEligibleLocalInterface(): Boolean =
+            isUp && !isLoopback && !isPointToPoint && !isVirtual
     }

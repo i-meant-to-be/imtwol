@@ -141,8 +141,8 @@ class AndroidLocalNetworkRegistry
         private fun findAllNetworksLocalFallback(manager: ConnectivityManager): Network? {
             var wifiFallback: Network? = null
             for (network in manager.allNetworks) {
-                val capabilities = manager.getNetworkCapabilities(network) ?: continue
-                if (!isNonVpnLocalCapabilities(capabilities)) continue
+                val capabilities = manager.getNetworkCapabilities(network)
+                if (capabilities == null || !isNonVpnLocalCapabilities(capabilities)) continue
                 if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
                     return network
                 }

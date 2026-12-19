@@ -22,15 +22,32 @@ data class Ipv4Prefix(
 
 object SubnetBroadcastCalculator {
     private const val IPV4_BYTE_LENGTH = 4
+    private const val IPV4_BIT_WIDTH = 32
     private const val MIN_BROADCAST_PREFIX = 1
     private const val MAX_BROADCAST_PREFIX = 30
+    private const val MAX_OCTET_TEXT_LENGTH = 3
+    private const val OCTET_MASK = 0xFF
+    private const val MAX_OCTET_VALUE = 255
+    private const val LAST_OCTET_INDEX = 3
+    private const val SHIFT_OCTET_0 = 24
+    private const val SHIFT_OCTET_1 = 16
+    private const val SHIFT_OCTET_2 = 8
+    private const val PRIVATE_CLASS_A_PREFIX = 10
+    private const val PRIVATE_CLASS_B_FIRST = 172
+    private const val PRIVATE_CLASS_B_SECOND_MIN = 16
+    private const val PRIVATE_CLASS_B_SECOND_MAX = 31
+    private const val PRIVATE_CLASS_C_FIRST = 192
+    private const val PRIVATE_CLASS_C_SECOND = 168
+    private const val LINK_LOCAL_FIRST = 169
+    private const val LINK_LOCAL_SECOND = 254
+    private const val LOOPBACK_PREFIX = 127
 
     private val GLOBAL_BROADCAST_BYTES: ByteArray =
         byteArrayOf(
-            0xFF.toByte(),
-            0xFF.toByte(),
-            0xFF.toByte(),
-            0xFF.toByte(),
+            OCTET_MASK.toByte(),
+            OCTET_MASK.toByte(),
+            OCTET_MASK.toByte(),
+            OCTET_MASK.toByte(),
         )
 
     fun globalBroadcastAddress(): InetAddress = InetAddress.getByAddress(GLOBAL_BROADCAST_BYTES.copyOf())
@@ -46,7 +63,7 @@ object SubnetBroadcastCalculator {
         }
 
         val ipInt = toInt(addressBytes)
-        val mask = -1 shl (32 - prefixLength)
+        val mask = -1 shl (IPV4_BIT_WIDTH - prefixLength)
         val broadcastInt = ipInt or mask.inv()
         return toBytes(broadcastInt)
     }
@@ -68,15 +85,18 @@ object SubnetBroadcastCalculator {
 
         val result = ByteArray(IPV4_BYTE_LENGTH)
         for (index in parts.indices) {
-            val part = parts[index]
-            if (part.isEmpty() || part.length > 3) return null
-            if (part.length > 1 && part[0] == '0') return null
-            if (!part.all { it in '0'..'9' }) return null
-            val octet = part.toIntOrNull() ?: return null
-            if (octet !in 0..255) return null
+            val octet = parseIpv4Octet(parts[index]) ?: return null
             result[index] = octet.toByte()
         }
         return result
+    }
+
+    private fun parseIpv4Octet(part: String): Int? {
+        if (part.isEmpty() || part.length > MAX_OCTET_TEXT_LENGTH) return null
+        if (part.length > 1 && part[0] == '0') return null
+        if (!part.all { it in '0'..'9' }) return null
+        val octet = part.toIntOrNull() ?: return null
+        return octet.takeIf { it in 0..MAX_OCTET_VALUE }
     }
 
     fun isLocalBroadcastIpv4(address: String): Boolean {
@@ -86,14 +106,12 @@ object SubnetBroadcastCalculator {
 
     fun isLocalBroadcastIpv4(bytes: ByteArray): Boolean {
         if (bytes.size != IPV4_BYTE_LENGTH) return false
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        val b2 = bytes[2].toInt() and 0xFF
-        val b3 = bytes[3].toInt() and 0xFF
+        if (isGlobalBroadcast(bytes)) return true
+        val b3 = bytes[LAST_OCTET_INDEX].toInt() and OCTET_MASK
+        if (b3 != MAX_OCTET_VALUE) return false
 
-        if (b0 == 255 && b1 == 255 && b2 == 255 && b3 == 255) return true
-        if (b3 != 255) return false
-
+        val b0 = bytes[0].toInt() and OCTET_MASK
+        val b1 = bytes[1].toInt() and OCTET_MASK
         return isPrivateOrLinkLocalIpv4(b0, b1)
     }
 
@@ -104,23 +122,23 @@ object SubnetBroadcastCalculator {
 
     fun isLocalIpv4(bytes: ByteArray): Boolean {
         if (bytes.size != IPV4_BYTE_LENGTH) return false
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        val b2 = bytes[2].toInt() and 0xFF
-        val b3 = bytes[3].toInt() and 0xFF
-
-        if (b0 == 255 && b1 == 255 && b2 == 255 && b3 == 255) return true
+        if (isGlobalBroadcast(bytes)) return true
+        val b0 = bytes[0].toInt() and OCTET_MASK
+        val b1 = bytes[1].toInt() and OCTET_MASK
         return isPrivateOrLinkLocalIpv4(b0, b1)
     }
+
+    private fun isGlobalBroadcast(bytes: ByteArray): Boolean =
+        bytes.all { (it.toInt() and OCTET_MASK) == MAX_OCTET_VALUE }
 
     private fun isPrivateOrLinkLocalIpv4(
         b0: Int,
         b1: Int,
     ): Boolean =
-        b0 == 10 ||
-            (b0 == 172 && b1 in 16..31) ||
-            (b0 == 192 && b1 == 168) ||
-            (b0 == 169 && b1 == 254)
+        b0 == PRIVATE_CLASS_A_PREFIX ||
+            (b0 == PRIVATE_CLASS_B_FIRST && b1 in PRIVATE_CLASS_B_SECOND_MIN..PRIVATE_CLASS_B_SECOND_MAX) ||
+            (b0 == PRIVATE_CLASS_C_FIRST && b1 == PRIVATE_CLASS_C_SECOND) ||
+            (b0 == LINK_LOCAL_FIRST && b1 == LINK_LOCAL_SECOND)
 
     fun isUsableBroadcastAddress(address: InetAddress?): Boolean {
         if (address !is Inet4Address) return false
@@ -128,24 +146,25 @@ object SubnetBroadcastCalculator {
         return !isLoopback(bytes) && !isUnspecified(bytes)
     }
 
-    private fun isLoopback(bytes: ByteArray): Boolean = (bytes[0].toInt() and 0xFF) == 127
+    private fun isLoopback(bytes: ByteArray): Boolean = (bytes[0].toInt() and OCTET_MASK) == LOOPBACK_PREFIX
 
     private fun isLinkLocal(bytes: ByteArray): Boolean =
-        (bytes[0].toInt() and 0xFF) == 169 && (bytes[1].toInt() and 0xFF) == 254
+        (bytes[0].toInt() and OCTET_MASK) == LINK_LOCAL_FIRST &&
+            (bytes[1].toInt() and OCTET_MASK) == LINK_LOCAL_SECOND
 
     private fun isUnspecified(bytes: ByteArray): Boolean = bytes.all { it == 0.toByte() }
 
     private fun toInt(bytes: ByteArray): Int =
-        ((bytes[0].toInt() and 0xFF) shl 24) or
-            ((bytes[1].toInt() and 0xFF) shl 16) or
-            ((bytes[2].toInt() and 0xFF) shl 8) or
-            (bytes[3].toInt() and 0xFF)
+        ((bytes[0].toInt() and OCTET_MASK) shl SHIFT_OCTET_0) or
+            ((bytes[1].toInt() and OCTET_MASK) shl SHIFT_OCTET_1) or
+            ((bytes[2].toInt() and OCTET_MASK) shl SHIFT_OCTET_2) or
+            (bytes[LAST_OCTET_INDEX].toInt() and OCTET_MASK)
 
     private fun toBytes(value: Int): ByteArray =
         byteArrayOf(
-            ((value ushr 24) and 0xFF).toByte(),
-            ((value ushr 16) and 0xFF).toByte(),
-            ((value ushr 8) and 0xFF).toByte(),
-            (value and 0xFF).toByte(),
+            ((value ushr SHIFT_OCTET_0) and OCTET_MASK).toByte(),
+            ((value ushr SHIFT_OCTET_1) and OCTET_MASK).toByte(),
+            ((value ushr SHIFT_OCTET_2) and OCTET_MASK).toByte(),
+            (value and OCTET_MASK).toByte(),
         )
 }

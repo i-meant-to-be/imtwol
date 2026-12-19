@@ -26,8 +26,11 @@ class PromoteHistoryToFavoriteUseCase internal constructor(
                 target = history.target,
                 alias = history.alias,
                 keepExistingAliasWhenBlank = true,
-                nowEpochMillis = nowEpochMillis(),
-                generateId = generateId,
+                context =
+                    SnapshotMutationContext(
+                        nowEpochMillis = nowEpochMillis(),
+                        generateId = generateId,
+                    ),
             )
         }
 }

@@ -211,22 +211,43 @@ class UdpMagicPacketSender internal constructor(
                     onBoundFallback(exception)
                 }
 
-                try {
-                    DatagramSocket().use { socket ->
-                        socket.broadcast = true
-                        val datagramPacket = DatagramPacket(packet, packet.size, address, port)
-                        socketSender(socket, datagramPacket)
-                    }
-                    return
-                } catch (fallbackException: IOException) {
-                    if (boundPermissionException != null && !isPermissionDeniedError(fallbackException)) {
-                        boundPermissionException.addSuppressed(fallbackException)
-                        throw boundPermissionException
-                    }
-                    throw fallbackException
-                }
+                sendUnboundWithPermissionFallback(
+                    packet = packet,
+                    address = address,
+                    port = port,
+                    socketSender = socketSender,
+                    boundPermissionException = boundPermissionException,
+                )
+                return
             }
 
+            transmitDatagram(packet, address, port, socketSender)
+        }
+
+        private fun sendUnboundWithPermissionFallback(
+            packet: ByteArray,
+            address: InetAddress,
+            port: Int,
+            socketSender: (DatagramSocket, DatagramPacket) -> Unit,
+            boundPermissionException: IOException?,
+        ) {
+            try {
+                transmitDatagram(packet, address, port, socketSender)
+            } catch (fallbackException: IOException) {
+                if (boundPermissionException != null && !isPermissionDeniedError(fallbackException)) {
+                    boundPermissionException.addSuppressed(fallbackException)
+                    throw boundPermissionException
+                }
+                throw fallbackException
+            }
+        }
+
+        private fun transmitDatagram(
+            packet: ByteArray,
+            address: InetAddress,
+            port: Int,
+            socketSender: (DatagramSocket, DatagramPacket) -> Unit,
+        ) {
             DatagramSocket().use { socket ->
                 socket.broadcast = true
                 val datagramPacket = DatagramPacket(packet, packet.size, address, port)

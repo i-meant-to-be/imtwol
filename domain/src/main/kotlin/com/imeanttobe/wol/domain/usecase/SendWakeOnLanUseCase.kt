@@ -106,8 +106,11 @@ class SendWakeOnLanUseCase internal constructor(
                     target = target,
                     alias = alias,
                     saveToFavorite = saveToFavorite,
-                    nowEpochMillis = nowEpochMillis(),
-                    generateId = generateId,
+                    context =
+                        SnapshotMutationContext(
+                            nowEpochMillis = nowEpochMillis(),
+                            generateId = generateId,
+                        ),
                 )
             }
 

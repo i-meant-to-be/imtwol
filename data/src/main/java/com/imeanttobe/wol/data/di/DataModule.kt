@@ -26,30 +26,30 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class DataModule {
+interface DataModule {
     @Binds
     @Singleton
-    abstract fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor
+    fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor
 
     @Binds
     @Singleton
-    abstract fun bindBroadcastAddressResolver(impl: AndroidBroadcastAddressResolver): BroadcastAddressResolver
+    fun bindBroadcastAddressResolver(impl: AndroidBroadcastAddressResolver): BroadcastAddressResolver
 
     @Binds
     @Singleton
-    abstract fun bindWolPacketRepository(impl: WolPacketRepositoryImpl): WolPacketRepository
+    fun bindWolPacketRepository(impl: WolPacketRepositoryImpl): WolPacketRepository
 
     @Binds
     @Singleton
-    abstract fun bindWolStorageRepository(impl: WolStorageRepositoryImpl): WolStorageRepository
+    fun bindWolStorageRepository(impl: WolStorageRepositoryImpl): WolStorageRepository
 
     @Binds
     @Singleton
-    abstract fun bindAppLocaleGateway(impl: AppCompatLocaleGateway): AppLocaleGateway
+    fun bindAppLocaleGateway(impl: AppCompatLocaleGateway): AppLocaleGateway
 
     @Binds
     @Singleton
-    abstract fun bindAppLanguageRepository(impl: AppLanguageRepositoryImpl): AppLanguageRepository
+    fun bindAppLanguageRepository(impl: AppLanguageRepositoryImpl): AppLanguageRepository
 
     companion object {
         @Provides

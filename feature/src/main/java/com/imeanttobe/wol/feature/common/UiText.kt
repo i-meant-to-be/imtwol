@@ -34,6 +34,8 @@ fun UiText.asString(): String =
             if (args.isEmpty()) {
                 stringResource(id = resId)
             } else {
+                // Compose stringResource requires a vararg array for format arguments.
+                @Suppress("SpreadOperator")
                 stringResource(id = resId, *args.toTypedArray())
             }
         }
@@ -49,6 +51,8 @@ fun UiText.asString(context: Context): String =
             if (args.isEmpty()) {
                 context.getString(resId)
             } else {
+                // Android Context.getString requires a vararg array for format arguments.
+                @Suppress("SpreadOperator")
                 context.getString(resId, *args.toTypedArray())
             }
         }
