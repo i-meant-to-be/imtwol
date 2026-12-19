@@ -26,23 +26,30 @@ data class DeletedFavorite(
 )
 
 fun List<Favorite>.sortedByOrder(sortOrder: FavoriteSortOrder): List<Favorite> {
-    val comparator = when (sortOrder) {
-        FavoriteSortOrder.RECENTLY_USED -> compareBy<Favorite> { it.lastUsedAtEpochMillis == null }
-            .thenByDescending { it.lastUsedAtEpochMillis ?: Long.MIN_VALUE }
-            .thenByDescending { it.updatedAtEpochMillis }
-            .thenByDescending { it.createdAtEpochMillis }
-            .thenBy { it.id }
+    val comparator =
+        when (sortOrder) {
+            FavoriteSortOrder.RECENTLY_USED -> {
+                compareBy<Favorite> { it.lastUsedAtEpochMillis == null }
+                    .thenByDescending { it.lastUsedAtEpochMillis ?: Long.MIN_VALUE }
+                    .thenByDescending { it.updatedAtEpochMillis }
+                    .thenByDescending { it.createdAtEpochMillis }
+                    .thenBy { it.id }
+            }
 
-        FavoriteSortOrder.REGISTERED -> compareByDescending<Favorite> { it.updatedAtEpochMillis }
-            .thenByDescending { it.createdAtEpochMillis }
-            .thenBy { it.id }
+            FavoriteSortOrder.REGISTERED -> {
+                compareByDescending<Favorite> { it.updatedAtEpochMillis }
+                    .thenByDescending { it.createdAtEpochMillis }
+                    .thenBy { it.id }
+            }
 
-        FavoriteSortOrder.ALIAS -> compareBy<Favorite> { it.alias.isBlank() }
-            .thenBy { if (it.alias.isBlank()) "" else it.alias.lowercase(Locale.ROOT) }
-            .thenBy { if (it.alias.isBlank()) "" else it.alias }
-            .thenBy { it.target.macAddress }
-            .thenByDescending { it.updatedAtEpochMillis }
-            .thenBy { it.id }
-    }
+            FavoriteSortOrder.ALIAS -> {
+                compareBy<Favorite> { it.alias.isBlank() }
+                    .thenBy { if (it.alias.isBlank()) "" else it.alias.lowercase(Locale.ROOT) }
+                    .thenBy { if (it.alias.isBlank()) "" else it.alias }
+                    .thenBy { it.target.macAddress }
+                    .thenByDescending { it.updatedAtEpochMillis }
+                    .thenBy { it.id }
+            }
+        }
     return sortedWith(comparator)
 }

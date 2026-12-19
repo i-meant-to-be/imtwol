@@ -26,13 +26,21 @@ data class FavoriteAddUiState(
 }
 
 sealed interface FavoriteAddIntent {
-    data class ChangeMac(val value: String) : FavoriteAddIntent
+    data class ChangeMac(
+        val value: String,
+    ) : FavoriteAddIntent
 
-    data class ChangeHost(val value: String) : FavoriteAddIntent
+    data class ChangeHost(
+        val value: String,
+    ) : FavoriteAddIntent
 
-    data class ChangePort(val value: String) : FavoriteAddIntent
+    data class ChangePort(
+        val value: String,
+    ) : FavoriteAddIntent
 
-    data class ChangeAlias(val value: String) : FavoriteAddIntent
+    data class ChangeAlias(
+        val value: String,
+    ) : FavoriteAddIntent
 
     data object ClickSave : FavoriteAddIntent
 
@@ -40,9 +48,13 @@ sealed interface FavoriteAddIntent {
 }
 
 sealed interface FavoriteAddEffect {
-    data class ShowSnackbar(val message: UiText) : FavoriteAddEffect
+    data class ShowSnackbar(
+        val message: UiText,
+    ) : FavoriteAddEffect
 
     data object NavigateBack : FavoriteAddEffect
 
-    data class NavigateBackWithSavedMessage(val message: UiText) : FavoriteAddEffect
+    data class NavigateBackWithSavedMessage(
+        val message: UiText,
+    ) : FavoriteAddEffect
 }

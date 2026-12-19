@@ -98,11 +98,12 @@ fun ConnectTab(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted))
-    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted))
+        }
 
     LaunchedEffect(viewModel) {
         var snackbarJob: Job? = null
@@ -110,13 +111,15 @@ fun ConnectTab(
             when (effect) {
                 is ConnectEffect.ShowSnackbar -> {
                     snackbarJob?.cancel()
-                    snackbarJob = launch {
-                        val result = currentOnShowSnackbar(effect.message, effect.actionLabel)
-                        if (result == SnackbarResult.ActionPerformed && effect.openAppSettingsOnAction) {
-                            context.openAppDetailsSettings()
+                    snackbarJob =
+                        launch {
+                            val result = currentOnShowSnackbar(effect.message, effect.actionLabel)
+                            if (result == SnackbarResult.ActionPerformed && effect.openAppSettingsOnAction) {
+                                context.openAppDetailsSettings()
+                            }
                         }
-                    }
                 }
+
                 ConnectEffect.RequestLocalNetworkPermission -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                         permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
@@ -148,12 +151,13 @@ fun ConnectContent(
         modifier = modifier.fillMaxSize(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = CONNECT_BUTTON_BOTTOM_CLEARANCE),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = CONNECT_BUTTON_BOTTOM_CLEARANCE),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -185,9 +189,10 @@ fun ConnectContent(
                         uiState.selectedFavorite?.let { favorite ->
                             Text(
                                 text = WolTargetFormatter.formatSummary(favorite.target),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 4.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ImtwolTheme.colors.onBackgroundMuted,
                                 maxLines = 1,
@@ -252,10 +257,11 @@ private fun TargetModeDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val directInputLabel = stringResource(R.string.connect_mode_direct_input)
-    val selectedText = when (mode) {
-        ConnectInputMode.FAVORITE -> selectedFavorite?.displayName ?: directInputLabel
-        ConnectInputMode.DIRECT_INPUT -> directInputLabel
-    }
+    val selectedText =
+        when (mode) {
+            ConnectInputMode.FAVORITE -> selectedFavorite?.displayName ?: directInputLabel
+            ConnectInputMode.DIRECT_INPUT -> directInputLabel
+        }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -269,12 +275,12 @@ private fun TargetModeDropdown(
         OutlinedTextField(
             value = selectedText,
             onValueChange = {},
-            modifier = Modifier
-                .menuAnchor(
-                    type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                    enabled = enabled,
-                )
-                .fillMaxWidth(),
+            modifier =
+                Modifier
+                    .menuAnchor(
+                        type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                        enabled = enabled,
+                    ).fillMaxWidth(),
             enabled = enabled,
             readOnly = true,
             singleLine = true,
@@ -348,40 +354,42 @@ private fun SaveToFavoriteCheckboxRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(MaterialTheme.shapes.small)
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Checkbox,
-                onValueChange = onCheckedChange,
-            )
-            .padding(horizontal = 4.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(MaterialTheme.shapes.small)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Checkbox,
+                    onValueChange = onCheckedChange,
+                ).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
-            colors = CheckboxDefaults.colors(
-                checkedColor = ImtwolTheme.colors.brand,
-                uncheckedColor = ImtwolTheme.colors.border,
-                checkmarkColor = ImtwolTheme.colors.onBrand,
-                disabledCheckedColor = ImtwolTheme.colors.onBackground.copy(alpha = 0.38f),
-                disabledUncheckedColor = ImtwolTheme.colors.border.copy(alpha = 0.38f),
-            ),
+            colors =
+                CheckboxDefaults.colors(
+                    checkedColor = ImtwolTheme.colors.brand,
+                    uncheckedColor = ImtwolTheme.colors.border,
+                    checkmarkColor = ImtwolTheme.colors.onBrand,
+                    disabledCheckedColor = ImtwolTheme.colors.onBackground.copy(alpha = 0.38f),
+                    disabledUncheckedColor = ImtwolTheme.colors.border.copy(alpha = 0.38f),
+                ),
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = stringResource(R.string.connect_save_to_favorite_label),
             style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) {
-                ImtwolTheme.colors.onBackground
-            } else {
-                ImtwolTheme.colors.onBackgroundMuted
-            },
+            color =
+                if (enabled) {
+                    ImtwolTheme.colors.onBackground
+                } else {
+                    ImtwolTheme.colors.onBackgroundMuted
+                },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -401,28 +409,31 @@ private fun ConnectActionButton(
         modifier = modifier.size(CONNECT_BUTTON_SIZE),
         enabled = !isSending,
         shape = CircleShape,
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = CONNECT_BUTTON_DEFAULT_ELEVATION,
-            pressedElevation = CONNECT_BUTTON_PRESSED_ELEVATION,
-            focusedElevation = CONNECT_BUTTON_FOCUSED_ELEVATION,
-            hoveredElevation = CONNECT_BUTTON_HOVERED_ELEVATION,
-            disabledElevation = CONNECT_BUTTON_DISABLED_ELEVATION,
-        ),
+        elevation =
+            ButtonDefaults.buttonElevation(
+                defaultElevation = CONNECT_BUTTON_DEFAULT_ELEVATION,
+                pressedElevation = CONNECT_BUTTON_PRESSED_ELEVATION,
+                focusedElevation = CONNECT_BUTTON_FOCUSED_ELEVATION,
+                hoveredElevation = CONNECT_BUTTON_HOVERED_ELEVATION,
+                disabledElevation = CONNECT_BUTTON_DISABLED_ELEVATION,
+            ),
         contentPadding = PaddingValues(12.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = ImtwolTheme.colors.brand,
-            contentColor = ImtwolTheme.colors.onBrand,
-            disabledContainerColor = ImtwolTheme.colors.brand.copy(alpha = 0.72f),
-            disabledContentColor = ImtwolTheme.colors.onBrand,
-        ),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = ImtwolTheme.colors.brand,
+                contentColor = ImtwolTheme.colors.onBrand,
+                disabledContainerColor = ImtwolTheme.colors.brand.copy(alpha = 0.72f),
+                disabledContentColor = ImtwolTheme.colors.onBrand,
+            ),
     ) {
         if (isSending) {
             CircularProgressIndicator(
-                modifier = Modifier
-                    .size(CONNECT_BUTTON_PROGRESS_SIZE)
-                    .semantics {
-                        contentDescription = sendingDescription
-                    },
+                modifier =
+                    Modifier
+                        .size(CONNECT_BUTTON_PROGRESS_SIZE)
+                        .semantics {
+                            contentDescription = sendingDescription
+                        },
                 color = ImtwolTheme.colors.onBrand,
                 strokeWidth = 3.dp,
             )
@@ -447,16 +458,18 @@ private fun ConnectActionButton(
     }
 }
 
-private val PreviewFavorite = Favorite(
-    id = "preview-1",
-    target = WolTarget(
-        macAddress = "AA:BB:CC:DD:EE:FF",
-        host = TargetHost.Broadcast,
-        port = 9,
-    ),
-    alias = "Home desktop",
-    createdAtEpochMillis = 1_000L,
-)
+private val PreviewFavorite =
+    Favorite(
+        id = "preview-1",
+        target =
+            WolTarget(
+                macAddress = "AA:BB:CC:DD:EE:FF",
+                host = TargetHost.Broadcast,
+                port = 9,
+            ),
+        alias = "Home desktop",
+        createdAtEpochMillis = 1_000L,
+    )
 
 @Preview(name = "Favorite Mode Light (EN)", locale = "en", showBackground = true)
 @Preview(name = "Favorite Mode Light (KO)", locale = "ko", showBackground = true)
@@ -465,11 +478,12 @@ private fun ConnectContentFavoriteLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
-                uiState = ConnectUiState(
-                    mode = ConnectInputMode.FAVORITE,
-                    favorites = listOf(PreviewFavorite),
-                    selectedFavoriteId = PreviewFavorite.id,
-                ),
+                uiState =
+                    ConnectUiState(
+                        mode = ConnectInputMode.FAVORITE,
+                        favorites = listOf(PreviewFavorite),
+                        selectedFavoriteId = PreviewFavorite.id,
+                    ),
                 onIntent = {},
             )
         }
@@ -482,11 +496,12 @@ private fun ConnectContentFavoriteDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
-                uiState = ConnectUiState(
-                    mode = ConnectInputMode.FAVORITE,
-                    favorites = listOf(PreviewFavorite),
-                    selectedFavoriteId = PreviewFavorite.id,
-                ),
+                uiState =
+                    ConnectUiState(
+                        mode = ConnectInputMode.FAVORITE,
+                        favorites = listOf(PreviewFavorite),
+                        selectedFavoriteId = PreviewFavorite.id,
+                    ),
                 onIntent = {},
             )
         }
@@ -500,11 +515,12 @@ private fun ConnectContentDirectInputLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
-                uiState = ConnectUiState(
-                    mode = ConnectInputMode.DIRECT_INPUT,
-                    macInput = "AA:BB:CC:DD:EE:FF",
-                    shouldSaveToFavorite = true,
-                ),
+                uiState =
+                    ConnectUiState(
+                        mode = ConnectInputMode.DIRECT_INPUT,
+                        macInput = "AA:BB:CC:DD:EE:FF",
+                        shouldSaveToFavorite = true,
+                    ),
                 onIntent = {},
             )
         }
@@ -518,11 +534,12 @@ private fun ConnectContentTemporaryDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             ConnectContent(
-                uiState = ConnectUiState(
-                    mode = ConnectInputMode.DIRECT_INPUT,
-                    isTemporaryMode = true,
-                    inputErrors = WolInputErrors(macError = MacValidationError.BLANK),
-                ),
+                uiState =
+                    ConnectUiState(
+                        mode = ConnectInputMode.DIRECT_INPUT,
+                        isTemporaryMode = true,
+                        inputErrors = WolInputErrors(macError = MacValidationError.BLANK),
+                    ),
                 onIntent = {},
             )
         }

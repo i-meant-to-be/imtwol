@@ -33,21 +33,24 @@ class WolTargetFormatterTest {
 
     @Test
     fun formatSummaryFormatsMacHostAndPortInSingleLine() {
-        val broadcastTarget = WolTarget(
-            macAddress = "AA:BB:CC:DD:EE:FF",
-            host = TargetHost.Broadcast,
-            port = WolTarget.DEFAULT_PORT,
-        )
-        val ipv4Target = WolTarget(
-            macAddress = "11:22:33:44:55:66",
-            host = TargetHost.Ipv4("192.168.1.255"),
-            port = 7,
-        )
-        val domainTarget = WolTarget(
-            macAddress = "AA:11:BB:22:CC:33",
-            host = TargetHost.Domain("home.example.com"),
-            port = 9,
-        )
+        val broadcastTarget =
+            WolTarget(
+                macAddress = "AA:BB:CC:DD:EE:FF",
+                host = TargetHost.Broadcast,
+                port = WolTarget.DEFAULT_PORT,
+            )
+        val ipv4Target =
+            WolTarget(
+                macAddress = "11:22:33:44:55:66",
+                host = TargetHost.Ipv4("192.168.1.255"),
+                port = 7,
+            )
+        val domainTarget =
+            WolTarget(
+                macAddress = "AA:11:BB:22:CC:33",
+                host = TargetHost.Domain("home.example.com"),
+                port = 9,
+            )
 
         assertEquals(
             "AA:BB:CC:DD:EE:FF · Broadcast:9",

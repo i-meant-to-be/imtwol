@@ -6,32 +6,35 @@ import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
 import com.imeanttobe.wol.domain.usecase.SyncAppLanguageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
 
 @HiltViewModel
-class MainViewModel @Inject constructor(
-    observeAppSnapshotUseCase: ObserveAppSnapshotUseCase,
-    private val syncAppLanguageUseCase: SyncAppLanguageUseCase,
-) : ViewModel() {
-    val themeMode: StateFlow<ThemeMode> = observeAppSnapshotUseCase()
-        .map { it.themeMode }
-        .distinctUntilChanged()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = ThemeMode.SYSTEM,
-        )
+class MainViewModel
+    @Inject
+    constructor(
+        observeAppSnapshotUseCase: ObserveAppSnapshotUseCase,
+        private val syncAppLanguageUseCase: SyncAppLanguageUseCase,
+    ) : ViewModel() {
+        val themeMode: StateFlow<ThemeMode> =
+            observeAppSnapshotUseCase()
+                .map { it.themeMode }
+                .distinctUntilChanged()
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                    initialValue = ThemeMode.SYSTEM,
+                )
 
-    fun syncAppLanguage() {
-        syncAppLanguageUseCase()
-    }
+        fun syncAppLanguage() {
+            syncAppLanguageUseCase()
+        }
 
-    private companion object {
-        const val STOP_TIMEOUT_MILLIS = 5_000L
+        private companion object {
+            const val STOP_TIMEOUT_MILLIS = 5_000L
+        }
     }
-}

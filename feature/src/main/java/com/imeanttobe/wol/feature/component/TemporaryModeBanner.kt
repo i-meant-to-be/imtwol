@@ -13,9 +13,7 @@ import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 @Composable
-fun TemporaryModeBanner(
-    modifier: Modifier = Modifier,
-) {
+fun TemporaryModeBanner(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,

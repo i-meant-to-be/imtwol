@@ -5,12 +5,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.imeanttobe.wol.domain.model.ThemeMode
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 class ImtwolColorSchemeTest {
     @Test
@@ -73,10 +73,11 @@ class ImtwolColorSchemeTest {
 
     @Test
     fun materialBridgeKeepsSecondaryAndTertiaryNeutral() {
-        val cases = listOf(
-            LightImtwolColors to false,
-            DarkImtwolColors to true,
-        )
+        val cases =
+            listOf(
+                LightImtwolColors to false,
+                DarkImtwolColors to true,
+            )
 
         for ((colors, isDark) in cases) {
             val bridged = colors.toMaterialColorScheme(isDark = isDark)
@@ -178,41 +179,43 @@ class ImtwolColorSchemeTest {
 
     @Test
     fun projectColorPairsMeetWcagAaContrast() {
-        val palettes = listOf(
-            "Light" to LightImtwolColors,
-            "Dark" to DarkImtwolColors,
-        )
+        val palettes =
+            listOf(
+                "Light" to LightImtwolColors,
+                "Dark" to DarkImtwolColors,
+            )
 
         for ((label, colors) in palettes) {
-            val textPairs = listOf(
-                "onBackground/background" to (colors.onBackground to colors.background),
-                "onBackground/surface" to (colors.onBackground to colors.surface),
-                "onBackground/surfaceElevated" to (colors.onBackground to colors.surfaceElevated),
-                "onBackgroundMuted/background" to (colors.onBackgroundMuted to colors.background),
-                "onBackgroundMuted/surface" to (colors.onBackgroundMuted to colors.surface),
-                "onBackgroundMuted/surfaceElevated" to (colors.onBackgroundMuted to colors.surfaceElevated),
-                "brand/background" to (colors.brand to colors.background),
-                "brand/surface" to (colors.brand to colors.surface),
-                "brand/surfaceElevated" to (colors.brand to colors.surfaceElevated),
-                "onBrand/brand" to (colors.onBrand to colors.brand),
-                "success/background" to (colors.success to colors.background),
-                "success/surface" to (colors.success to colors.surface),
-                "success/surfaceElevated" to (colors.success to colors.surfaceElevated),
-                "onSuccess/success" to (colors.onSuccess to colors.success),
-                "onSuccessSurface/successSurface" to (colors.onSuccessSurface to colors.successSurface),
-                "warning/background" to (colors.warning to colors.background),
-                "warning/surface" to (colors.warning to colors.surface),
-                "warning/surfaceElevated" to (colors.warning to colors.surfaceElevated),
-                "onWarning/warning" to (colors.onWarning to colors.warning),
-                "onWarningSurface/warningSurface" to (colors.onWarningSurface to colors.warningSurface),
-                "error/background" to (colors.error to colors.background),
-                "error/surface" to (colors.error to colors.surface),
-                "error/surfaceElevated" to (colors.error to colors.surfaceElevated),
-                "onError/error" to (colors.onError to colors.error),
-                "onErrorSurface/errorSurface" to (colors.onErrorSurface to colors.errorSurface),
-                "onInverseSurface/inverseSurface" to (colors.onInverseSurface to colors.inverseSurface),
-                "inverseBrand/inverseSurface" to (colors.inverseBrand to colors.inverseSurface),
-            )
+            val textPairs =
+                listOf(
+                    "onBackground/background" to (colors.onBackground to colors.background),
+                    "onBackground/surface" to (colors.onBackground to colors.surface),
+                    "onBackground/surfaceElevated" to (colors.onBackground to colors.surfaceElevated),
+                    "onBackgroundMuted/background" to (colors.onBackgroundMuted to colors.background),
+                    "onBackgroundMuted/surface" to (colors.onBackgroundMuted to colors.surface),
+                    "onBackgroundMuted/surfaceElevated" to (colors.onBackgroundMuted to colors.surfaceElevated),
+                    "brand/background" to (colors.brand to colors.background),
+                    "brand/surface" to (colors.brand to colors.surface),
+                    "brand/surfaceElevated" to (colors.brand to colors.surfaceElevated),
+                    "onBrand/brand" to (colors.onBrand to colors.brand),
+                    "success/background" to (colors.success to colors.background),
+                    "success/surface" to (colors.success to colors.surface),
+                    "success/surfaceElevated" to (colors.success to colors.surfaceElevated),
+                    "onSuccess/success" to (colors.onSuccess to colors.success),
+                    "onSuccessSurface/successSurface" to (colors.onSuccessSurface to colors.successSurface),
+                    "warning/background" to (colors.warning to colors.background),
+                    "warning/surface" to (colors.warning to colors.surface),
+                    "warning/surfaceElevated" to (colors.warning to colors.surfaceElevated),
+                    "onWarning/warning" to (colors.onWarning to colors.warning),
+                    "onWarningSurface/warningSurface" to (colors.onWarningSurface to colors.warningSurface),
+                    "error/background" to (colors.error to colors.background),
+                    "error/surface" to (colors.error to colors.surface),
+                    "error/surfaceElevated" to (colors.error to colors.surfaceElevated),
+                    "onError/error" to (colors.onError to colors.error),
+                    "onErrorSurface/errorSurface" to (colors.onErrorSurface to colors.errorSurface),
+                    "onInverseSurface/inverseSurface" to (colors.onInverseSurface to colors.inverseSurface),
+                    "inverseBrand/inverseSurface" to (colors.inverseBrand to colors.inverseSurface),
+                )
 
             for ((pairName, pair) in textPairs) {
                 val ratio = contrastRatio(pair.first, pair.second)
@@ -222,10 +225,11 @@ class ImtwolColorSchemeTest {
                 )
             }
 
-            val uiPairs = listOf(
-                "border/background" to (colors.border to colors.background),
-                "border/surface" to (colors.border to colors.surface),
-            )
+            val uiPairs =
+                listOf(
+                    "border/background" to (colors.border to colors.background),
+                    "border/surface" to (colors.border to colors.surface),
+                )
 
             for ((pairName, pair) in uiPairs) {
                 val ratio = contrastRatio(pair.first, pair.second)
@@ -237,7 +241,10 @@ class ImtwolColorSchemeTest {
         }
     }
 
-    private fun contrastRatio(first: Color, second: Color): Double {
+    private fun contrastRatio(
+        first: Color,
+        second: Color,
+    ): Double {
         val l1 = relativeLuminance(first)
         val l2 = relativeLuminance(second)
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)

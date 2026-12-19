@@ -34,6 +34,5 @@ object WolMagicPacketBuilder {
         }
     }
 
-    private fun isHexDigit(ch: Char): Boolean =
-        ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
+    private fun isHexDigit(ch: Char): Boolean = ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
 }

@@ -46,14 +46,15 @@ fun MainFloatingNavigationBar(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(
-                start = FLOATING_BAR_MARGIN,
-                end = FLOATING_BAR_MARGIN,
-                bottom = FLOATING_BAR_MARGIN,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(
+                    start = FLOATING_BAR_MARGIN,
+                    end = FLOATING_BAR_MARGIN,
+                    bottom = FLOATING_BAR_MARGIN,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -62,16 +63,18 @@ fun MainFloatingNavigationBar(
             color = ImtwolTheme.colors.surface,
             shadowElevation = FLOATING_BAR_ELEVATION,
             tonalElevation = 0.dp,
-            border = BorderStroke(
-                width = FLOATING_BAR_BORDER_WIDTH,
-                color = ImtwolTheme.colors.divider,
-            ),
+            border =
+                BorderStroke(
+                    width = FLOATING_BAR_BORDER_WIDTH,
+                    color = ImtwolTheme.colors.divider,
+                ),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup()
-                    .padding(FLOATING_BAR_INNER_PADDING),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .selectableGroup()
+                        .padding(FLOATING_BAR_INNER_PADDING),
                 horizontalArrangement = Arrangement.spacedBy(FLOATING_BAR_ITEM_SPACING),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -84,29 +87,30 @@ fun MainFloatingNavigationBar(
                             label = "floatingNavContainerAlpha",
                         )
                         val contentColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                ImtwolTheme.colors.onBackground
-                            } else {
-                                ImtwolTheme.colors.onBackgroundMuted
-                            },
+                            targetValue =
+                                if (selected) {
+                                    ImtwolTheme.colors.onBackground
+                                } else {
+                                    ImtwolTheme.colors.onBackgroundMuted
+                                },
                             label = "floatingNavContentColor",
                         )
 
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(FLOATING_BAR_ITEM_HEIGHT)
-                                .clip(CircleShape)
-                                .drawBehind {
-                                    if (containerAlpha > 0f) {
-                                        drawRect(color = activeContainerColor.copy(alpha = containerAlpha))
-                                    }
-                                }
-                                .selectable(
-                                    selected = selected,
-                                    onClick = { onSelectTab(tab) },
-                                    role = Role.Tab,
-                                ),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .height(FLOATING_BAR_ITEM_HEIGHT)
+                                    .clip(CircleShape)
+                                    .drawBehind {
+                                        if (containerAlpha > 0f) {
+                                            drawRect(color = activeContainerColor.copy(alpha = containerAlpha))
+                                        }
+                                    }.selectable(
+                                        selected = selected,
+                                        onClick = { onSelectTab(tab) },
+                                        role = Role.Tab,
+                                    ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(

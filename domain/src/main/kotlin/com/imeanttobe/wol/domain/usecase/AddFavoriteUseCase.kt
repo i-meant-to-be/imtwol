@@ -12,11 +12,17 @@ import java.util.UUID
 import javax.inject.Inject
 
 sealed interface SaveFavoriteResult {
-    data class ValidationFailed(val errors: WolInputErrors) : SaveFavoriteResult
+    data class ValidationFailed(
+        val errors: WolInputErrors,
+    ) : SaveFavoriteResult
 
-    data class Saved(val favorite: Favorite) : SaveFavoriteResult
+    data class Saved(
+        val favorite: Favorite,
+    ) : SaveFavoriteResult
 
-    data class Failed(val error: StorageWriteError) : SaveFavoriteResult
+    data class Failed(
+        val error: StorageWriteError,
+    ) : SaveFavoriteResult
 }
 
 class AddFavoriteUseCase internal constructor(
@@ -43,21 +49,23 @@ class AddFavoriteUseCase internal constructor(
         }
         val validated = (validation as WolValidationResult.Valid).input
 
-        val result = storageRepository.updateSnapshot { current ->
-            AppSnapshotMutations.upsertFavorite(
-                current = current,
-                target = validated.target,
-                alias = validated.alias,
-                keepExistingAliasWhenBlank = false,
-                nowEpochMillis = nowEpochMillis(),
-                generateId = generateId,
-            )
-        }
+        val result =
+            storageRepository.updateSnapshot { current ->
+                AppSnapshotMutations.upsertFavorite(
+                    current = current,
+                    target = validated.target,
+                    alias = validated.alias,
+                    keepExistingAliasWhenBlank = false,
+                    nowEpochMillis = nowEpochMillis(),
+                    generateId = generateId,
+                )
+            }
         return result.toSaveFavoriteResult()
     }
 }
 
-internal fun StorageWriteResult<Favorite>.toSaveFavoriteResult(): SaveFavoriteResult = when (this) {
-    is StorageWriteResult.Success -> SaveFavoriteResult.Saved(value)
-    is StorageWriteResult.Failure -> SaveFavoriteResult.Failed(error)
-}
+internal fun StorageWriteResult<Favorite>.toSaveFavoriteResult(): SaveFavoriteResult =
+    when (this) {
+        is StorageWriteResult.Success -> SaveFavoriteResult.Saved(value)
+        is StorageWriteResult.Failure -> SaveFavoriteResult.Failed(error)
+    }

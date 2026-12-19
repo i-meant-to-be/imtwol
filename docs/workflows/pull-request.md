@@ -15,7 +15,7 @@ PR 본문 작성 전 반드시 코드 리뷰를 먼저 수행해 차단 항목�
 
 ## 검증과 커밋 정리
 필수 빌드·테스트 검증과 커밋 위생을 통과한 변경만 PR 후보로 확정함.
-- 코드·빌드 변경 시 `./gradlew :domain:test testDebugUnitTest lintDebug assembleDebug`를 실행하고, `:app`·`:feature` UI 또는 계측 테스트 변경이 포함된 경우 [AGENTS.md](../../AGENTS.md)의 계측 테스트 명령(로컬 기기·에뮬레이터 또는 원격 CI `Instrumented test`) 결과도 함께 확인함. 문서 전용 변경 시 `git diff --check` 및 내부 상대 링크·컨벤션 점검을 수행해 실제 결과를 기록하며, 검증 실패 시 PR을 중단하고 원인과 보완 방법을 보고함.
+- 코드·빌드 변경 시 검증 및 push·PR 전에 [AGENTS.md](../../AGENTS.md)의 선행 포맷 적용 기준에 따라 `./gradlew spotlessApply`를 먼저 실행한 뒤 `./gradlew spotlessCheck :domain:test testDebugUnitTest lintDebug assembleDebug`를 실행하고, `:app`·`:feature` UI 또는 계측 테스트 변경이 포함된 경우 [AGENTS.md](../../AGENTS.md)의 계측 테스트 명령(로컬 기기·에뮬레이터 또는 원격 CI `Instrumented test`) 결과도 함께 확인함. 문서 전용 변경 시 `git diff --check` 및 내부 상대 링크·컨벤션 점검을 수행해 실제 결과를 기록하며, 검증 실패 시 PR을 중단하고 원인과 보완 방법을 보고함.
 - 미커밋 변경이 있으면 [커밋 워크플로](commit.md)에 따라 사용자 승인 후 커밋하며 `review-report-*.md`와 `PR.md`는 커밋에서 제외함.
 - `git rev-list --reverse develop..HEAD`의 모든 작업 커밋이 [Git 컨벤션](../conventions/git.md)의 파일 수 상한(최대 10개)을 지키는지 확인하고 초과 커밋이 있으면 중단함.
 - UI 변경이 포함된 경우 Compose Preview 또는 에뮬레이터·실기기 확인 결과를 점검하고, 자동 캡처가 불가능한 환경에서는 수동 확인 경로와 조작 절차를 PR 본문에 기재함.

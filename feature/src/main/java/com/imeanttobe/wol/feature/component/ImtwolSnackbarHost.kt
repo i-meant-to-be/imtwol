@@ -49,11 +49,11 @@ import androidx.compose.ui.unit.dp
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
 
 internal const val IMTWOL_SNACKBAR_SURFACE_TAG = "imtwol_snackbar_surface"
 internal const val IMTWOL_SNACKBAR_MESSAGE_TAG = "imtwol_snackbar_message"
@@ -116,76 +116,82 @@ fun ImtwolSnackbar(
     var dismissWidthPx by remember(snackbarData) { mutableIntStateOf(0) }
     var isDismissing by remember(snackbarData) { mutableStateOf(false) }
 
-    val draggableState = rememberDraggableState { delta ->
-        if (!isDismissing) {
-            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                offsetX.snapTo(offsetX.value + delta)
+    val draggableState =
+        rememberDraggableState { delta ->
+            if (!isDismissing) {
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    offsetX.snapTo(offsetX.value + delta)
+                }
             }
         }
-    }
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = SNACKBAR_OUTER_HORIZONTAL_PADDING,
-                vertical = SNACKBAR_OUTER_VERTICAL_PADDING,
-            )
-            .onSizeChanged { widthPx = it.width }
-            .draggable(
-                state = draggableState,
-                orientation = Orientation.Horizontal,
-                enabled = !isDismissing,
-                onDragStarted = { offsetX.stop() },
-                onDragStopped = { velocity ->
-                    val direction = resolveSnackbarSwipeDismissDirection(
-                        offsetX = offsetX.value,
-                        velocityX = velocity,
-                        widthPx = widthPx,
-                        velocityThresholdPx = velocityThresholdPx,
-                    )
-                    if (direction != 0) {
-                        val exitWidthPx = widthPx
-                        dismissWidthPx = exitWidthPx
-                        isDismissing = true
-                        scope.launch {
-                            offsetX.animateTo(
-                                targetValue = direction * exitWidthPx.toFloat(),
-                                animationSpec = tween(
-                                    durationMillis = SWIPE_DISMISS_DURATION_MILLIS,
-                                    easing = FastOutLinearInEasing,
-                                ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = SNACKBAR_OUTER_HORIZONTAL_PADDING,
+                    vertical = SNACKBAR_OUTER_VERTICAL_PADDING,
+                ).onSizeChanged { widthPx = it.width }
+                .draggable(
+                    state = draggableState,
+                    orientation = Orientation.Horizontal,
+                    enabled = !isDismissing,
+                    onDragStarted = { offsetX.stop() },
+                    onDragStopped = { velocity ->
+                        val direction =
+                            resolveSnackbarSwipeDismissDirection(
+                                offsetX = offsetX.value,
+                                velocityX = velocity,
+                                widthPx = widthPx,
+                                velocityThresholdPx = velocityThresholdPx,
                             )
-                            snackbarData.dismiss()
+                        if (direction != 0) {
+                            val exitWidthPx = widthPx
+                            dismissWidthPx = exitWidthPx
+                            isDismissing = true
+                            scope.launch {
+                                offsetX.animateTo(
+                                    targetValue = direction * exitWidthPx.toFloat(),
+                                    animationSpec =
+                                        tween(
+                                            durationMillis = SWIPE_DISMISS_DURATION_MILLIS,
+                                            easing = FastOutLinearInEasing,
+                                        ),
+                                )
+                                snackbarData.dismiss()
+                            }
+                        } else {
+                            scope.launch {
+                                offsetX.animateTo(
+                                    targetValue = 0f,
+                                    initialVelocity = velocity,
+                                    animationSpec =
+                                        spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        ),
+                                )
+                            }
                         }
-                    } else {
-                        scope.launch {
-                            offsetX.animateTo(
-                                targetValue = 0f,
-                                initialVelocity = velocity,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                ),
-                            )
-                        }
-                    }
-                },
-            ),
+                    },
+                ),
     ) {
         val actionLabel = snackbarData.visuals.actionLabel
         val alphaReferenceWidthPx = if (isDismissing && dismissWidthPx > 0) dismissWidthPx else widthPx
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .absoluteOffset { IntOffset(offsetX.value.roundToInt(), 0) }
-                .testTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-                .graphicsLayer {
-                    alpha = calculateSnackbarSwipeAlpha(
-                        offsetX = offsetX.value,
-                        widthPx = alphaReferenceWidthPx,
-                    )
-                },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .absoluteOffset { IntOffset(offsetX.value.roundToInt(), 0) }
+                    .testTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                    .graphicsLayer {
+                        alpha =
+                            calculateSnackbarSwipeAlpha(
+                                offsetX = offsetX.value,
+                                widthPx = alphaReferenceWidthPx,
+                            )
+                    },
             shape = MaterialTheme.shapes.medium,
             color = ImtwolTheme.colors.inverseSurface,
             contentColor = ImtwolTheme.colors.onInverseSurface,
@@ -193,26 +199,29 @@ fun ImtwolSnackbar(
             tonalElevation = 0.dp,
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = SNACKBAR_MIN_HEIGHT)
-                    .padding(
-                        start = SNACKBAR_CONTENT_HORIZONTAL_PADDING,
-                        end = if (actionLabel != null) {
-                            SNACKBAR_CONTENT_END_PADDING_WITH_ACTION
-                        } else {
-                            SNACKBAR_CONTENT_HORIZONTAL_PADDING
-                        },
-                    ),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = SNACKBAR_MIN_HEIGHT)
+                        .padding(
+                            start = SNACKBAR_CONTENT_HORIZONTAL_PADDING,
+                            end =
+                                if (actionLabel != null) {
+                                    SNACKBAR_CONTENT_END_PADDING_WITH_ACTION
+                                } else {
+                                    SNACKBAR_CONTENT_HORIZONTAL_PADDING
+                                },
+                        ),
                 horizontalArrangement = Arrangement.spacedBy(SNACKBAR_ACTION_SPACING),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = snackbarData.visuals.message,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = SNACKBAR_MESSAGE_VERTICAL_PADDING)
-                        .testTag(IMTWOL_SNACKBAR_MESSAGE_TAG),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(vertical = SNACKBAR_MESSAGE_VERTICAL_PADDING)
+                            .testTag(IMTWOL_SNACKBAR_MESSAGE_TAG),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ImtwolTheme.colors.onInverseSurface,
                 )
@@ -221,19 +230,23 @@ fun ImtwolSnackbar(
                     TextButton(
                         onClick = { snackbarData.performAction() },
                         enabled = !isDismissing,
-                        modifier = Modifier
-                            .widthIn(max = SNACKBAR_ACTION_MAX_WIDTH)
-                            .testTag(IMTWOL_SNACKBAR_ACTION_TAG),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = ImtwolTheme.colors.inverseBrand,
-                            disabledContentColor = ImtwolTheme.colors.inverseBrand.copy(
-                                alpha = DISABLED_ACTION_ALPHA,
+                        modifier =
+                            Modifier
+                                .widthIn(max = SNACKBAR_ACTION_MAX_WIDTH)
+                                .testTag(IMTWOL_SNACKBAR_ACTION_TAG),
+                        colors =
+                            ButtonDefaults.textButtonColors(
+                                contentColor = ImtwolTheme.colors.inverseBrand,
+                                disabledContentColor =
+                                    ImtwolTheme.colors.inverseBrand.copy(
+                                        alpha = DISABLED_ACTION_ALPHA,
+                                    ),
                             ),
-                        ),
-                        contentPadding = PaddingValues(
-                            horizontal = SNACKBAR_ACTION_HORIZONTAL_PADDING,
-                            vertical = SNACKBAR_ACTION_VERTICAL_PADDING,
-                        ),
+                        contentPadding =
+                            PaddingValues(
+                                horizontal = SNACKBAR_ACTION_HORIZONTAL_PADDING,
+                                vertical = SNACKBAR_ACTION_VERTICAL_PADDING,
+                            ),
                     ) {
                         Text(
                             text = actionLabel,
@@ -281,12 +294,13 @@ private class PreviewSnackbarData(
     message: String,
     actionLabel: String? = null,
 ) : SnackbarData {
-    override val visuals: SnackbarVisuals = object : SnackbarVisuals {
-        override val message: String = message
-        override val actionLabel: String? = actionLabel
-        override val withDismissAction: Boolean = false
-        override val duration: SnackbarDuration = SnackbarDuration.Short
-    }
+    override val visuals: SnackbarVisuals =
+        object : SnackbarVisuals {
+            override val message: String = message
+            override val actionLabel: String? = actionLabel
+            override val withDismissAction: Boolean = false
+            override val duration: SnackbarDuration = SnackbarDuration.Short
+        }
 
     override fun performAction() = Unit
 
@@ -300,9 +314,10 @@ private fun ImtwolSnackbarSingleLineLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(id = R.string.wol_send_success),
-                ),
+                snackbarData =
+                    PreviewSnackbarData(
+                        message = stringResource(id = R.string.wol_send_success),
+                    ),
             )
         }
     }
@@ -315,9 +330,10 @@ private fun ImtwolSnackbarSingleLineDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(id = R.string.wol_send_success),
-                ),
+                snackbarData =
+                    PreviewSnackbarData(
+                        message = stringResource(id = R.string.wol_send_success),
+                    ),
             )
         }
     }
@@ -330,13 +346,15 @@ private fun ImtwolSnackbarWithActionLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(
-                        id = R.string.history_deleted_message,
-                        "Home desktop",
+                snackbarData =
+                    PreviewSnackbarData(
+                        message =
+                            stringResource(
+                                id = R.string.history_deleted_message,
+                                "Home desktop",
+                            ),
+                        actionLabel = stringResource(id = R.string.action_undo),
                     ),
-                    actionLabel = stringResource(id = R.string.action_undo),
-                ),
             )
         }
     }
@@ -349,13 +367,15 @@ private fun ImtwolSnackbarWithActionDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(
-                        id = R.string.history_deleted_message,
-                        "Home desktop",
+                snackbarData =
+                    PreviewSnackbarData(
+                        message =
+                            stringResource(
+                                id = R.string.history_deleted_message,
+                                "Home desktop",
+                            ),
+                        actionLabel = stringResource(id = R.string.action_undo),
                     ),
-                    actionLabel = stringResource(id = R.string.action_undo),
-                ),
             )
         }
     }
@@ -368,12 +388,14 @@ private fun ImtwolSnackbarMultilineActionLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(
-                        id = R.string.error_send_local_network_permission_required,
+                snackbarData =
+                    PreviewSnackbarData(
+                        message =
+                            stringResource(
+                                id = R.string.error_send_local_network_permission_required,
+                            ),
+                        actionLabel = stringResource(id = R.string.action_open_settings),
                     ),
-                    actionLabel = stringResource(id = R.string.action_open_settings),
-                ),
             )
         }
     }
@@ -386,12 +408,14 @@ private fun ImtwolSnackbarMultilineActionDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(
-                        id = R.string.error_send_local_network_permission_required,
+                snackbarData =
+                    PreviewSnackbarData(
+                        message =
+                            stringResource(
+                                id = R.string.error_send_local_network_permission_required,
+                            ),
+                        actionLabel = stringResource(id = R.string.action_open_settings),
                     ),
-                    actionLabel = stringResource(id = R.string.action_open_settings),
-                ),
             )
         }
     }
@@ -414,12 +438,14 @@ private fun ImtwolSnackbarMultilineLargeFontPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         Surface(color = ImtwolTheme.colors.background) {
             ImtwolSnackbar(
-                snackbarData = PreviewSnackbarData(
-                    message = stringResource(
-                        id = R.string.error_send_local_network_permission_required,
+                snackbarData =
+                    PreviewSnackbarData(
+                        message =
+                            stringResource(
+                                id = R.string.error_send_local_network_permission_required,
+                            ),
+                        actionLabel = stringResource(id = R.string.action_open_settings),
                     ),
-                    actionLabel = stringResource(id = R.string.action_open_settings),
-                ),
             )
         }
     }

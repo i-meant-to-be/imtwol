@@ -24,7 +24,6 @@ import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateFavoriteSortOrderUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateThemeModeUseCase
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,273 +36,299 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class WolStorageRepositoryImplTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
     @Test
-    fun atomicUpdatesPersistFavoritesHistoriesSortOrderAndThemeAcrossRestart() = runBlocking {
-        val snapshotFile = File(tempFolder.newFolder("datastore-atomic"), "wol_snapshot.json")
-        val firstJob = SupervisorJob()
-        val firstRepo = createRepository(snapshotFile, CoroutineScope(firstJob + Dispatchers.IO))
-        val validator = WolTargetValidator()
-        val addFavorite = AddFavoriteUseCase(firstRepo, validator)
-        val updateTheme = UpdateThemeModeUseCase(firstRepo)
-        val updateSortOrder = UpdateFavoriteSortOrderUseCase(firstRepo)
-        val sendWol = SendWakeOnLanUseCase(
-            packetRepository = object : WolPacketRepository {
-                override suspend fun sendMagicPacket(target: WolTarget): WolSendResult =
-                    WolSendResult.Success
-            },
-            storageRepository = firstRepo,
-            validator = validator,
-        )
+    fun atomicUpdatesPersistFavoritesHistoriesSortOrderAndThemeAcrossRestart() =
+        runBlocking {
+            val snapshotFile = File(tempFolder.newFolder("datastore-atomic"), "wol_snapshot.json")
+            val firstJob = SupervisorJob()
+            val firstRepo = createRepository(snapshotFile, CoroutineScope(firstJob + Dispatchers.IO))
+            val validator = WolTargetValidator()
+            val addFavorite = AddFavoriteUseCase(firstRepo, validator)
+            val updateTheme = UpdateThemeModeUseCase(firstRepo)
+            val updateSortOrder = UpdateFavoriteSortOrderUseCase(firstRepo)
+            val packetRepository =
+                object : WolPacketRepository {
+                    override suspend fun sendMagicPacket(target: WolTarget): WolSendResult = WolSendResult.Success
+                }
+            val sendWol =
+                SendWakeOnLanUseCase(
+                    packetRepository = packetRepository,
+                    storageRepository = firstRepo,
+                    validator = validator,
+                )
 
-        repeat(AppSnapshot.MAX_FAVORITES) { index ->
-            val hex = index.toString(16).padStart(2, '0').uppercase()
-            val saveResult = addFavorite(
-                WolTargetInput(
-                    macAddress = "AA:BB:CC:DD:EE:$hex",
-                    host = "192.168.0.${index + 1}",
-                    port = "9",
-                    alias = "PC-$index",
-                ),
-            )
-            assertTrue("Expected Saved at index $index but got $saveResult", saveResult is SaveFavoriteResult.Saved)
-        }
+            repeat(AppSnapshot.MAX_FAVORITES) { index ->
+                val hex = index.toString(16).padStart(2, '0').uppercase()
+                val saveResult =
+                    addFavorite(
+                        WolTargetInput(
+                            macAddress = "AA:BB:CC:DD:EE:$hex",
+                            host = "192.168.0.${index + 1}",
+                            port = "9",
+                            alias = "PC-$index",
+                        ),
+                    )
+                assertTrue(
+                    "Expected Saved at index $index but got $saveResult",
+                    saveResult is SaveFavoriteResult.Saved,
+                )
+            }
 
-        val overLimitResult = addFavorite(
-            WolTargetInput(
-                macAddress = "FF:EE:DD:CC:BB:AA",
-                host = "",
-                port = "9",
-                alias = "Overflow",
-            ),
-        )
-        assertEquals(SaveFavoriteResult.Failed(StorageWriteError.FavoriteLimitExceeded), overLimitResult)
-
-        repeat(AppSnapshot.MAX_HISTORIES + 5) { index ->
-            val low = (index % 256).toString(16).padStart(2, '0').uppercase()
-            val sendResult = sendWol(
-                WolTarget(
-                    macAddress = "00:11:22:33:44:$low",
-                    host = TargetHost.Broadcast,
-                    port = 9,
-                ),
-                alias = "History-$index",
-            )
-            assertTrue(sendResult is SendWakeOnLanResult.Sent)
-        }
-
-        assertEquals(StorageWriteResult.Success(ThemeMode.DARK), updateTheme(ThemeMode.DARK))
-        assertEquals(
-            StorageWriteResult.Success(FavoriteSortOrder.ALIAS),
-            updateSortOrder(FavoriteSortOrder.ALIAS),
-        )
-
-        val snapshotBeforeRestart = firstRepo.appSnapshot.first()
-        assertEquals(AppSnapshot.MAX_FAVORITES, snapshotBeforeRestart.favorites.size)
-        assertEquals(AppSnapshot.MAX_HISTORIES, snapshotBeforeRestart.histories.size)
-        assertEquals(ThemeMode.DARK, snapshotBeforeRestart.themeMode)
-        assertEquals(FavoriteSortOrder.ALIAS, snapshotBeforeRestart.favoriteSortOrder)
-        firstJob.cancelAndJoin()
-
-        val secondJob = SupervisorJob()
-        try {
-            val restartedRepo = createRepository(snapshotFile, CoroutineScope(secondJob + Dispatchers.IO))
-            val readResult = restartedRepo.readSnapshot()
-            assertEquals(StorageReadResult.Success(snapshotBeforeRestart), readResult)
-        } finally {
-            secondJob.cancelAndJoin()
-        }
-    }
-
-    @Test
-    fun deleteAndUndoRestorePreservesExactFavoriteMetadataAndSelectedId() = runBlocking {
-        val snapshotFile = File(tempFolder.newFolder("datastore-undo"), "wol_snapshot.json")
-        val job = SupervisorJob()
-        try {
-            val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
-            val deleteFavorite = DeleteFavoriteUseCase(repo)
-            val restoreFavorite = RestoreFavoriteUseCase(repo)
-
-            val originalFavorite = Favorite(
-                id = "fav-original-id",
-                target = WolTarget(
-                    macAddress = "AA:BB:CC:DD:EE:FF",
-                    host = TargetHost.Domain("my-pc.ddns.net"),
-                    port = 7,
-                ),
-                alias = "Home Desktop",
-                createdAtEpochMillis = 1_111L,
-                updatedAtEpochMillis = 2_222L,
-                lastUsedAtEpochMillis = 3_333L,
-            )
-            val secondFavorite = Favorite(
-                id = "fav-second-id",
-                target = WolTarget(
-                    macAddress = "11:22:33:44:55:66",
-                    host = TargetHost.Broadcast,
-                    port = 9,
-                ),
-                alias = "Lab PC",
-                createdAtEpochMillis = 4_444L,
-                updatedAtEpochMillis = 5_555L,
-                lastUsedAtEpochMillis = null,
-            )
-
-            val seedResult = repo.updateSnapshot {
-                SnapshotMutation.Commit(
-                    newSnapshot = AppSnapshot(
-                        favorites = listOf(originalFavorite, secondFavorite),
-                        selectedFavoriteId = originalFavorite.id,
+            val overLimitResult =
+                addFavorite(
+                    WolTargetInput(
+                        macAddress = "FF:EE:DD:CC:BB:AA",
+                        host = "",
+                        port = "9",
+                        alias = "Overflow",
                     ),
-                    result = Unit,
                 )
+            assertEquals(SaveFavoriteResult.Failed(StorageWriteError.FavoriteLimitExceeded), overLimitResult)
+
+            repeat(AppSnapshot.MAX_HISTORIES + 5) { index ->
+                val low = (index % 256).toString(16).padStart(2, '0').uppercase()
+                val sendResult =
+                    sendWol(
+                        WolTarget(
+                            macAddress = "00:11:22:33:44:$low",
+                            host = TargetHost.Broadcast,
+                            port = 9,
+                        ),
+                        alias = "History-$index",
+                    )
+                assertTrue(sendResult is SendWakeOnLanResult.Sent)
             }
-            assertEquals(StorageWriteResult.Success(Unit), seedResult)
 
-            val deleteResult = deleteFavorite(originalFavorite.id)
-            assertTrue("Expected Success but got $deleteResult", deleteResult is StorageWriteResult.Success)
-            val deleted = (deleteResult as StorageWriteResult.Success).value
-            assertEquals(secondFavorite.id, repo.appSnapshot.first().selectedFavoriteId)
-
-            val restoreResult = restoreFavorite(deleted)
-            assertEquals(StorageWriteResult.Success(originalFavorite), restoreResult)
-
-            val restoredSnapshot = repo.appSnapshot.first()
-            assertEquals(originalFavorite.id, restoredSnapshot.selectedFavoriteId)
-            assertEquals(originalFavorite, restoredSnapshot.favorites.first { it.id == originalFavorite.id })
-        } finally {
-            job.cancelAndJoin()
-        }
-    }
-
-    @Test
-    fun temporaryModeBlocksAllWritesAndLeavesCorruptedFileUntouchedOnDisk() = runBlocking {
-        val snapshotFile = File(tempFolder.newFolder("datastore-temp"), "wol_snapshot.json")
-        val corruptedBytes = "{corrupted-json-payload".encodeToByteArray()
-        snapshotFile.writeBytes(corruptedBytes)
-
-        val job = SupervisorJob()
-        try {
-            val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
-
-            val readResult = repo.readSnapshot()
-            assertTrue(readResult is StorageReadResult.Corrupted)
-
-            val tempSnapshot = repo.enterTemporaryMode()
-            assertEquals(AppSnapshot(), tempSnapshot)
-            assertEquals(StorageMode.TEMPORARY, repo.storageMode.value)
-            assertEquals(AppSnapshot(), repo.appSnapshot.first())
-
-            val writeResult = repo.updateSnapshot { current ->
-                SnapshotMutation.Commit(
-                    newSnapshot = current.copy(themeMode = ThemeMode.DARK),
-                    result = Unit,
-                )
-            }
+            assertEquals(StorageWriteResult.Success(ThemeMode.DARK), updateTheme(ThemeMode.DARK))
             assertEquals(
-                StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode),
-                writeResult,
+                StorageWriteResult.Success(FavoriteSortOrder.ALIAS),
+                updateSortOrder(FavoriteSortOrder.ALIAS),
             )
-            assertArrayEquals(corruptedBytes, snapshotFile.readBytes())
-        } finally {
-            job.cancelAndJoin()
+
+            val snapshotBeforeRestart = firstRepo.appSnapshot.first()
+            assertEquals(AppSnapshot.MAX_FAVORITES, snapshotBeforeRestart.favorites.size)
+            assertEquals(AppSnapshot.MAX_HISTORIES, snapshotBeforeRestart.histories.size)
+            assertEquals(ThemeMode.DARK, snapshotBeforeRestart.themeMode)
+            assertEquals(FavoriteSortOrder.ALIAS, snapshotBeforeRestart.favoriteSortOrder)
+            firstJob.cancelAndJoin()
+
+            val secondJob = SupervisorJob()
+            try {
+                val restartedRepo = createRepository(snapshotFile, CoroutineScope(secondJob + Dispatchers.IO))
+                val readResult = restartedRepo.readSnapshot()
+                assertEquals(StorageReadResult.Success(snapshotBeforeRestart), readResult)
+            } finally {
+                secondJob.cancelAndJoin()
+            }
         }
-    }
 
     @Test
-    fun resetStorageRecoversFromCorruptedFileAndRestoresPersistentUpdates() = runBlocking {
-        val snapshotFile = File(tempFolder.newFolder("datastore-reset"), "wol_snapshot.json")
-        snapshotFile.writeText("{corrupted-json")
+    fun deleteAndUndoRestorePreservesExactFavoriteMetadataAndSelectedId() =
+        runBlocking {
+            val snapshotFile = File(tempFolder.newFolder("datastore-undo"), "wol_snapshot.json")
+            val job = SupervisorJob()
+            try {
+                val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
+                val deleteFavorite = DeleteFavoriteUseCase(repo)
+                val restoreFavorite = RestoreFavoriteUseCase(repo)
 
-        val job = SupervisorJob()
-        try {
-            val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
+                val originalFavorite =
+                    Favorite(
+                        id = "fav-original-id",
+                        target =
+                            WolTarget(
+                                macAddress = "AA:BB:CC:DD:EE:FF",
+                                host = TargetHost.Domain("my-pc.ddns.net"),
+                                port = 7,
+                            ),
+                        alias = "Home Desktop",
+                        createdAtEpochMillis = 1_111L,
+                        updatedAtEpochMillis = 2_222L,
+                        lastUsedAtEpochMillis = 3_333L,
+                    )
+                val secondFavorite =
+                    Favorite(
+                        id = "fav-second-id",
+                        target =
+                            WolTarget(
+                                macAddress = "11:22:33:44:55:66",
+                                host = TargetHost.Broadcast,
+                                port = 9,
+                            ),
+                        alias = "Lab PC",
+                        createdAtEpochMillis = 4_444L,
+                        updatedAtEpochMillis = 5_555L,
+                        lastUsedAtEpochMillis = null,
+                    )
 
-            assertTrue(repo.readSnapshot() is StorageReadResult.Corrupted)
-            assertEquals(AppSnapshot(), repo.appSnapshot.first())
+                val seedResult =
+                    repo.updateSnapshot {
+                        SnapshotMutation.Commit(
+                            newSnapshot =
+                                AppSnapshot(
+                                    favorites = listOf(originalFavorite, secondFavorite),
+                                    selectedFavoriteId = originalFavorite.id,
+                                ),
+                            result = Unit,
+                        )
+                    }
+                assertEquals(StorageWriteResult.Success(Unit), seedResult)
 
-            val resetResult = repo.resetStorage()
-            assertEquals(StorageWriteResult.Success(AppSnapshot()), resetResult)
-            assertEquals(StorageMode.PERSISTENT, repo.storageMode.value)
-            assertEquals(StorageReadResult.Success(AppSnapshot()), repo.readSnapshot())
+                val deleteResult = deleteFavorite(originalFavorite.id)
+                assertTrue("Expected Success but got $deleteResult", deleteResult is StorageWriteResult.Success)
+                val deleted = (deleteResult as StorageWriteResult.Success).value
+                assertEquals(secondFavorite.id, repo.appSnapshot.first().selectedFavoriteId)
 
-            val updateResult = repo.updateSnapshot { current ->
-                SnapshotMutation.Commit(
-                    newSnapshot = current.copy(themeMode = ThemeMode.LIGHT),
-                    result = ThemeMode.LIGHT,
+                val restoreResult = restoreFavorite(deleted)
+                assertEquals(StorageWriteResult.Success(originalFavorite), restoreResult)
+
+                val restoredSnapshot = repo.appSnapshot.first()
+                assertEquals(originalFavorite.id, restoredSnapshot.selectedFavoriteId)
+                assertEquals(originalFavorite, restoredSnapshot.favorites.first { it.id == originalFavorite.id })
+            } finally {
+                job.cancelAndJoin()
+            }
+        }
+
+    @Test
+    fun temporaryModeBlocksAllWritesAndLeavesCorruptedFileUntouchedOnDisk() =
+        runBlocking {
+            val snapshotFile = File(tempFolder.newFolder("datastore-temp"), "wol_snapshot.json")
+            val corruptedBytes = "{corrupted-json-payload".encodeToByteArray()
+            snapshotFile.writeBytes(corruptedBytes)
+
+            val job = SupervisorJob()
+            try {
+                val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
+
+                val readResult = repo.readSnapshot()
+                assertTrue(readResult is StorageReadResult.Corrupted)
+
+                val tempSnapshot = repo.enterTemporaryMode()
+                assertEquals(AppSnapshot(), tempSnapshot)
+                assertEquals(StorageMode.TEMPORARY, repo.storageMode.value)
+                assertEquals(AppSnapshot(), repo.appSnapshot.first())
+
+                val writeResult =
+                    repo.updateSnapshot { current ->
+                        SnapshotMutation.Commit(
+                            newSnapshot = current.copy(themeMode = ThemeMode.DARK),
+                            result = Unit,
+                        )
+                    }
+                assertEquals(
+                    StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode),
+                    writeResult,
                 )
+                assertArrayEquals(corruptedBytes, snapshotFile.readBytes())
+            } finally {
+                job.cancelAndJoin()
             }
-            assertEquals(StorageWriteResult.Success(ThemeMode.LIGHT), updateResult)
-            assertEquals(ThemeMode.LIGHT, repo.appSnapshot.first().themeMode)
-        } finally {
-            job.cancelAndJoin()
         }
-    }
 
     @Test
-    fun abortMutationReturnsErrorWithoutModifyingPersistedSnapshot() = runBlocking {
-        val snapshotFile = File(tempFolder.newFolder("datastore-abort"), "wol_snapshot.json")
-        val job = SupervisorJob()
-        try {
-            val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
-            repo.updateSnapshot { current ->
-                SnapshotMutation.Commit(
-                    newSnapshot = current.copy(themeMode = ThemeMode.DARK),
-                    result = Unit,
+    fun resetStorageRecoversFromCorruptedFileAndRestoresPersistentUpdates() =
+        runBlocking {
+            val snapshotFile = File(tempFolder.newFolder("datastore-reset"), "wol_snapshot.json")
+            snapshotFile.writeText("{corrupted-json")
+
+            val job = SupervisorJob()
+            try {
+                val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
+
+                assertTrue(repo.readSnapshot() is StorageReadResult.Corrupted)
+                assertEquals(AppSnapshot(), repo.appSnapshot.first())
+
+                val resetResult = repo.resetStorage()
+                assertEquals(StorageWriteResult.Success(AppSnapshot()), resetResult)
+                assertEquals(StorageMode.PERSISTENT, repo.storageMode.value)
+                assertEquals(StorageReadResult.Success(AppSnapshot()), repo.readSnapshot())
+
+                val updateResult =
+                    repo.updateSnapshot { current ->
+                        SnapshotMutation.Commit(
+                            newSnapshot = current.copy(themeMode = ThemeMode.LIGHT),
+                            result = ThemeMode.LIGHT,
+                        )
+                    }
+                assertEquals(StorageWriteResult.Success(ThemeMode.LIGHT), updateResult)
+                assertEquals(ThemeMode.LIGHT, repo.appSnapshot.first().themeMode)
+            } finally {
+                job.cancelAndJoin()
+            }
+        }
+
+    @Test
+    fun abortMutationReturnsErrorWithoutModifyingPersistedSnapshot() =
+        runBlocking {
+            val snapshotFile = File(tempFolder.newFolder("datastore-abort"), "wol_snapshot.json")
+            val job = SupervisorJob()
+            try {
+                val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
+                repo.updateSnapshot { current ->
+                    SnapshotMutation.Commit(
+                        newSnapshot = current.copy(themeMode = ThemeMode.DARK),
+                        result = Unit,
+                    )
+                }
+                val bytesBeforeAbort = snapshotFile.readBytes()
+
+                val abortResult =
+                    repo.updateSnapshot<Unit> {
+                        SnapshotMutation.Abort(StorageWriteError.DuplicateFavoriteTarget)
+                    }
+
+                assertEquals(
+                    StorageWriteResult.Failure(StorageWriteError.DuplicateFavoriteTarget),
+                    abortResult,
                 )
+                assertEquals(ThemeMode.DARK, repo.appSnapshot.first().themeMode)
+                assertArrayEquals(bytesBeforeAbort, snapshotFile.readBytes())
+            } finally {
+                job.cancelAndJoin()
             }
-            val bytesBeforeAbort = snapshotFile.readBytes()
-
-            val abortResult = repo.updateSnapshot<Unit> {
-                SnapshotMutation.Abort(StorageWriteError.DuplicateFavoriteTarget)
-            }
-
-            assertEquals(
-                StorageWriteResult.Failure(StorageWriteError.DuplicateFavoriteTarget),
-                abortResult,
-            )
-            assertEquals(ThemeMode.DARK, repo.appSnapshot.first().themeMode)
-            assertArrayEquals(bytesBeforeAbort, snapshotFile.readBytes())
-        } finally {
-            job.cancelAndJoin()
         }
-    }
 
     @Test
-    fun readAndResetReturnIoFailuresWhenSnapshotPathIsNonEmptyDirectory() = runBlocking {
-        val snapshotDirectory = tempFolder.newFolder("datastore-io-failure")
-        File(snapshotDirectory, "child.txt").writeText("keep-directory-non-empty")
+    fun readAndResetReturnIoFailuresWhenSnapshotPathIsNonEmptyDirectory() =
+        runBlocking {
+            val snapshotDirectory = tempFolder.newFolder("datastore-io-failure")
+            File(snapshotDirectory, "child.txt").writeText("keep-directory-non-empty")
 
-        val job = SupervisorJob()
-        try {
-            val repo = createRepository(snapshotDirectory, CoroutineScope(job + Dispatchers.IO))
+            val job = SupervisorJob()
+            try {
+                val repo = createRepository(snapshotDirectory, CoroutineScope(job + Dispatchers.IO))
 
-            val readResult = repo.readSnapshot()
-            assertTrue("Expected IoFailure but got $readResult", readResult is StorageReadResult.IoFailure)
+                val readResult = repo.readSnapshot()
+                assertTrue("Expected IoFailure but got $readResult", readResult is StorageReadResult.IoFailure)
 
-            val resetResult = repo.resetStorage()
-            assertTrue(
-                "Expected StorageIoFailure but got $resetResult",
-                resetResult is StorageWriteResult.Failure &&
-                    resetResult.error is StorageWriteError.StorageIoFailure,
-            )
-        } finally {
-            job.cancelAndJoin()
+                val resetResult = repo.resetStorage()
+                assertTrue(
+                    "Expected StorageIoFailure but got $resetResult",
+                    resetResult is StorageWriteResult.Failure &&
+                        resetResult.error is StorageWriteError.StorageIoFailure,
+                )
+            } finally {
+                job.cancelAndJoin()
+            }
         }
-    }
 
     private fun createRepository(
         snapshotFile: File,
         scope: CoroutineScope,
-    ): WolStorageRepositoryImpl = WolStorageRepositoryImpl(
-        localDataSource = WolSnapshotLocalDataSource.create(
-            snapshotFile = snapshotFile,
-            scope = scope,
-            ioDispatcher = Dispatchers.IO,
-        ),
-    )
+    ): WolStorageRepositoryImpl =
+        WolStorageRepositoryImpl(
+            localDataSource =
+                WolSnapshotLocalDataSource.create(
+                    snapshotFile = snapshotFile,
+                    scope = scope,
+                    ioDispatcher = Dispatchers.IO,
+                ),
+        )
 }

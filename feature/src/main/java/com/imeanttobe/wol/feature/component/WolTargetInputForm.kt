@@ -55,8 +55,9 @@ fun WolTargetInputForm(
 ) {
     val displayedMac = macInput.replace(':', '-')
     var macEditor by remember { mutableStateOf(TextFieldValue()) }
-    val currentMac = macEditor.takeIf { it.text == displayedMac }
-        ?: TextFieldValue(displayedMac, TextRange(displayedMac.length))
+    val currentMac =
+        macEditor.takeIf { it.text == displayedMac }
+            ?: TextFieldValue(displayedMac, TextRange(displayedMac.length))
 
     val macErrorMessage = errors.macError?.let(WolMessageMapper::toMessage)?.asString()
     val hostErrorMessage = errors.hostError?.let(WolMessageMapper::toMessage)?.asString()
@@ -69,18 +70,20 @@ fun WolTargetInputForm(
         OutlinedTextField(
             value = currentMac,
             onValueChange = { proposed ->
-                val edit = editMacInput(
-                    currentMac.text,
-                    proposed.text,
-                    proposed.selection.start,
-                    proposed.selection.end,
-                )
-                if (edit != null) {
-                    macEditor = proposed.copy(
-                        text = edit.text,
-                        selection = TextRange(edit.selectionStart, edit.selectionEnd),
-                        composition = proposed.composition.takeIf { edit.text == proposed.text },
+                val edit =
+                    editMacInput(
+                        currentMac.text,
+                        proposed.text,
+                        proposed.selection.start,
+                        proposed.selection.end,
                     )
+                if (edit != null) {
+                    macEditor =
+                        proposed.copy(
+                            text = edit.text,
+                            selection = TextRange(edit.selectionStart, edit.selectionEnd),
+                            composition = proposed.composition.takeIf { edit.text == proposed.text },
+                        )
                     if (edit.text != displayedMac) onMacChange(edit.text)
                 }
             },
@@ -102,15 +105,17 @@ fun WolTargetInputForm(
                 )
             },
             isError = macErrorMessage != null,
-            supportingText = macErrorMessage?.let { message ->
-                { Text(text = message) }
-            },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Characters,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Ascii,
-                imeAction = ImeAction.Next,
-            ),
+            supportingText =
+                macErrorMessage?.let { message ->
+                    { Text(text = message) }
+                },
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
+                    imeAction = ImeAction.Next,
+                ),
         )
 
         Row(
@@ -138,14 +143,16 @@ fun WolTargetInputForm(
                     )
                 },
                 isError = hostErrorMessage != null,
-                supportingText = hostErrorMessage?.let { message ->
-                    { Text(text = message) }
-                },
-                keyboardOptions = KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Next,
-                ),
+                supportingText =
+                    hostErrorMessage?.let { message ->
+                        { Text(text = message) }
+                    },
+                keyboardOptions =
+                    KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Next,
+                    ),
             )
 
             OutlinedTextField(
@@ -169,14 +176,16 @@ fun WolTargetInputForm(
                     )
                 },
                 isError = portErrorMessage != null,
-                supportingText = portErrorMessage?.let { message ->
-                    { Text(text = message) }
-                },
-                keyboardOptions = KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next,
-                ),
+                supportingText =
+                    portErrorMessage?.let { message ->
+                        { Text(text = message) }
+                    },
+                keyboardOptions =
+                    KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
             )
         }
 
@@ -200,12 +209,14 @@ fun WolTargetInputForm(
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            keyboardOptions = KeyboardOptions(
-                imeAction = if (onDoneAction != null) ImeAction.Done else ImeAction.Default,
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = { onDoneAction?.invoke() },
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    imeAction = if (onDoneAction != null) ImeAction.Done else ImeAction.Default,
+                ),
+            keyboardActions =
+                KeyboardActions(
+                    onDone = { onDoneAction?.invoke() },
+                ),
         )
     }
 }
@@ -267,11 +278,12 @@ private fun WolTargetInputFormErrorLightPreview() {
                 onPortChange = {},
                 aliasInput = "Home desktop",
                 onAliasChange = {},
-                errors = WolInputErrors(
-                    macError = MacValidationError.INVALID_FORMAT,
-                    hostError = HostValidationError.INVALID_FORMAT,
-                    portError = PortValidationError.OUT_OF_RANGE,
-                ),
+                errors =
+                    WolInputErrors(
+                        macError = MacValidationError.INVALID_FORMAT,
+                        hostError = HostValidationError.INVALID_FORMAT,
+                        portError = PortValidationError.OUT_OF_RANGE,
+                    ),
                 modifier = Modifier.padding(16.dp),
             )
         }
@@ -293,11 +305,12 @@ private fun WolTargetInputFormErrorDarkPreview() {
                 onPortChange = {},
                 aliasInput = "Home desktop",
                 onAliasChange = {},
-                errors = WolInputErrors(
-                    macError = MacValidationError.INVALID_FORMAT,
-                    hostError = HostValidationError.INVALID_FORMAT,
-                    portError = PortValidationError.OUT_OF_RANGE,
-                ),
+                errors =
+                    WolInputErrors(
+                        macError = MacValidationError.INVALID_FORMAT,
+                        hostError = HostValidationError.INVALID_FORMAT,
+                        portError = PortValidationError.OUT_OF_RANGE,
+                    ),
                 modifier = Modifier.padding(16.dp),
             )
         }

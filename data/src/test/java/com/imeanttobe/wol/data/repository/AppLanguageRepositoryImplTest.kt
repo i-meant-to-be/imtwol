@@ -32,32 +32,34 @@ class AppLanguageRepositoryImplTest {
     }
 
     @Test
-    fun repositoryInitializesUpdatesAndSyncsWithPlatformGateway() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val gateway = FakeAppLocaleGateway(initialTags = "ko-KR")
-        val repository = AppLanguageRepositoryImpl(
-            localeGateway = gateway,
-            mainDispatcher = dispatcher,
-        )
+    fun repositoryInitializesUpdatesAndSyncsWithPlatformGateway() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val gateway = FakeAppLocaleGateway(initialTags = "ko-KR")
+            val repository =
+                AppLanguageRepositoryImpl(
+                    localeGateway = gateway,
+                    mainDispatcher = dispatcher,
+                )
 
-        assertEquals(AppLanguage.KOREAN, repository.appLanguage.value)
+            assertEquals(AppLanguage.KOREAN, repository.appLanguage.value)
 
-        repository.updateAppLanguage(AppLanguage.ENGLISH)
-        assertEquals(AppLanguage.ENGLISH, repository.appLanguage.value)
-        assertEquals("en", gateway.currentTags)
+            repository.updateAppLanguage(AppLanguage.ENGLISH)
+            assertEquals(AppLanguage.ENGLISH, repository.appLanguage.value)
+            assertEquals("en", gateway.currentTags)
 
-        repository.updateAppLanguage(AppLanguage.SYSTEM)
-        assertEquals(AppLanguage.SYSTEM, repository.appLanguage.value)
-        assertEquals("", gateway.currentTags)
+            repository.updateAppLanguage(AppLanguage.SYSTEM)
+            assertEquals(AppLanguage.SYSTEM, repository.appLanguage.value)
+            assertEquals("", gateway.currentTags)
 
-        gateway.currentTags = "ko-KR"
-        repository.syncAppLanguage()
-        assertEquals(AppLanguage.KOREAN, repository.appLanguage.value)
+            gateway.currentTags = "ko-KR"
+            repository.syncAppLanguage()
+            assertEquals(AppLanguage.KOREAN, repository.appLanguage.value)
 
-        gateway.currentTags = "ja-JP"
-        repository.syncAppLanguage()
-        assertEquals(AppLanguage.ENGLISH, repository.appLanguage.value)
-    }
+            gateway.currentTags = "ja-JP"
+            repository.syncAppLanguage()
+            assertEquals(AppLanguage.ENGLISH, repository.appLanguage.value)
+        }
 
     private class FakeAppLocaleGateway(
         initialTags: String = "",

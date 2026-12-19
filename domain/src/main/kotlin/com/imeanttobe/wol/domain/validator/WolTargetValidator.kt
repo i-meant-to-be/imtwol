@@ -12,167 +12,191 @@ import com.imeanttobe.wol.domain.model.WolValidationResult
 import java.util.Locale
 import javax.inject.Inject
 
-class WolTargetValidator @Inject constructor() {
-    fun validate(input: WolTargetInput): WolValidationResult {
-        val macResult = validateMac(input.macAddress)
-        val hostResult = validateHost(input.host)
-        val portResult = validatePort(input.port)
+class WolTargetValidator
+    @Inject
+    constructor() {
+        fun validate(input: WolTargetInput): WolValidationResult {
+            val macResult = validateMac(input.macAddress)
+            val hostResult = validateHost(input.host)
+            val portResult = validatePort(input.port)
 
-        val macError = (macResult as? MacResult.Invalid)?.error
-        val hostError = (hostResult as? HostResult.Invalid)?.error
-        val portError = (portResult as? PortResult.Invalid)?.error
+            val macError = (macResult as? MacResult.Invalid)?.error
+            val hostError = (hostResult as? HostResult.Invalid)?.error
+            val portError = (portResult as? PortResult.Invalid)?.error
 
-        if (macError != null || hostError != null || portError != null) {
-            return WolValidationResult.Invalid(
-                WolInputErrors(
-                    macError = macError,
-                    hostError = hostError,
-                    portError = portError,
+            if (macError != null || hostError != null || portError != null) {
+                return WolValidationResult.Invalid(
+                    WolInputErrors(
+                        macError = macError,
+                        hostError = hostError,
+                        portError = portError,
+                    ),
+                )
+            }
+
+            val target =
+                WolTarget(
+                    macAddress = (macResult as MacResult.Valid).value,
+                    host = (hostResult as HostResult.Valid).value,
+                    port = (portResult as PortResult.Valid).value,
+                )
+
+            return WolValidationResult.Valid(
+                ValidatedWolInput(
+                    target = target,
+                    alias = normalizeAlias(input.alias),
                 ),
             )
         }
 
-        val target = WolTarget(
-            macAddress = (macResult as MacResult.Valid).value,
-            host = (hostResult as HostResult.Valid).value,
-            port = (portResult as PortResult.Valid).value,
-        )
+        fun normalizeAlias(raw: String): String = raw.trim()
 
-        return WolValidationResult.Valid(
-            ValidatedWolInput(
-                target = target,
-                alias = normalizeAlias(input.alias),
-            ),
-        )
-    }
+        private fun validateMac(raw: String): MacResult {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) {
+                return MacResult.Invalid(MacValidationError.BLANK)
+            }
 
-    fun normalizeAlias(raw: String): String = raw.trim()
+            val normalized =
+                when {
+                    MAC_COMPACT_REGEX.matches(trimmed) -> {
+                        trimmed.uppercase(Locale.ROOT).chunked(2).joinToString(":")
+                    }
 
-    private fun validateMac(raw: String): MacResult {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) {
-            return MacResult.Invalid(MacValidationError.BLANK)
+                    MAC_COLON_REGEX.matches(trimmed) -> {
+                        trimmed.uppercase(Locale.ROOT)
+                    }
+
+                    MAC_HYPHEN_REGEX.matches(trimmed) -> {
+                        trimmed.replace('-', ':').uppercase(Locale.ROOT)
+                    }
+
+                    MAC_WHITESPACE_REGEX.matches(trimmed) -> {
+                        trimmed.split(WHITESPACE_REGEX).joinToString(":") { it.uppercase(Locale.ROOT) }
+                    }
+
+                    else -> {
+                        return MacResult.Invalid(MacValidationError.INVALID_FORMAT)
+                    }
+                }
+
+            return MacResult.Valid(normalized)
         }
 
-        val normalized = when {
-            MAC_COMPACT_REGEX.matches(trimmed) -> {
-                trimmed.uppercase(Locale.ROOT).chunked(2).joinToString(":")
+        private fun validateHost(raw: String): HostResult {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) {
+                return HostResult.Valid(TargetHost.Broadcast)
             }
-            MAC_COLON_REGEX.matches(trimmed) -> {
-                trimmed.uppercase(Locale.ROOT)
+
+            if (trimmed.length > MAX_HOST_LENGTH || trimmed.any { !isAllowedHostChar(it) }) {
+                return HostResult.Invalid(HostValidationError.INVALID_FORMAT)
             }
-            MAC_HYPHEN_REGEX.matches(trimmed) -> {
-                trimmed.replace('-', ':').uppercase(Locale.ROOT)
+
+            val labels = trimmed.split('.')
+
+            if (labels.size == 4 && labels.all { it.isNotEmpty() && it.all(::isAsciiDigit) }) {
+                val isValidIpv4 =
+                    labels.all { label ->
+                        val value = label.toIntOrNull()
+                        label.length in 1..3 &&
+                            (label.length == 1 || !label.startsWith('0')) &&
+                            value != null &&
+                            value in 0..255
+                    }
+                return if (isValidIpv4) {
+                    HostResult.Valid(TargetHost.Ipv4(trimmed))
+                } else {
+                    HostResult.Invalid(HostValidationError.INVALID_FORMAT)
+                }
             }
-            MAC_WHITESPACE_REGEX.matches(trimmed) -> {
-                trimmed.split(WHITESPACE_REGEX).joinToString(":") { it.uppercase(Locale.ROOT) }
-            }
-            else -> return MacResult.Invalid(MacValidationError.INVALID_FORMAT)
-        }
 
-        return MacResult.Valid(normalized)
-    }
+            val isValidDomain =
+                labels.all { label ->
+                    label.length in 1..MAX_LABEL_LENGTH &&
+                        isAsciiAlphanumeric(label.first()) &&
+                        isAsciiAlphanumeric(label.last())
+                } && !labels.last().all(::isAsciiDigit)
 
-    private fun validateHost(raw: String): HostResult {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) {
-            return HostResult.Valid(TargetHost.Broadcast)
-        }
-
-        if (trimmed.length > MAX_HOST_LENGTH || trimmed.any { !isAllowedHostChar(it) }) {
-            return HostResult.Invalid(HostValidationError.INVALID_FORMAT)
-        }
-
-        val labels = trimmed.split('.')
-
-        if (labels.size == 4 && labels.all { it.isNotEmpty() && it.all(::isAsciiDigit) }) {
-            val isValidIpv4 = labels.all { label ->
-                val value = label.toIntOrNull()
-                label.length in 1..3 &&
-                    (label.length == 1 || !label.startsWith('0')) &&
-                    value != null &&
-                    value in 0..255
-            }
-            return if (isValidIpv4) {
-                HostResult.Valid(TargetHost.Ipv4(trimmed))
+            return if (isValidDomain) {
+                HostResult.Valid(TargetHost.Domain(trimmed.lowercase(Locale.ROOT)))
             } else {
                 HostResult.Invalid(HostValidationError.INVALID_FORMAT)
             }
         }
 
-        val isValidDomain = labels.all { label ->
-            label.length in 1..MAX_LABEL_LENGTH &&
-                isAsciiAlphanumeric(label.first()) &&
-                isAsciiAlphanumeric(label.last())
-        } && !labels.last().all(::isAsciiDigit)
+        private fun validatePort(raw: String): PortResult {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) {
+                return PortResult.Valid(WolTarget.DEFAULT_PORT)
+            }
 
-        return if (isValidDomain) {
-            HostResult.Valid(TargetHost.Domain(trimmed.lowercase(Locale.ROOT)))
-        } else {
-            HostResult.Invalid(HostValidationError.INVALID_FORMAT)
-        }
-    }
+            if (!PORT_INTEGER_REGEX.matches(trimmed)) {
+                return PortResult.Invalid(PortValidationError.NOT_A_NUMBER)
+            }
 
-    private fun validatePort(raw: String): PortResult {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) {
-            return PortResult.Valid(WolTarget.DEFAULT_PORT)
-        }
+            val port = trimmed.toIntOrNull()
+            if (port == null || port !in WolTarget.MIN_PORT..WolTarget.MAX_PORT) {
+                return PortResult.Invalid(PortValidationError.OUT_OF_RANGE)
+            }
 
-        if (!PORT_INTEGER_REGEX.matches(trimmed)) {
-            return PortResult.Invalid(PortValidationError.NOT_A_NUMBER)
+            return PortResult.Valid(port)
         }
 
-        val port = trimmed.toIntOrNull()
-        if (port == null || port !in WolTarget.MIN_PORT..WolTarget.MAX_PORT) {
-            return PortResult.Invalid(PortValidationError.OUT_OF_RANGE)
+        private fun isAllowedHostChar(ch: Char): Boolean = isAsciiAlphanumeric(ch) || ch == '-' || ch == '.'
+
+        private fun isAsciiAlphanumeric(ch: Char): Boolean = isAsciiLetter(ch) || isAsciiDigit(ch)
+
+        private fun isAsciiLetter(ch: Char): Boolean = ch in 'a'..'z' || ch in 'A'..'Z'
+
+        private fun isAsciiDigit(ch: Char): Boolean = ch in '0'..'9'
+
+        private sealed interface MacResult {
+            data class Valid(
+                val value: String,
+            ) : MacResult
+
+            data class Invalid(
+                val error: MacValidationError,
+            ) : MacResult
         }
 
-        return PortResult.Valid(port)
+        private sealed interface HostResult {
+            data class Valid(
+                val value: TargetHost,
+            ) : HostResult
+
+            data class Invalid(
+                val error: HostValidationError,
+            ) : HostResult
+        }
+
+        private sealed interface PortResult {
+            data class Valid(
+                val value: Int,
+            ) : PortResult
+
+            data class Invalid(
+                val error: PortValidationError,
+            ) : PortResult
+        }
+
+        private companion object {
+            const val MAX_HOST_LENGTH = 253
+            const val MAX_LABEL_LENGTH = 63
+
+            val MAC_COMPACT_REGEX = Regex("^[0-9a-fA-F]{12}$")
+            val MAC_COLON_REGEX =
+                Regex(
+                    "^([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2})$",
+                )
+            val MAC_HYPHEN_REGEX =
+                Regex(
+                    "^([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})$",
+                )
+            val MAC_WHITESPACE_REGEX =
+                Regex("^([0-9a-fA-F]{2})(?:\\s+([0-9a-fA-F]{2})){5}$")
+            val WHITESPACE_REGEX = Regex("\\s+")
+            val PORT_INTEGER_REGEX = Regex("^-?\\d+$")
+        }
     }
-
-    private fun isAllowedHostChar(ch: Char): Boolean =
-        isAsciiAlphanumeric(ch) || ch == '-' || ch == '.'
-
-    private fun isAsciiAlphanumeric(ch: Char): Boolean =
-        isAsciiLetter(ch) || isAsciiDigit(ch)
-
-    private fun isAsciiLetter(ch: Char): Boolean =
-        ch in 'a'..'z' || ch in 'A'..'Z'
-
-    private fun isAsciiDigit(ch: Char): Boolean =
-        ch in '0'..'9'
-
-    private sealed interface MacResult {
-        data class Valid(val value: String) : MacResult
-
-        data class Invalid(val error: MacValidationError) : MacResult
-    }
-
-    private sealed interface HostResult {
-        data class Valid(val value: TargetHost) : HostResult
-
-        data class Invalid(val error: HostValidationError) : HostResult
-    }
-
-    private sealed interface PortResult {
-        data class Valid(val value: Int) : PortResult
-
-        data class Invalid(val error: PortValidationError) : PortResult
-    }
-
-    private companion object {
-        const val MAX_HOST_LENGTH = 253
-        const val MAX_LABEL_LENGTH = 63
-
-        val MAC_COMPACT_REGEX = Regex("^[0-9a-fA-F]{12}$")
-        val MAC_COLON_REGEX =
-            Regex("^([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2}):([0-9a-fA-F]{2})$")
-        val MAC_HYPHEN_REGEX =
-            Regex("^([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})-([0-9a-fA-F]{2})$")
-        val MAC_WHITESPACE_REGEX =
-            Regex("^([0-9a-fA-F]{2})(?:\\s+([0-9a-fA-F]{2})){5}$")
-        val WHITESPACE_REGEX = Regex("\\s+")
-        val PORT_INTEGER_REGEX = Regex("^-?\\d+$")
-    }
-}

@@ -52,296 +52,324 @@ class SplashViewModelTest {
     }
 
     @Test
-    fun preloadSucceededFastWaitsAtLeastMinSplashDurationBeforeNavigating() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = {
-                delay(100L)
-                StorageReadResult.Success(AppSnapshot())
-            },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+    fun preloadSucceededFastWaitsAtLeastMinSplashDurationBeforeNavigating() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = {
+                        delay(100L)
+                        StorageReadResult.Success(AppSnapshot())
+                    },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
+
+            advanceTimeBy(SplashViewModel.MIN_SPLASH_DURATION_MILLIS - 1L)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
+            assertTrue(effects.isEmpty())
+
+            advanceTimeBy(1L)
+            runCurrent()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
+            assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
+
+            collectJob.cancel()
         }
-
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
-
-        advanceTimeBy(SplashViewModel.MIN_SPLASH_DURATION_MILLIS - 1L)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
-        assertTrue(effects.isEmpty())
-
-        advanceTimeBy(1L)
-        runCurrent()
-
-        assertFalse(viewModel.uiState.value.isLoading)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
-        assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
-
-        collectJob.cancel()
-    }
 
     @Test
-    fun preloadLongerThanMinSplashDurationNavigatesImmediatelyAfterLoadCompletes() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = {
-                delay(1_500L)
-                StorageReadResult.Success(AppSnapshot())
-            },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+    fun preloadLongerThanMinSplashDurationNavigatesImmediatelyAfterLoadCompletes() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = {
+                        delay(1_500L)
+                        StorageReadResult.Success(AppSnapshot())
+                    },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceTimeBy(SplashViewModel.MIN_SPLASH_DURATION_MILLIS)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
+            assertTrue(effects.isEmpty())
+
+            advanceTimeBy(500L)
+            runCurrent()
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
+
+            collectJob.cancel()
         }
-
-        advanceTimeBy(SplashViewModel.MIN_SPLASH_DURATION_MILLIS)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
-        assertTrue(effects.isEmpty())
-
-        advanceTimeBy(500L)
-        runCurrent()
-        assertFalse(viewModel.uiState.value.isLoading)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
-
-        collectJob.cancel()
-    }
 
     @Test
-    fun preloadTimeoutEntersTemporaryModeAndNavigatesWithTimeoutNotice() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = {
-                delay(5_000L)
-                StorageReadResult.Success(AppSnapshot())
-            },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
+    fun preloadTimeoutEntersTemporaryModeAndNavigatesWithTimeoutNotice() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = {
+                        delay(5_000L)
+                        StorageReadResult.Success(AppSnapshot())
+                    },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
 
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
 
-        advanceTimeBy(PreloadAppSnapshotUseCase.DEFAULT_TIMEOUT_MILLIS - 1L)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
-        assertTrue(effects.isEmpty())
+            advanceTimeBy(PreloadAppSnapshotUseCase.DEFAULT_TIMEOUT_MILLIS - 1L)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
+            assertTrue(effects.isEmpty())
 
-        advanceTimeBy(1L)
-        runCurrent()
+            advanceTimeBy(1L)
+            runCurrent()
 
-        assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
-        assertEquals(1, repository.enterTemporaryCount)
-        assertFalse(viewModel.uiState.value.isLoading)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
-        assertEquals(
-            listOf(
-                SplashEffect.NavigateToMain(
-                    initialSnackbarMessage = UiText.StringResource(R.string.fallback_temporary_mode_timeout),
+            assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
+            assertEquals(1, repository.enterTemporaryCount)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
+            assertEquals(
+                listOf(
+                    SplashEffect.NavigateToMain(
+                        initialSnackbarMessage = UiText.StringResource(R.string.fallback_temporary_mode_timeout),
+                    ),
                 ),
-            ),
-            effects,
-        )
+                effects,
+            )
 
-        collectJob.cancel()
-    }
-
-    @Test
-    fun preloadRepeatedIoFailureEntersTemporaryModeAndNavigatesWithReadFailedNotice() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = { StorageReadResult.IoFailure("disk unavailable") },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
+    @Test
+    fun preloadRepeatedIoFailureEntersTemporaryModeAndNavigatesWithReadFailedNotice() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = { StorageReadResult.IoFailure("disk unavailable") },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
 
-        assertEquals(2, repository.readCount)
-        assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
-        assertEquals(1, repository.enterTemporaryCount)
-        assertFalse(viewModel.uiState.value.isLoading)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertEquals(
-            listOf(
-                SplashEffect.NavigateToMain(
-                    initialSnackbarMessage = UiText.StringResource(R.string.fallback_temporary_mode_read_failed),
+            advanceUntilIdle()
+
+            assertEquals(2, repository.readCount)
+            assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
+            assertEquals(1, repository.enterTemporaryCount)
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertEquals(
+                listOf(
+                    SplashEffect.NavigateToMain(
+                        initialSnackbarMessage = UiText.StringResource(R.string.fallback_temporary_mode_read_failed),
+                    ),
                 ),
-            ),
-            effects,
-        )
+                effects,
+            )
 
-        collectJob.cancel()
-    }
-
-    @Test
-    fun preloadCorruptedShowsRecoveryDialogWithoutNavigating() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = { StorageReadResult.Corrupted("invalid json") },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.isLoading)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
-        assertTrue(viewModel.uiState.value.isCorruptionDialogVisible)
-        assertFalse(viewModel.uiState.value.isProcessingRecovery)
-        assertNull(viewModel.uiState.value.recoveryErrorMessage)
-        assertTrue(effects.isEmpty())
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun clickResetStorageOnCorruptedResetsAndNavigatesToMain() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = { StorageReadResult.Corrupted("invalid json") },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+    fun preloadCorruptedShowsRecoveryDialogWithoutNavigating() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = { StorageReadResult.Corrupted("invalid json") },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
+            assertTrue(viewModel.uiState.value.isCorruptionDialogVisible)
+            assertFalse(viewModel.uiState.value.isProcessingRecovery)
+            assertNull(viewModel.uiState.value.recoveryErrorMessage)
+            assertTrue(effects.isEmpty())
+
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(SplashIntent.ClickResetStorage)
-        advanceUntilIdle()
-
-        assertEquals(1, repository.resetCount)
-        assertEquals(StorageMode.PERSISTENT, repository.storageMode.value)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
-        assertFalse(viewModel.uiState.value.isProcessingRecovery)
-        assertNull(viewModel.uiState.value.recoveryErrorMessage)
-        assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun clickResetStorageFailureKeepsDialogOpenWithErrorMessage() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = { StorageReadResult.Corrupted("invalid json") },
-            resetHandler = {
-                StorageWriteResult.Failure(StorageWriteError.StorageIoFailure("cannot delete file"))
-            },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+    fun clickResetStorageOnCorruptedResetsAndNavigatesToMain() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = { StorageReadResult.Corrupted("invalid json") },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+            viewModel.onIntent(SplashIntent.ClickResetStorage)
+            advanceUntilIdle()
+
+            assertEquals(1, repository.resetCount)
+            assertEquals(StorageMode.PERSISTENT, repository.storageMode.value)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
+            assertFalse(viewModel.uiState.value.isProcessingRecovery)
+            assertNull(viewModel.uiState.value.recoveryErrorMessage)
+            assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
+
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(SplashIntent.ClickResetStorage)
-        advanceUntilIdle()
-
-        assertEquals(1, repository.resetCount)
-        assertFalse(viewModel.uiState.value.isReadyForMain)
-        assertTrue(viewModel.uiState.value.isCorruptionDialogVisible)
-        assertFalse(viewModel.uiState.value.isProcessingRecovery)
-        assertEquals(
-            UiText.StringResource(R.string.splash_error_reset_failed),
-            viewModel.uiState.value.recoveryErrorMessage,
-        )
-        assertTrue(effects.isEmpty())
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun clickContinueTemporaryModeEntersTemporaryModeAndNavigatesWithCorruptedNotice() = runTest(mainDispatcher) {
-        val repository = FakeWolStorageRepository(
-            readHandler = { StorageReadResult.Corrupted("invalid json") },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+    fun clickResetStorageFailureKeepsDialogOpenWithErrorMessage() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = { StorageReadResult.Corrupted("invalid json") },
+                    resetHandler = {
+                        StorageWriteResult.Failure(StorageWriteError.StorageIoFailure("cannot delete file"))
+                    },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+            viewModel.onIntent(SplashIntent.ClickResetStorage)
+            advanceUntilIdle()
+
+            assertEquals(1, repository.resetCount)
+            assertFalse(viewModel.uiState.value.isReadyForMain)
+            assertTrue(viewModel.uiState.value.isCorruptionDialogVisible)
+            assertFalse(viewModel.uiState.value.isProcessingRecovery)
+            assertEquals(
+                UiText.StringResource(R.string.splash_error_reset_failed),
+                viewModel.uiState.value.recoveryErrorMessage,
+            )
+            assertTrue(effects.isEmpty())
+
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(SplashIntent.ClickContinueTemporaryMode)
-        advanceUntilIdle()
+    @Test
+    fun clickContinueTemporaryModeEntersTemporaryModeAndNavigatesWithCorruptedNotice() =
+        runTest(mainDispatcher) {
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = { StorageReadResult.Corrupted("invalid json") },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
 
-        assertEquals(1, repository.enterTemporaryCount)
-        assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
-        assertFalse(viewModel.uiState.value.isProcessingRecovery)
-        assertEquals(
-            listOf(
-                SplashEffect.NavigateToMain(
-                    initialSnackbarMessage = UiText.StringResource(R.string.fallback_temporary_mode_corrupted),
+            advanceUntilIdle()
+            viewModel.onIntent(SplashIntent.ClickContinueTemporaryMode)
+            advanceUntilIdle()
+
+            assertEquals(1, repository.enterTemporaryCount)
+            assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertFalse(viewModel.uiState.value.isCorruptionDialogVisible)
+            assertFalse(viewModel.uiState.value.isProcessingRecovery)
+            assertEquals(
+                listOf(
+                    SplashEffect.NavigateToMain(
+                        initialSnackbarMessage = UiText.StringResource(R.string.fallback_temporary_mode_corrupted),
+                    ),
                 ),
-            ),
-            effects,
-        )
+                effects,
+            )
 
-        collectJob.cancel()
-    }
-
-    @Test
-    fun recoveryActionsIgnoreDuplicateClicksWhileProcessing() = runTest(mainDispatcher) {
-        val pendingReset = CompletableDeferred<StorageWriteResult<AppSnapshot>>()
-        val repository = FakeWolStorageRepository(
-            readHandler = { StorageReadResult.Corrupted("invalid json") },
-            resetHandler = { pendingReset.await() },
-        )
-        val viewModel = createViewModel(repository)
-        val effects = mutableListOf<SplashEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(SplashIntent.ClickResetStorage)
-        assertTrue(viewModel.uiState.value.isProcessingRecovery)
+    @Test
+    fun recoveryActionsIgnoreDuplicateClicksWhileProcessing() =
+        runTest(mainDispatcher) {
+            val pendingReset = CompletableDeferred<StorageWriteResult<AppSnapshot>>()
+            val repository =
+                FakeWolStorageRepository(
+                    readHandler = { StorageReadResult.Corrupted("invalid json") },
+                    resetHandler = { pendingReset.await() },
+                )
+            val viewModel = createViewModel(repository)
+            val effects = mutableListOf<SplashEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
 
-        viewModel.onIntent(SplashIntent.ClickResetStorage)
-        viewModel.onIntent(SplashIntent.ClickContinueTemporaryMode)
-        runCurrent()
+            advanceUntilIdle()
+            viewModel.onIntent(SplashIntent.ClickResetStorage)
+            assertTrue(viewModel.uiState.value.isProcessingRecovery)
 
-        assertEquals(1, repository.resetCount)
-        assertEquals(0, repository.enterTemporaryCount)
-        assertTrue(effects.isEmpty())
+            viewModel.onIntent(SplashIntent.ClickResetStorage)
+            viewModel.onIntent(SplashIntent.ClickContinueTemporaryMode)
+            runCurrent()
 
-        pendingReset.complete(StorageWriteResult.Success(AppSnapshot()))
-        advanceUntilIdle()
+            assertEquals(1, repository.resetCount)
+            assertEquals(0, repository.enterTemporaryCount)
+            assertTrue(effects.isEmpty())
 
-        assertEquals(1, repository.resetCount)
-        assertEquals(0, repository.enterTemporaryCount)
-        assertTrue(viewModel.uiState.value.isReadyForMain)
-        assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
+            pendingReset.complete(StorageWriteResult.Success(AppSnapshot()))
+            advanceUntilIdle()
 
-        collectJob.cancel()
-    }
+            assertEquals(1, repository.resetCount)
+            assertEquals(0, repository.enterTemporaryCount)
+            assertTrue(viewModel.uiState.value.isReadyForMain)
+            assertEquals(listOf(SplashEffect.NavigateToMain(initialSnackbarMessage = null)), effects)
 
-    private fun createViewModel(repository: WolStorageRepository): SplashViewModel = SplashViewModel(
-        preloadAppSnapshotUseCase = PreloadAppSnapshotUseCase(repository),
-        resetStorageUseCase = ResetStorageUseCase(repository),
-        enterTemporaryModeUseCase = EnterTemporaryModeUseCase(repository),
-    )
+            collectJob.cancel()
+        }
+
+    private fun createViewModel(repository: WolStorageRepository): SplashViewModel =
+        SplashViewModel(
+            preloadAppSnapshotUseCase = PreloadAppSnapshotUseCase(repository),
+            resetStorageUseCase = ResetStorageUseCase(repository),
+            enterTemporaryModeUseCase = EnterTemporaryModeUseCase(repository),
+        )
 
     private class FakeWolStorageRepository(
         private val readHandler: suspend (attempt: Int) -> StorageReadResult = {
@@ -388,8 +416,6 @@ class SplashViewModelTest {
 
         override suspend fun <T> updateSnapshot(
             transform: (AppSnapshot) -> SnapshotMutation<T>,
-        ): StorageWriteResult<T> {
-            throw UnsupportedOperationException("Not used in SplashViewModelTest")
-        }
+        ): StorageWriteResult<T> = throw UnsupportedOperationException("Not used in SplashViewModelTest")
     }
 }

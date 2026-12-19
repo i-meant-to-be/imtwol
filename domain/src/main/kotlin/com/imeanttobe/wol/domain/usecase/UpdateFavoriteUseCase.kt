@@ -31,15 +31,16 @@ class UpdateFavoriteUseCase internal constructor(
         }
         val validated = (validation as WolValidationResult.Valid).input
 
-        val result = storageRepository.updateSnapshot { current ->
-            AppSnapshotMutations.updateFavorite(
-                current = current,
-                favoriteId = favoriteId,
-                target = validated.target,
-                alias = validated.alias,
-                nowEpochMillis = nowEpochMillis(),
-            )
-        }
+        val result =
+            storageRepository.updateSnapshot { current ->
+                AppSnapshotMutations.updateFavorite(
+                    current = current,
+                    favoriteId = favoriteId,
+                    target = validated.target,
+                    alias = validated.alias,
+                    nowEpochMillis = nowEpochMillis(),
+                )
+            }
         return result.toSaveFavoriteResult()
     }
 }

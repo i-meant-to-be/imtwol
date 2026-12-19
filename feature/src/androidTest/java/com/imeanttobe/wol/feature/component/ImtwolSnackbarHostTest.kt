@@ -26,7 +26,6 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -34,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class ImtwolSnackbarHostTest {
@@ -51,12 +51,16 @@ class ImtwolSnackbarHostTest {
             actionLabel = "설정 열기",
         )
 
-        val surfaceBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
-        val messageBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
+        val surfaceBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+        val messageBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
 
         val topMarginDp = (messageBounds.top - surfaceBounds.top).value
         val bottomMarginDp = (surfaceBounds.bottom - messageBounds.bottom).value
@@ -78,12 +82,16 @@ class ImtwolSnackbarHostTest {
             actionLabel = "실행 취소",
         )
 
-        val surfaceBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
-        val messageBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
+        val surfaceBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+        val messageBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
 
         val topMarginDp = (messageBounds.top - surfaceBounds.top).value
         val bottomMarginDp = (surfaceBounds.bottom - messageBounds.bottom).value
@@ -107,7 +115,8 @@ class ImtwolSnackbarHostTest {
             onResult = { result = it },
         )
 
-        compose.onNodeWithTag(IMTWOL_SNACKBAR_ACTION_TAG)
+        compose
+            .onNodeWithTag(IMTWOL_SNACKBAR_ACTION_TAG)
             .assertIsDisplayed()
             .performClick()
         compose.waitForIdle()
@@ -126,11 +135,14 @@ class ImtwolSnackbarHostTest {
             onResult = { firstResult = it },
         )
 
-        val initialBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
+        val initialBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
 
-        compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+        compose
+            .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
             .performTouchInput { swipeRight() }
         compose.waitForIdle()
 
@@ -145,12 +157,15 @@ class ImtwolSnackbarHostTest {
             onResult = { secondResult = it },
         )
 
-        val secondBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
+        val secondBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
         assertEquals(initialBounds.left.value, secondBounds.left.value, 1f)
 
-        compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+        compose
+            .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
             .performTouchInput { swipeLeft() }
         compose.waitForIdle()
 
@@ -168,11 +183,14 @@ class ImtwolSnackbarHostTest {
             onResult = { result = it },
         )
 
-        val initialBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
+        val initialBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
 
-        compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+        compose
+            .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
             .performTouchInput {
                 down(center)
                 moveTo(Offset(center.x + width * 0.12f, center.y), delayMillis = 300L)
@@ -180,9 +198,11 @@ class ImtwolSnackbarHostTest {
             }
         compose.waitForIdle()
 
-        val snappedBounds = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
+        val snappedBounds =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
         assertEquals(initialBounds.left.value, snappedBounds.left.value, 1f)
         assertEquals(null, result)
 
@@ -201,14 +221,17 @@ class ImtwolSnackbarHostTest {
             onResult = { result = it },
         )
 
-        val initialLeft = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-            .assertIsDisplayed()
-            .getUnclippedBoundsInRoot()
-            .left
+        val initialLeft =
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+                .left
 
         compose.mainClock.autoAdvance = false
         try {
-            compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
                 .performTouchInput {
                     down(center)
                     moveTo(Offset(center.x + width * 0.45f, center.y), delayMillis = 300L)
@@ -216,9 +239,11 @@ class ImtwolSnackbarHostTest {
                 }
             compose.mainClock.advanceTimeBy(48L)
 
-            val dismissingLeft = compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
-                .getUnclippedBoundsInRoot()
-                .left
+            val dismissingLeft =
+                compose
+                    .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                    .getUnclippedBoundsInRoot()
+                    .left
             assertTrue(
                 "Expected positive physical X displacement in RTL (initial=$initialLeft, dismissing=$dismissingLeft)",
                 dismissingLeft > initialLeft,
@@ -246,7 +271,8 @@ class ImtwolSnackbarHostTest {
 
         compose.mainClock.autoAdvance = false
         try {
-            compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+            compose
+                .onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
                 .performTouchInput {
                     down(center)
                     moveTo(Offset(center.x + width * 0.5f, center.y), delayMillis = 300L)
@@ -274,7 +300,8 @@ class ImtwolSnackbarHostTest {
             onResult = { result = it },
         )
 
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitForIdle()
 
@@ -282,9 +309,7 @@ class ImtwolSnackbarHostTest {
         compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG).assertDoesNotExist()
     }
 
-    private fun setHostContent(
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
-    ) {
+    private fun setHostContent(layoutDirection: LayoutDirection = LayoutDirection.Ltr) {
         hostState = SnackbarHostState()
         compose.setContent {
             scope = rememberCoroutineScope()
@@ -308,11 +333,12 @@ class ImtwolSnackbarHostTest {
     ) {
         compose.runOnIdle {
             scope.launch {
-                val result = hostState.showSnackbar(
-                    message = message,
-                    actionLabel = actionLabel,
-                    duration = SnackbarDuration.Indefinite,
-                )
+                val result =
+                    hostState.showSnackbar(
+                        message = message,
+                        actionLabel = actionLabel,
+                        duration = SnackbarDuration.Indefinite,
+                    )
                 onResult(result)
             }
         }

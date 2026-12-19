@@ -1,12 +1,12 @@
 package com.imeanttobe.wol.feature.common
 
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 class StringResourcesParityTest {
     @Test
@@ -21,9 +21,10 @@ class StringResourcesParityTest {
         val defaultEntries = parseStringsXml(defaultFile)
         val koreanEntries = parseStringsXml(koreanFile)
 
-        val expectedTranslatableKeys = defaultEntries
-            .filterValues { it.translatable }
-            .keys
+        val expectedTranslatableKeys =
+            defaultEntries
+                .filterValues { it.translatable }
+                .keys
 
         assertEquals(
             "Translatable keys mismatch between ${defaultFile.path} and ${koreanFile.path}",
@@ -77,16 +78,21 @@ class StringResourcesParityTest {
             val name = element.getAttribute("name")
             val translatableAttr = element.getAttribute("translatable")
             val translatable = translatableAttr.isEmpty() || translatableAttr.equals("true", ignoreCase = true)
-            entries[name] = StringResourceEntry(
-                value = element.textContent.trim(),
-                translatable = translatable,
-            )
+            entries[name] =
+                StringResourceEntry(
+                    value = element.textContent.trim(),
+                    translatable = translatable,
+                )
         }
         return entries
     }
 
     private fun extractFormatSpecifiers(value: String): List<String> =
-        FORMAT_SPECIFIER_REGEX.findAll(value).map { it.value }.sorted().toList()
+        FORMAT_SPECIFIER_REGEX
+            .findAll(value)
+            .map { it.value }
+            .sorted()
+            .toList()
 
     private fun resolveRepoRoot(): File {
         var current: File? = File(System.getProperty("user.dir") ?: ".").canonicalFile

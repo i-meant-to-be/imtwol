@@ -29,47 +29,36 @@ import javax.inject.Singleton
 abstract class DataModule {
     @Binds
     @Singleton
-    abstract fun bindNetworkMonitor(
-        impl: AndroidNetworkMonitor,
-    ): NetworkMonitor
+    abstract fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor
 
     @Binds
     @Singleton
-    abstract fun bindBroadcastAddressResolver(
-        impl: AndroidBroadcastAddressResolver,
-    ): BroadcastAddressResolver
+    abstract fun bindBroadcastAddressResolver(impl: AndroidBroadcastAddressResolver): BroadcastAddressResolver
 
     @Binds
     @Singleton
-    abstract fun bindWolPacketRepository(
-        impl: WolPacketRepositoryImpl,
-    ): WolPacketRepository
+    abstract fun bindWolPacketRepository(impl: WolPacketRepositoryImpl): WolPacketRepository
 
     @Binds
     @Singleton
-    abstract fun bindWolStorageRepository(
-        impl: WolStorageRepositoryImpl,
-    ): WolStorageRepository
+    abstract fun bindWolStorageRepository(impl: WolStorageRepositoryImpl): WolStorageRepository
 
     @Binds
     @Singleton
-    abstract fun bindAppLocaleGateway(
-        impl: AppCompatLocaleGateway,
-    ): AppLocaleGateway
+    abstract fun bindAppLocaleGateway(impl: AppCompatLocaleGateway): AppLocaleGateway
 
     @Binds
     @Singleton
-    abstract fun bindAppLanguageRepository(
-        impl: AppLanguageRepositoryImpl,
-    ): AppLanguageRepository
+    abstract fun bindAppLanguageRepository(impl: AppLanguageRepositoryImpl): AppLanguageRepository
 
     companion object {
         @Provides
         @Singleton
         fun provideWolSnapshotLocalDataSource(
             @ApplicationContext context: Context,
-        ): WolSnapshotLocalDataSource = WolSnapshotLocalDataSource.create(
-            snapshotFile = context.dataStoreFile(WOL_SNAPSHOT_FILE_NAME),
-        )
+        ): WolSnapshotLocalDataSource =
+            WolSnapshotLocalDataSource.create(
+                snapshotFile = context.dataStoreFile(WOL_SNAPSHOT_FILE_NAME),
+            )
     }
 }

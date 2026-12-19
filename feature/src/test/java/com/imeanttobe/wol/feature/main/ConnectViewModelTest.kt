@@ -62,618 +62,683 @@ class ConnectViewModelTest {
     }
 
     @Test
-    fun initialStateEntersDirectInputWhenNoFavoritesExist() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val viewModel = createViewModel(storageRepository)
+    fun initialStateEntersDirectInputWhenNoFavoritesExist() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val viewModel = createViewModel(storageRepository)
 
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertEquals(ConnectInputMode.DIRECT_INPUT, state.mode)
-        assertTrue(state.favorites.isEmpty())
-        assertNull(state.selectedFavoriteId)
-        assertFalse(state.isTemporaryMode)
-    }
-
-    @Test
-    fun initialStateSelectsSavedFavoriteOrFallsBackToFirstSortedFavorite() = runTest(mainDispatcher) {
-        val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Workstation", lastUsed = 200L)
-        val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "NAS", lastUsed = 100L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(first, second),
-                selectedFavoriteId = "fav-2",
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
-
-        advanceUntilIdle()
-
-        assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
-        assertEquals("fav-2", viewModel.uiState.value.selectedFavoriteId)
-        assertEquals(second, viewModel.uiState.value.selectedFavorite)
-
-        storageRepository.emitSnapshot(
-            AppSnapshot(
-                favorites = listOf(first, second),
-                selectedFavoriteId = "missing-id",
-            ),
-        )
-        advanceUntilIdle()
-
-        assertEquals("fav-1", viewModel.uiState.value.selectedFavoriteId)
-        assertEquals(first, viewModel.uiState.value.selectedFavorite)
-    }
-
-    @Test
-    fun selectingFavoritePersistsSelectionAndDirectInputStaysOnSnapshotRefresh() = runTest(mainDispatcher) {
-        val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop", lastUsed = 200L)
-        val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Server", lastUsed = 100L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(first, second),
-                selectedFavoriteId = "fav-1",
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.SelectFavorite("fav-2"))
-        advanceUntilIdle()
-
-        assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
-        assertEquals("fav-2", viewModel.uiState.value.selectedFavoriteId)
-        assertEquals("fav-2", storageRepository.currentSnapshot.selectedFavoriteId)
-
-        viewModel.onIntent(ConnectIntent.SelectDirectInput)
-        storageRepository.emitSnapshot(
-            storageRepository.currentSnapshot.copy(
-                favorites = listOf(first, second.copy(alias = "Updated Server")),
-            ),
-        )
-        advanceUntilIdle()
-
-        assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
-        assertEquals("Updated Server", viewModel.uiState.value.selectedFavorite?.alias)
-    }
-
-    @Test
-    fun favoriteModificationDeletionAndFirstStandaloneAddSyncImmediately() = runTest(mainDispatcher) {
-        val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop", lastUsed = 200L)
-        val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Server", lastUsed = 100L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(first, second),
-                selectedFavoriteId = "fav-1",
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
-        advanceUntilIdle()
-
-        // Modify selected favorite
-        storageRepository.emitSnapshot(
-            AppSnapshot(
-                favorites = listOf(first.copy(alias = "Studio PC"), second),
-                selectedFavoriteId = "fav-1",
-            ),
-        )
-        advanceUntilIdle()
-        assertEquals("Studio PC", viewModel.uiState.value.selectedFavorite?.alias)
-
-        // Delete selected favorite -> falls back to remaining favorite
-        storageRepository.emitSnapshot(
-            AppSnapshot(
-                favorites = listOf(second),
-                selectedFavoriteId = "fav-2",
-            ),
-        )
-        advanceUntilIdle()
-        assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
-        assertEquals("fav-2", viewModel.uiState.value.selectedFavoriteId)
-
-        // Delete last favorite -> switches to direct input
-        storageRepository.emitSnapshot(AppSnapshot())
-        advanceUntilIdle()
-        assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
-        assertNull(viewModel.uiState.value.selectedFavoriteId)
-
-        // First standalone favorite added from empty -> switches to favorite mode
-        storageRepository.emitSnapshot(
-            AppSnapshot(
-                favorites = listOf(first),
-                selectedFavoriteId = "fav-1",
-            ),
-        )
-        advanceUntilIdle()
-        assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
-        assertEquals("fav-1", viewModel.uiState.value.selectedFavoriteId)
-    }
-
-    @Test
-    fun directInputValidationErrorsShowInlineAndClearOnFieldEdit() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val packetRepository = FakeWolPacketRepository()
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+            val state = viewModel.uiState.value
+            assertEquals(ConnectInputMode.DIRECT_INPUT, state.mode)
+            assertTrue(state.favorites.isEmpty())
+            assertNull(state.selectedFavoriteId)
+            assertFalse(state.isTemporaryMode)
         }
 
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("invalid"))
-        viewModel.onIntent(ConnectIntent.ChangeHost("bad host"))
-        viewModel.onIntent(ConnectIntent.ChangePort("70000"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        assertEquals(MacValidationError.INVALID_FORMAT, viewModel.uiState.value.inputErrors.macError)
-        assertEquals(HostValidationError.INVALID_FORMAT, viewModel.uiState.value.inputErrors.hostError)
-        assertEquals(PortValidationError.OUT_OF_RANGE, viewModel.uiState.value.inputErrors.portError)
-        assertEquals(0, packetRepository.sentTargets.size)
-        assertTrue(effects.isEmpty())
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        assertNull(viewModel.uiState.value.inputErrors.macError)
-        assertEquals(HostValidationError.INVALID_FORMAT, viewModel.uiState.value.inputErrors.hostError)
-        assertEquals(PortValidationError.OUT_OF_RANGE, viewModel.uiState.value.inputErrors.portError)
-
-        viewModel.onIntent(ConnectIntent.ChangeHost("192.168.0.10"))
-        assertNull(viewModel.uiState.value.inputErrors.hostError)
-        assertEquals(PortValidationError.OUT_OF_RANGE, viewModel.uiState.value.inputErrors.portError)
-
-        viewModel.onIntent(ConnectIntent.ChangePort("9"))
-        assertNull(viewModel.uiState.value.inputErrors.portError)
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun clickConnectPreventsDoubleTapWhileSendingInFlight() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val gate = CompletableDeferred<WolSendResult>()
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                selectedFavoriteId = favorite.id,
-            ),
-        )
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = { gate.await() },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
+    fun initialStateSelectsSavedFavoriteOrFallsBackToFirstSortedFavorite() =
+        runTest(mainDispatcher) {
+            val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Workstation", lastUsed = 200L)
+            val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "NAS", lastUsed = 100L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(first, second),
+                            selectedFavoriteId = "fav-2",
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
 
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        assertTrue(viewModel.uiState.value.isSending)
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        runCurrent()
+            assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
+            assertEquals("fav-2", viewModel.uiState.value.selectedFavoriteId)
+            assertEquals(second, viewModel.uiState.value.selectedFavorite)
 
-        assertEquals(1, packetRepository.sentTargets.size)
-
-        gate.complete(WolSendResult.Success)
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.isSending)
-        assertEquals(
-            listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success))),
-            effects,
-        )
-
-        collectJob.cancel()
-    }
-
-    @Test
-    fun directInputSendWithSaveToFavoriteSwitchesToFavoriteModeAndClearsForm() = runTest(mainDispatcher) {
-        val existing = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(existing),
-                selectedFavoriteId = existing.id,
-            ),
-        )
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = { WolSendResult.Success },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.SelectDirectInput)
-        viewModel.onIntent(ConnectIntent.ChangeMac("11-22-33-44-55-66"))
-        viewModel.onIntent(ConnectIntent.ChangeAlias("Living Room"))
-        viewModel.onIntent(ConnectIntent.ToggleSaveToFavorite(true))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals(ConnectInputMode.FAVORITE, state.mode)
-        assertEquals("Living Room", state.selectedFavorite?.alias)
-        assertEquals("11:22:33:44:55:66", state.selectedFavorite?.target?.macAddress)
-        assertEquals("", state.macInput)
-        assertEquals("", state.hostInput)
-        assertEquals("", state.portInput)
-        assertEquals("", state.aliasInput)
-        assertFalse(state.shouldSaveToFavorite)
-        assertEquals(
-            listOf(
-                ConnectEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.wol_send_success),
+            storageRepository.emitSnapshot(
+                AppSnapshot(
+                    favorites = listOf(first, second),
+                    selectedFavoriteId = "missing-id",
                 ),
-            ),
-            effects,
-        )
+            )
+            advanceUntilIdle()
 
-        collectJob.cancel()
-    }
+            assertEquals("fav-1", viewModel.uiState.value.selectedFavoriteId)
+            assertEquals(first, viewModel.uiState.value.selectedFavorite)
+        }
 
     @Test
-    fun sendWithFavoriteLimitExceededShowsBothSendResultAndLimitError() = runTest(mainDispatcher) {
-        val thirtyFavorites = (1..AppSnapshot.MAX_FAVORITES).map { index ->
-            val suffix = index.toString(16).uppercase().padStart(2, '0')
-            createFavorite(
-                id = "fav-$index",
-                mac = "AA:BB:CC:DD:EE:$suffix",
-                alias = "Device $index",
+    fun selectingFavoritePersistsSelectionAndDirectInputStaysOnSnapshotRefresh() =
+        runTest(mainDispatcher) {
+            val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop", lastUsed = 200L)
+            val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Server", lastUsed = 100L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(first, second),
+                            selectedFavoriteId = "fav-1",
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.SelectFavorite("fav-2"))
+            advanceUntilIdle()
+
+            assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
+            assertEquals("fav-2", viewModel.uiState.value.selectedFavoriteId)
+            assertEquals("fav-2", storageRepository.currentSnapshot.selectedFavoriteId)
+
+            viewModel.onIntent(ConnectIntent.SelectDirectInput)
+            storageRepository.emitSnapshot(
+                storageRepository.currentSnapshot.copy(
+                    favorites = listOf(first, second.copy(alias = "Updated Server")),
+                ),
+            )
+            advanceUntilIdle()
+
+            assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
+            assertEquals(
+                "Updated Server",
+                viewModel.uiState.value.selectedFavorite
+                    ?.alias,
             )
         }
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = thirtyFavorites,
-                selectedFavoriteId = "fav-1",
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
 
-        advanceUntilIdle()
+    @Test
+    fun favoriteModificationDeletionAndFirstStandaloneAddSyncImmediately() =
+        runTest(mainDispatcher) {
+            val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop", lastUsed = 200L)
+            val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Server", lastUsed = 100L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(first, second),
+                            selectedFavoriteId = "fav-1",
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
+            advanceUntilIdle()
 
-        viewModel.onIntent(ConnectIntent.SelectDirectInput)
-        viewModel.onIntent(ConnectIntent.ChangeMac("FF:EE:DD:CC:BB:AA"))
-        viewModel.onIntent(ConnectIntent.ToggleSaveToFavorite(true))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
-        assertEquals(
-            listOf(
-                ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
-                ConnectEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_favorite_limit_exceeded, AppSnapshot.MAX_FAVORITES),
+            // Modify selected favorite
+            storageRepository.emitSnapshot(
+                AppSnapshot(
+                    favorites = listOf(first.copy(alias = "Studio PC"), second),
+                    selectedFavoriteId = "fav-1",
                 ),
-            ),
-            effects,
-        )
+            )
+            advanceUntilIdle()
+            assertEquals(
+                "Studio PC",
+                viewModel.uiState.value.selectedFavorite
+                    ?.alias,
+            )
 
-        collectJob.cancel()
-    }
+            // Delete selected favorite -> falls back to remaining favorite
+            storageRepository.emitSnapshot(
+                AppSnapshot(
+                    favorites = listOf(second),
+                    selectedFavoriteId = "fav-2",
+                ),
+            )
+            advanceUntilIdle()
+            assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
+            assertEquals("fav-2", viewModel.uiState.value.selectedFavoriteId)
 
-    @Test
-    fun sendFailureEmitsMappedFailureSnackbar() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = { WolSendResult.Failure(WolSendFailureReason.NoNetwork) },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+            // Delete last favorite -> switches to direct input
+            storageRepository.emitSnapshot(AppSnapshot())
+            advanceUntilIdle()
+            assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
+            assertNull(viewModel.uiState.value.selectedFavoriteId)
+
+            // First standalone favorite added from empty -> switches to favorite mode
+            storageRepository.emitSnapshot(
+                AppSnapshot(
+                    favorites = listOf(first),
+                    selectedFavoriteId = "fav-1",
+                ),
+            )
+            advanceUntilIdle()
+            assertEquals(ConnectInputMode.FAVORITE, viewModel.uiState.value.mode)
+            assertEquals("fav-1", viewModel.uiState.value.selectedFavoriteId)
         }
 
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.isSending)
-        assertEquals(
-            listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_send_no_network))),
-            effects,
-        )
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun localNetworkPermissionRequiredRequestsPermissionAndRetriesOnceWhenGranted() = runTest(mainDispatcher) {
-        var attempt = 0
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = {
-                attempt += 1
-                if (attempt == 1) {
-                    WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
-                } else {
-                    WolSendResult.Success
+    fun directInputValidationErrorsShowInlineAndClearOnFieldEdit() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val packetRepository = FakeWolPacketRepository()
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
                 }
-            },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("invalid"))
+            viewModel.onIntent(ConnectIntent.ChangeHost("bad host"))
+            viewModel.onIntent(ConnectIntent.ChangePort("70000"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertEquals(MacValidationError.INVALID_FORMAT, viewModel.uiState.value.inputErrors.macError)
+            assertEquals(HostValidationError.INVALID_FORMAT, viewModel.uiState.value.inputErrors.hostError)
+            assertEquals(PortValidationError.OUT_OF_RANGE, viewModel.uiState.value.inputErrors.portError)
+            assertEquals(0, packetRepository.sentTargets.size)
+            assertTrue(effects.isEmpty())
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            assertNull(viewModel.uiState.value.inputErrors.macError)
+            assertEquals(HostValidationError.INVALID_FORMAT, viewModel.uiState.value.inputErrors.hostError)
+            assertEquals(PortValidationError.OUT_OF_RANGE, viewModel.uiState.value.inputErrors.portError)
+
+            viewModel.onIntent(ConnectIntent.ChangeHost("192.168.0.10"))
+            assertNull(viewModel.uiState.value.inputErrors.hostError)
+            assertEquals(PortValidationError.OUT_OF_RANGE, viewModel.uiState.value.inputErrors.portError)
+
+            viewModel.onIntent(ConnectIntent.ChangePort("9"))
+            assertNull(viewModel.uiState.value.inputErrors.portError)
+
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        assertEquals(listOf(ConnectEffect.RequestLocalNetworkPermission), effects)
-        assertEquals(1, packetRepository.sentTargets.size)
-
-        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
-        advanceUntilIdle()
-
-        assertEquals(2, packetRepository.sentTargets.size)
-        assertEquals(
-            listOf(
-                ConnectEffect.RequestLocalNetworkPermission,
-                ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
-            ),
-            effects,
-        )
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun localNetworkPermissionDeniedOrStillMissingShowsOpenSettingsSnackbarWithoutLooping() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = { WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired) },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = false))
-        advanceUntilIdle()
-
-        val expectedSettingsSnackbar = ConnectEffect.ShowSnackbar(
-            message = UiText.StringResource(R.string.error_send_local_network_permission_required),
-            actionLabel = UiText.StringResource(R.string.action_open_settings),
-            openAppSettingsOnAction = true,
-        )
-        assertEquals(
-            listOf(
-                ConnectEffect.RequestLocalNetworkPermission,
-                expectedSettingsSnackbar,
-            ),
-            effects,
-        )
-
-        // If retry after granted still reports permission missing, show settings snackbar instead of looping.
-        effects.clear()
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
-        advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                ConnectEffect.RequestLocalNetworkPermission,
-                expectedSettingsSnackbar,
-            ),
-            effects,
-        )
-
-        collectJob.cancel()
-    }
-
-    @Test
-    fun pendingPermissionGuardsDoubleTapAndRetriesOriginalTargetSnapshot() = runTest(mainDispatcher) {
-        var attempt = 0
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = {
-                attempt += 1
-                if (attempt == 1) {
-                    WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
-                } else {
-                    WolSendResult.Success
+    fun clickConnectPreventsDoubleTapWhileSendingInFlight() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val gate = CompletableDeferred<WolSendResult>()
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            selectedFavoriteId = favorite.id,
+                        ),
+                )
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = { gate.await() },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
                 }
-            },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            assertTrue(viewModel.uiState.value.isSending)
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            runCurrent()
+
+            assertEquals(1, packetRepository.sentTargets.size)
+
+            gate.complete(WolSendResult.Success)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isSending)
+            assertEquals(
+                listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success))),
+                effects,
+            )
+
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:01"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        // Double-tap while permission prompt is pending must be ignored.
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        // Changing fields while awaiting permission must not alter the retried target snapshot.
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:99"))
-        advanceUntilIdle()
-
-        assertEquals(listOf(ConnectEffect.RequestLocalNetworkPermission), effects)
-        assertEquals(1, packetRepository.sentTargets.size)
-
-        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
-        advanceUntilIdle()
-
-        assertEquals(2, packetRepository.sentTargets.size)
-        assertEquals("AA:BB:CC:DD:EE:01", packetRepository.sentTargets[0].macAddress)
-        assertEquals("AA:BB:CC:DD:EE:01", packetRepository.sentTargets[1].macAddress)
-
-        collectJob.cancel()
-    }
-
     @Test
-    fun temporaryModeForcesDirectInputDisablesFavoriteSaveAndAllowsSending() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = listOf(favorite), selectedFavoriteId = favorite.id),
-            initialMode = StorageMode.TEMPORARY,
-        )
-        val packetRepository = FakeWolPacketRepository()
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value.isTemporaryMode)
-        assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
-        assertFalse(viewModel.uiState.value.canSaveToFavorite)
-        assertTrue(viewModel.uiState.value.favorites.isEmpty())
-
-        viewModel.onIntent(ConnectIntent.ToggleSaveToFavorite(true))
-        assertFalse(viewModel.uiState.value.shouldSaveToFavorite)
-
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        assertEquals(1, packetRepository.sentTargets.size)
-        assertEquals(0, storageRepository.updateCount)
-        assertEquals(
-            listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success))),
-            effects,
-        )
-
-        collectJob.cancel()
-    }
-
-    @Test
-    fun selectFavoriteAndSendStorageIoFailureEmitMappedSnackbars() = runTest(mainDispatcher) {
-        val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Server")
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(first, second),
-                selectedFavoriteId = first.id,
-            ),
-            updateFailureError = StorageWriteError.StorageIoFailure("disk error"),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.SelectFavorite("fav-2"))
-        advanceUntilIdle()
-
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure)),
-                ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
-                ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure)),
-            ),
-            effects,
-        )
-
-        collectJob.cancel()
-    }
-
-    @Test
-    fun cancellationWhileSendingResetsIsSendingWithoutEmittingSnackbar() = runTest(mainDispatcher) {
-        var shouldCancel = true
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val packetRepository = FakeWolPacketRepository(
-            sendHandler = {
-                if (shouldCancel) {
-                    throw CancellationException("cancelled")
+    fun directInputSendWithSaveToFavoriteSwitchesToFavoriteModeAndClearsForm() =
+        runTest(mainDispatcher) {
+            val existing = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(existing),
+                            selectedFavoriteId = existing.id,
+                        ),
+                )
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = { WolSendResult.Success },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
                 }
-                WolSendResult.Success
-            },
-        )
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<ConnectEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.SelectDirectInput)
+            viewModel.onIntent(ConnectIntent.ChangeMac("11-22-33-44-55-66"))
+            viewModel.onIntent(ConnectIntent.ChangeAlias("Living Room"))
+            viewModel.onIntent(ConnectIntent.ToggleSaveToFavorite(true))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(ConnectInputMode.FAVORITE, state.mode)
+            assertEquals("Living Room", state.selectedFavorite?.alias)
+            assertEquals("11:22:33:44:55:66", state.selectedFavorite?.target?.macAddress)
+            assertEquals("", state.macInput)
+            assertEquals("", state.hostInput)
+            assertEquals("", state.portInput)
+            assertEquals("", state.aliasInput)
+            assertFalse(state.shouldSaveToFavorite)
+            assertEquals(
+                listOf(
+                    ConnectEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.wol_send_success),
+                    ),
+                ),
+                effects,
+            )
+
+            collectJob.cancel()
         }
 
-        advanceUntilIdle()
+    @Test
+    fun sendWithFavoriteLimitExceededShowsBothSendResultAndLimitError() =
+        runTest(mainDispatcher) {
+            val thirtyFavorites =
+                (1..AppSnapshot.MAX_FAVORITES).map { index ->
+                    val suffix = index.toString(16).uppercase().padStart(2, '0')
+                    createFavorite(
+                        id = "fav-$index",
+                        mac = "AA:BB:CC:DD:EE:$suffix",
+                        alias = "Device $index",
+                    )
+                }
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = thirtyFavorites,
+                            selectedFavoriteId = "fav-1",
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
 
-        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        assertFalse(viewModel.uiState.value.isSending)
-        assertTrue(effects.isEmpty())
+            viewModel.onIntent(ConnectIntent.SelectDirectInput)
+            viewModel.onIntent(ConnectIntent.ChangeMac("FF:EE:DD:CC:BB:AA"))
+            viewModel.onIntent(ConnectIntent.ToggleSaveToFavorite(true))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
 
-        shouldCancel = false
-        viewModel.onIntent(ConnectIntent.ClickConnect)
-        advanceUntilIdle()
+            assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
+            assertEquals(
+                listOf(
+                    ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
+                    ConnectEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_favorite_limit_exceeded, AppSnapshot.MAX_FAVORITES),
+                    ),
+                ),
+                effects,
+            )
 
-        assertFalse(viewModel.uiState.value.isSending)
-        assertEquals(
-            listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success))),
-            effects,
-        )
+            collectJob.cancel()
+        }
 
-        collectJob.cancel()
-    }
+    @Test
+    fun sendFailureEmitsMappedFailureSnackbar() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = { WolSendResult.Failure(WolSendFailureReason.NoNetwork) },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isSending)
+            assertEquals(
+                listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_send_no_network))),
+                effects,
+            )
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun localNetworkPermissionRequiredRequestsPermissionAndRetriesOnceWhenGranted() =
+        runTest(mainDispatcher) {
+            var attempt = 0
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = {
+                        attempt += 1
+                        if (attempt == 1) {
+                            WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+                        } else {
+                            WolSendResult.Success
+                        }
+                    },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertEquals(listOf(ConnectEffect.RequestLocalNetworkPermission), effects)
+            assertEquals(1, packetRepository.sentTargets.size)
+
+            viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            assertEquals(2, packetRepository.sentTargets.size)
+            assertEquals(
+                listOf(
+                    ConnectEffect.RequestLocalNetworkPermission,
+                    ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
+                ),
+                effects,
+            )
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun localNetworkPermissionDeniedOrStillMissingShowsOpenSettingsSnackbarWithoutLooping() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = { WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired) },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+            viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = false))
+            advanceUntilIdle()
+
+            val expectedSettingsSnackbar =
+                ConnectEffect.ShowSnackbar(
+                    message = UiText.StringResource(R.string.error_send_local_network_permission_required),
+                    actionLabel = UiText.StringResource(R.string.action_open_settings),
+                    openAppSettingsOnAction = true,
+                )
+            assertEquals(
+                listOf(
+                    ConnectEffect.RequestLocalNetworkPermission,
+                    expectedSettingsSnackbar,
+                ),
+                effects,
+            )
+
+            // If retry after granted still reports permission missing, show settings snackbar instead of looping.
+            effects.clear()
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+            viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    ConnectEffect.RequestLocalNetworkPermission,
+                    expectedSettingsSnackbar,
+                ),
+                effects,
+            )
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun pendingPermissionGuardsDoubleTapAndRetriesOriginalTargetSnapshot() =
+        runTest(mainDispatcher) {
+            var attempt = 0
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = {
+                        attempt += 1
+                        if (attempt == 1) {
+                            WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+                        } else {
+                            WolSendResult.Success
+                        }
+                    },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:01"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            // Double-tap while permission prompt is pending must be ignored.
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            // Changing fields while awaiting permission must not alter the retried target snapshot.
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:99"))
+            advanceUntilIdle()
+
+            assertEquals(listOf(ConnectEffect.RequestLocalNetworkPermission), effects)
+            assertEquals(1, packetRepository.sentTargets.size)
+
+            viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            assertEquals(2, packetRepository.sentTargets.size)
+            assertEquals("AA:BB:CC:DD:EE:01", packetRepository.sentTargets[0].macAddress)
+            assertEquals("AA:BB:CC:DD:EE:01", packetRepository.sentTargets[1].macAddress)
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun temporaryModeForcesDirectInputDisablesFavoriteSaveAndAllowsSending() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(favorite), selectedFavoriteId = favorite.id),
+                    initialMode = StorageMode.TEMPORARY,
+                )
+            val packetRepository = FakeWolPacketRepository()
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isTemporaryMode)
+            assertEquals(ConnectInputMode.DIRECT_INPUT, viewModel.uiState.value.mode)
+            assertFalse(viewModel.uiState.value.canSaveToFavorite)
+            assertTrue(
+                viewModel.uiState.value.favorites
+                    .isEmpty(),
+            )
+
+            viewModel.onIntent(ConnectIntent.ToggleSaveToFavorite(true))
+            assertFalse(viewModel.uiState.value.shouldSaveToFavorite)
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertEquals(1, packetRepository.sentTargets.size)
+            assertEquals(0, storageRepository.updateCount)
+            assertEquals(
+                listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success))),
+                effects,
+            )
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun selectFavoriteAndSendStorageIoFailureEmitMappedSnackbars() =
+        runTest(mainDispatcher) {
+            val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Server")
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(first, second),
+                            selectedFavoriteId = first.id,
+                        ),
+                    updateFailureError = StorageWriteError.StorageIoFailure("disk error"),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.SelectFavorite("fav-2"))
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure)),
+                    ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
+                    ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure)),
+                ),
+                effects,
+            )
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun cancellationWhileSendingResetsIsSendingWithoutEmittingSnackbar() =
+        runTest(mainDispatcher) {
+            var shouldCancel = true
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val packetRepository =
+                FakeWolPacketRepository(
+                    sendHandler = {
+                        if (shouldCancel) {
+                            throw CancellationException("cancelled")
+                        }
+                        WolSendResult.Success
+                    },
+                )
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<ConnectEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isSending)
+            assertTrue(effects.isEmpty())
+
+            shouldCancel = false
+            viewModel.onIntent(ConnectIntent.ClickConnect)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isSending)
+            assertEquals(
+                listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success))),
+                effects,
+            )
+
+            collectJob.cancel()
+        }
 
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository,
         packetRepository: FakeWolPacketRepository = FakeWolPacketRepository(),
-    ): ConnectViewModel = ConnectViewModel(
-        observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
-        observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
-        selectFavoriteUseCase = SelectFavoriteUseCase(storageRepository),
-        sendWakeOnLanUseCase = SendWakeOnLanUseCase(
-            packetRepository = packetRepository,
-            storageRepository = storageRepository,
-            validator = WolTargetValidator(),
-        ),
-    )
+    ): ConnectViewModel =
+        ConnectViewModel(
+            observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+            observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
+            selectFavoriteUseCase = SelectFavoriteUseCase(storageRepository),
+            sendWakeOnLanUseCase =
+                SendWakeOnLanUseCase(
+                    packetRepository = packetRepository,
+                    storageRepository = storageRepository,
+                    validator = WolTargetValidator(),
+                ),
+        )
 
     private fun createFavorite(
         id: String,
         mac: String,
         alias: String,
         lastUsed: Long? = null,
-    ): Favorite = Favorite(
-        id = id,
-        target = WolTarget(
-            macAddress = mac,
-            host = TargetHost.Broadcast,
-            port = 9,
-        ),
-        alias = alias,
-        createdAtEpochMillis = 1_000L,
-        updatedAtEpochMillis = 1_000L,
-        lastUsedAtEpochMillis = lastUsed,
-    )
+    ): Favorite =
+        Favorite(
+            id = id,
+            target =
+                WolTarget(
+                    macAddress = mac,
+                    host = TargetHost.Broadcast,
+                    port = 9,
+                ),
+            alias = alias,
+            createdAtEpochMillis = 1_000L,
+            updatedAtEpochMillis = 1_000L,
+            lastUsedAtEpochMillis = lastUsed,
+        )
 
     private class FakeWolPacketRepository(
         private val sendHandler: suspend (WolTarget) -> WolSendResult = { WolSendResult.Success },
@@ -738,7 +803,10 @@ class ConnectViewModelTest {
                     _appSnapshot.value = mutation.newSnapshot
                     StorageWriteResult.Success(mutation.result)
                 }
-                is SnapshotMutation.Abort -> StorageWriteResult.Failure(mutation.error)
+
+                is SnapshotMutation.Abort -> {
+                    StorageWriteResult.Failure(mutation.error)
+                }
             }
         }
     }

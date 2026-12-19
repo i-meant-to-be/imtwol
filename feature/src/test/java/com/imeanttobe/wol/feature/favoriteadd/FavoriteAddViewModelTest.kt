@@ -59,328 +59,358 @@ class FavoriteAddViewModelTest {
     }
 
     @Test
-    fun addModeValidatesInputsAndClearsErrorsOnEdit() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository()
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+    fun addModeValidatesInputsAndClearsErrorsOnEdit() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
 
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("invalid"))
-        viewModel.onIntent(FavoriteAddIntent.ChangeHost("bad host"))
-        viewModel.onIntent(FavoriteAddIntent.ChangePort("70000"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("invalid"))
+            viewModel.onIntent(FavoriteAddIntent.ChangeHost("bad host"))
+            viewModel.onIntent(FavoriteAddIntent.ChangePort("70000"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
 
-        val errors = viewModel.uiState.value.inputErrors
-        assertEquals(MacValidationError.INVALID_FORMAT, errors.macError)
-        assertEquals(HostValidationError.INVALID_FORMAT, errors.hostError)
-        assertEquals(PortValidationError.OUT_OF_RANGE, errors.portError)
-        assertEquals(0, storageRepository.updateCount)
+            val errors = viewModel.uiState.value.inputErrors
+            assertEquals(MacValidationError.INVALID_FORMAT, errors.macError)
+            assertEquals(HostValidationError.INVALID_FORMAT, errors.hostError)
+            assertEquals(PortValidationError.OUT_OF_RANGE, errors.portError)
+            assertEquals(0, storageRepository.updateCount)
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("aa-bb-cc-dd-ee-ff"))
-        assertNull(viewModel.uiState.value.inputErrors.macError)
-        viewModel.onIntent(FavoriteAddIntent.ChangeHost("192.168.0.10"))
-        assertNull(viewModel.uiState.value.inputErrors.hostError)
-        viewModel.onIntent(FavoriteAddIntent.ChangePort("9"))
-        assertNull(viewModel.uiState.value.inputErrors.portError)
-    }
-
-    @Test
-    fun addModeSavesFavoriteAndEmitsNavigationEffect() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository()
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("aa-bb-cc-dd-ee-ff"))
+            assertNull(viewModel.uiState.value.inputErrors.macError)
+            viewModel.onIntent(FavoriteAddIntent.ChangeHost("192.168.0.10"))
+            assertNull(viewModel.uiState.value.inputErrors.hostError)
+            viewModel.onIntent(FavoriteAddIntent.ChangePort("9"))
+            assertNull(viewModel.uiState.value.inputErrors.portError)
         }
 
-        advanceUntilIdle()
+    @Test
+    fun addModeSavesFavoriteAndEmitsNavigationEffect() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("aa-bb-cc-dd-ee-ff"))
-        viewModel.onIntent(FavoriteAddIntent.ChangeHost("home.example.com"))
-        viewModel.onIntent(FavoriteAddIntent.ChangePort("7"))
-        viewModel.onIntent(FavoriteAddIntent.ChangeAlias("  Home PC  "))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        val saved = storageRepository.currentSnapshot.favorites.single()
-        assertEquals("AA:BB:CC:DD:EE:FF", saved.target.macAddress)
-        assertEquals(TargetHost.Domain("home.example.com"), saved.target.host)
-        assertEquals(7, saved.target.port)
-        assertEquals("Home PC", saved.alias)
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.NavigateBackWithSavedMessage(
-                    UiText.StringResource(R.string.favorite_add_saved_message),
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("aa-bb-cc-dd-ee-ff"))
+            viewModel.onIntent(FavoriteAddIntent.ChangeHost("home.example.com"))
+            viewModel.onIntent(FavoriteAddIntent.ChangePort("7"))
+            viewModel.onIntent(FavoriteAddIntent.ChangeAlias("  Home PC  "))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+
+            val saved = storageRepository.currentSnapshot.favorites.single()
+            assertEquals("AA:BB:CC:DD:EE:FF", saved.target.macAddress)
+            assertEquals(TargetHost.Domain("home.example.com"), saved.target.host)
+            assertEquals(7, saved.target.port)
+            assertEquals("Home PC", saved.alias)
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.NavigateBackWithSavedMessage(
+                        UiText.StringResource(R.string.favorite_add_saved_message),
+                    ),
                 ),
-            ),
-            effects,
-        )
+                effects,
+            )
 
-        effectJob.cancel()
-    }
+            effectJob.cancel()
+        }
 
     @Test
-    fun addModeShowsSnackbarWhenFavoriteLimitIsExceeded() = runTest(mainDispatcher) {
-        val fullFavorites = (1..AppSnapshot.MAX_FAVORITES).map { index ->
-            val suffix = index.toString(16).padStart(2, '0').uppercase()
-            createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "Device $index")
-        }
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = fullFavorites),
-        )
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
+    fun addModeShowsSnackbarWhenFavoriteLimitIsExceeded() =
+        runTest(mainDispatcher) {
+            val fullFavorites =
+                (1..AppSnapshot.MAX_FAVORITES).map { index ->
+                    val suffix = index.toString(16).padStart(2, '0').uppercase()
+                    createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "Device $index")
+                }
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = fullFavorites),
+                )
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("11:22:33:44:55:66"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("11:22:33:44:55:66"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
 
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_favorite_limit_exceeded, AppSnapshot.MAX_FAVORITES),
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_favorite_limit_exceeded, AppSnapshot.MAX_FAVORITES),
+                    ),
                 ),
-            ),
-            effects,
-        )
-        effectJob.cancel()
-    }
-
-    @Test
-    fun editModeLoadsExistingFavoriteAndUpdatesSuccessfully() = runTest(mainDispatcher) {
-        val existing = Favorite(
-            id = "fav-1",
-            target = WolTarget(
-                macAddress = "AA:BB:CC:DD:EE:01",
-                host = TargetHost.Broadcast,
-                port = 9,
-            ),
-            alias = "Desktop",
-            createdAtEpochMillis = 1_000L,
-        )
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = listOf(existing)),
-        )
-        val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+                effects,
+            )
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
+    @Test
+    fun editModeLoadsExistingFavoriteAndUpdatesSuccessfully() =
+        runTest(mainDispatcher) {
+            val existing =
+                Favorite(
+                    id = "fav-1",
+                    target =
+                        WolTarget(
+                            macAddress = "AA:BB:CC:DD:EE:01",
+                            host = TargetHost.Broadcast,
+                            port = 9,
+                        ),
+                    alias = "Desktop",
+                    createdAtEpochMillis = 1_000L,
+                )
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existing)),
+                )
+            val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        val loaded = viewModel.uiState.value
-        assertTrue(loaded.isEditMode)
-        assertFalse(loaded.isLoading)
-        assertFalse(loaded.isTargetMissing)
-        assertEquals("AA:BB:CC:DD:EE:01", loaded.macInput)
-        assertEquals("", loaded.hostInput)
-        assertEquals("9", loaded.portInput)
-        assertEquals("Desktop", loaded.aliasInput)
+            advanceUntilIdle()
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeAlias("Updated Desktop"))
-        viewModel.onIntent(FavoriteAddIntent.ChangeHost("192.168.0.20"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+            val loaded = viewModel.uiState.value
+            assertTrue(loaded.isEditMode)
+            assertFalse(loaded.isLoading)
+            assertFalse(loaded.isTargetMissing)
+            assertEquals("AA:BB:CC:DD:EE:01", loaded.macInput)
+            assertEquals("", loaded.hostInput)
+            assertEquals("9", loaded.portInput)
+            assertEquals("Desktop", loaded.aliasInput)
 
-        val updated = storageRepository.currentSnapshot.favorites.single()
-        assertEquals("Updated Desktop", updated.alias)
-        assertEquals(TargetHost.Ipv4("192.168.0.20"), updated.target.host)
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.NavigateBackWithSavedMessage(
-                    UiText.StringResource(R.string.favorite_edit_saved_message),
+            viewModel.onIntent(FavoriteAddIntent.ChangeAlias("Updated Desktop"))
+            viewModel.onIntent(FavoriteAddIntent.ChangeHost("192.168.0.20"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+
+            val updated = storageRepository.currentSnapshot.favorites.single()
+            assertEquals("Updated Desktop", updated.alias)
+            assertEquals(TargetHost.Ipv4("192.168.0.20"), updated.target.host)
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.NavigateBackWithSavedMessage(
+                        UiText.StringResource(R.string.favorite_edit_saved_message),
+                    ),
                 ),
-            ),
-            effects,
-        )
+                effects,
+            )
 
-        effectJob.cancel()
-    }
-
-    @Test
-    fun editModeShowsDuplicateErrorWhenTargetCollidesWithAnotherFavorite() = runTest(mainDispatcher) {
-        val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "First")
-        val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Second")
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = listOf(first, second)),
-        )
-        val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
+    @Test
+    fun editModeShowsDuplicateErrorWhenTargetCollidesWithAnotherFavorite() =
+        runTest(mainDispatcher) {
+            val first = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "First")
+            val second = createFavorite(id = "fav-2", mac = "AA:BB:CC:DD:EE:02", alias = "Second")
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(first, second)),
+                )
+            val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:02"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_duplicate_favorite_target),
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:02"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_duplicate_favorite_target),
+                    ),
                 ),
-            ),
-            effects,
-        )
-        effectJob.cancel()
-    }
-
-    @Test
-    fun editModeMarksTargetMissingWhenFavoriteDoesNotExist() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val viewModel = createViewModel(favoriteId = "missing-id", storageRepository = storageRepository)
-
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertFalse(state.isLoading)
-        assertTrue(state.isTargetMissing)
-        assertFalse(state.canSave)
-
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
-        assertEquals(0, storageRepository.updateCount)
-    }
-
-    @Test
-    fun temporaryModeDisablesSaveAndShowsBlockedSnackbar() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialMode = StorageMode.TEMPORARY)
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+                effects,
+            )
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
+    @Test
+    fun editModeMarksTargetMissingWhenFavoriteDoesNotExist() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val viewModel = createViewModel(favoriteId = "missing-id", storageRepository = storageRepository)
 
-        assertTrue(viewModel.uiState.value.isTemporaryMode)
-        assertFalse(viewModel.uiState.value.canSave)
+            advanceUntilIdle()
 
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+            val state = viewModel.uiState.value
+            assertFalse(state.isLoading)
+            assertTrue(state.isTargetMissing)
+            assertFalse(state.canSave)
 
-        assertEquals(0, storageRepository.updateCount)
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_blocked_in_temporary_mode),
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+            assertEquals(0, storageRepository.updateCount)
+        }
+
+    @Test
+    fun temporaryModeDisablesSaveAndShowsBlockedSnackbar() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialMode = StorageMode.TEMPORARY)
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isTemporaryMode)
+            assertFalse(viewModel.uiState.value.canSave)
+
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+
+            assertEquals(0, storageRepository.updateCount)
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_blocked_in_temporary_mode),
+                    ),
                 ),
-            ),
-            effects,
-        )
-        effectJob.cancel()
-    }
-
-    @Test
-    fun savingGuardsDoubleTapAndRecoversFromCancellation() = runTest(mainDispatcher) {
-        val gate = CompletableDeferred<Unit>()
-        val storageRepository = FakeWolStorageRepository(beforeUpdate = { gate.await() })
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
-
-        advanceUntilIdle()
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        assertTrue(viewModel.uiState.value.isSaving)
-
-        runCurrent()
-        assertEquals(1, storageRepository.updateCount)
-
-        gate.cancel(CancellationException("Cancelled save"))
-        advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.isSaving)
-    }
-
-    @Test
-    fun editModeAllowsUpdatingExistingFavoriteWhenFavoriteLimitIsReached() = runTest(mainDispatcher) {
-        val fullFavorites = (1..AppSnapshot.MAX_FAVORITES).map { index ->
-            val suffix = index.toString(16).padStart(2, '0').uppercase()
-            createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "Device $index")
-        }
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = fullFavorites),
-        )
-        val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+                effects,
+            )
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(FavoriteAddIntent.ChangeAlias("Renamed Device 1"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+    @Test
+    fun savingGuardsDoubleTapAndRecoversFromCancellation() =
+        runTest(mainDispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val storageRepository = FakeWolStorageRepository(beforeUpdate = { gate.await() })
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
 
-        assertEquals(
-            "Renamed Device 1",
-            storageRepository.currentSnapshot.favorites.first { it.id == "fav-1" }.alias,
-        )
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.NavigateBackWithSavedMessage(
-                    UiText.StringResource(R.string.favorite_edit_saved_message),
+            advanceUntilIdle()
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            assertTrue(viewModel.uiState.value.isSaving)
+
+            runCurrent()
+            assertEquals(1, storageRepository.updateCount)
+
+            gate.cancel(CancellationException("Cancelled save"))
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
+    fun editModeAllowsUpdatingExistingFavoriteWhenFavoriteLimitIsReached() =
+        runTest(mainDispatcher) {
+            val fullFavorites =
+                (1..AppSnapshot.MAX_FAVORITES).map { index ->
+                    val suffix = index.toString(16).padStart(2, '0').uppercase()
+                    createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "Device $index")
+                }
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = fullFavorites),
+                )
+            val viewModel = createViewModel(favoriteId = "fav-1", storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+            viewModel.onIntent(FavoriteAddIntent.ChangeAlias("Renamed Device 1"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+
+            assertEquals(
+                "Renamed Device 1",
+                storageRepository.currentSnapshot.favorites
+                    .first { it.id == "fav-1" }
+                    .alias,
+            )
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.NavigateBackWithSavedMessage(
+                        UiText.StringResource(R.string.favorite_edit_saved_message),
+                    ),
                 ),
-            ),
-            effects,
-        )
-        effectJob.cancel()
-    }
-
-    @Test
-    fun saveSurfacesStorageIoFailureAndRecoversSavingState() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            forcedUpdateFailure = StorageWriteError.StorageIoFailure("disk error"),
-        )
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+                effects,
+            )
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
-        viewModel.onIntent(FavoriteAddIntent.ClickSave)
-        advanceUntilIdle()
+    @Test
+    fun saveSurfacesStorageIoFailureAndRecoversSavingState() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    forcedUpdateFailure = StorageWriteError.StorageIoFailure("disk error"),
+                )
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        assertFalse(viewModel.uiState.value.isSaving)
-        assertEquals(
-            listOf(
-                FavoriteAddEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_storage_io_failure),
+            advanceUntilIdle()
+            viewModel.onIntent(FavoriteAddIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+            viewModel.onIntent(FavoriteAddIntent.ClickSave)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertEquals(
+                listOf(
+                    FavoriteAddEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_storage_io_failure),
+                    ),
                 ),
-            ),
-            effects,
-        )
-        effectJob.cancel()
-    }
-
-    @Test
-    fun clickBackEmitsNavigateBackEffect() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository()
-        val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
-        val effects = mutableListOf<FavoriteAddEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+                effects,
+            )
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
-        viewModel.onIntent(FavoriteAddIntent.ClickBack)
-        advanceUntilIdle()
+    @Test
+    fun clickBackEmitsNavigateBackEffect() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val viewModel = createViewModel(favoriteId = null, storageRepository = storageRepository)
+            val effects = mutableListOf<FavoriteAddEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        assertEquals(listOf(FavoriteAddEffect.NavigateBack), effects)
-        effectJob.cancel()
-    }
+            advanceUntilIdle()
+            viewModel.onIntent(FavoriteAddIntent.ClickBack)
+            advanceUntilIdle()
+
+            assertEquals(listOf(FavoriteAddEffect.NavigateBack), effects)
+            effectJob.cancel()
+        }
 
     private fun createViewModel(
         favoriteId: String?,
@@ -400,16 +430,18 @@ class FavoriteAddViewModelTest {
         id: String,
         mac: String,
         alias: String,
-    ): Favorite = Favorite(
-        id = id,
-        target = WolTarget(
-            macAddress = mac,
-            host = TargetHost.Broadcast,
-            port = 9,
-        ),
-        alias = alias,
-        createdAtEpochMillis = 1_000L,
-    )
+    ): Favorite =
+        Favorite(
+            id = id,
+            target =
+                WolTarget(
+                    macAddress = mac,
+                    host = TargetHost.Broadcast,
+                    port = 9,
+                ),
+            alias = alias,
+            createdAtEpochMillis = 1_000L,
+        )
 
     private class FakeWolStorageRepository(
         initialSnapshot: AppSnapshot = AppSnapshot(),
@@ -459,7 +491,10 @@ class FavoriteAddViewModelTest {
                     _appSnapshot.value = mutation.newSnapshot
                     StorageWriteResult.Success(mutation.result)
                 }
-                is SnapshotMutation.Abort -> StorageWriteResult.Failure(mutation.error)
+
+                is SnapshotMutation.Abort -> {
+                    StorageWriteResult.Failure(mutation.error)
+                }
             }
         }
     }

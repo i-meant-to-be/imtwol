@@ -2,25 +2,27 @@ package com.imeanttobe.wol.data.local
 
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
-import java.io.InputStream
-import java.io.OutputStream
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.InputStream
+import java.io.OutputStream
 
 object WolSnapshotSerializer : Serializer<LocalWolSnapshot> {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
     override val defaultValue: LocalWolSnapshot = LocalWolSnapshot()
 
     override suspend fun readFrom(input: InputStream): LocalWolSnapshot {
-        val rawContent = try {
-            input.readBytes().decodeToString(throwOnInvalidSequence = true)
-        } catch (exception: CharacterCodingException) {
-            throw CorruptionException("Invalid UTF-8 encoding in WOL snapshot.", exception)
-        }
+        val rawContent =
+            try {
+                input.readBytes().decodeToString(throwOnInvalidSequence = true)
+            } catch (exception: CharacterCodingException) {
+                throw CorruptionException("Invalid UTF-8 encoding in WOL snapshot.", exception)
+            }
         if (rawContent.isBlank()) {
             throw CorruptionException("WOL snapshot file is empty.")
         }
@@ -33,7 +35,10 @@ object WolSnapshotSerializer : Serializer<LocalWolSnapshot> {
         }
     }
 
-    override suspend fun writeTo(t: LocalWolSnapshot, output: OutputStream) {
+    override suspend fun writeTo(
+        t: LocalWolSnapshot,
+        output: OutputStream,
+    ) {
         val encoded = json.encodeToString(LocalWolSnapshot.serializer(), t)
         output.write(encoded.encodeToByteArray())
     }

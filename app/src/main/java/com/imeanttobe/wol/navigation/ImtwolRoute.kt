@@ -20,14 +20,16 @@ sealed interface ImtwolRoute : NavKey {
     ) : ImtwolRoute
 }
 
-internal val ImtwolNavSavedStateConfiguration = SavedStateConfiguration {
-    serializersModule = SerializersModule {
-        polymorphic(NavKey::class) {
-            subclass(ImtwolRoute.Main::class, ImtwolRoute.Main.serializer())
-            subclass(ImtwolRoute.FavoriteAdd::class, ImtwolRoute.FavoriteAdd.serializer())
-        }
+internal val ImtwolNavSavedStateConfiguration =
+    SavedStateConfiguration {
+        serializersModule =
+            SerializersModule {
+                polymorphic(NavKey::class) {
+                    subclass(ImtwolRoute.Main::class, ImtwolRoute.Main.serializer())
+                    subclass(ImtwolRoute.FavoriteAdd::class, ImtwolRoute.FavoriteAdd.serializer())
+                }
+            }
     }
-}
 
 internal fun MutableList<NavKey>.navigateToFavoriteAdd(favoriteId: String? = null) {
     val destination = ImtwolRoute.FavoriteAdd(favoriteId = favoriteId)

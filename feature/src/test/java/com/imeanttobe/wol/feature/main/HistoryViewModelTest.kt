@@ -67,571 +67,674 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun observesSortedFavoritesRecentHistoriesAndSortOrder() = runTest(mainDispatcher) {
-        val favoriteA = createFavorite(id = "fav-a", mac = "AA:BB:CC:DD:EE:01", alias = "Workstation", lastUsed = 100L)
-        val favoriteB = createFavorite(id = "fav-b", mac = "AA:BB:CC:DD:EE:02", alias = "NAS", lastUsed = 500L)
-        val historyOld = createHistory(id = "hist-1", mac = "AA:BB:CC:DD:EE:01", alias = "Workstation", sentAt = 1_000L)
-        val historyNew = createHistory(id = "hist-2", mac = "11:22:33:44:55:66", alias = "Server", sentAt = 3_000L)
+    fun observesSortedFavoritesRecentHistoriesAndSortOrder() =
+        runTest(mainDispatcher) {
+            val favoriteA =
+                createFavorite(
+                    id = "fav-a",
+                    mac = "AA:BB:CC:DD:EE:01",
+                    alias = "Workstation",
+                    lastUsed = 100L,
+                )
+            val favoriteB =
+                createFavorite(
+                    id = "fav-b",
+                    mac = "AA:BB:CC:DD:EE:02",
+                    alias = "NAS",
+                    lastUsed = 500L,
+                )
+            val historyOld =
+                createHistory(
+                    id = "hist-1",
+                    mac = "AA:BB:CC:DD:EE:01",
+                    alias = "Workstation",
+                    sentAt = 1_000L,
+                )
+            val historyNew =
+                createHistory(
+                    id = "hist-2",
+                    mac = "11:22:33:44:55:66",
+                    alias = "Server",
+                    sentAt = 3_000L,
+                )
 
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favoriteA, favoriteB),
-                histories = listOf(historyOld, historyNew),
-                favoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favoriteA, favoriteB),
+                            histories = listOf(historyOld, historyNew),
+                            favoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
 
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertEquals(HistorySegment.FAVORITES, state.selectedSegment)
-        assertEquals(listOf("fav-b", "fav-a"), state.favorites.map { it.id })
-        assertEquals(setOf(favoriteA.target, favoriteB.target), state.favoriteTargets)
-        assertEquals(listOf("hist-2", "hist-1"), state.histories.map { it.id })
-        assertEquals(FavoriteSortOrder.RECENTLY_USED, state.favoriteSortOrder)
-        assertFalse(state.isTemporaryMode)
-    }
+            val state = viewModel.uiState.value
+            assertEquals(HistorySegment.FAVORITES, state.selectedSegment)
+            assertEquals(listOf("fav-b", "fav-a"), state.favorites.map { it.id })
+            assertEquals(setOf(favoriteA.target, favoriteB.target), state.favoriteTargets)
+            assertEquals(listOf("hist-2", "hist-1"), state.histories.map { it.id })
+            assertEquals(FavoriteSortOrder.RECENTLY_USED, state.favoriteSortOrder)
+            assertFalse(state.isTemporaryMode)
+        }
 
     @Test
-    fun selectingSortOrderPersistsAndReordersFavorites() = runTest(mainDispatcher) {
-        val zeta = createFavorite(id = "fav-z", mac = "AA:BB:CC:DD:EE:01", alias = "Zeta", lastUsed = 500L)
-        val alpha = createFavorite(id = "fav-a", mac = "AA:BB:CC:DD:EE:02", alias = "Alpha", lastUsed = 100L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(zeta, alpha),
-                favoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
+    fun selectingSortOrderPersistsAndReordersFavorites() =
+        runTest(mainDispatcher) {
+            val zeta = createFavorite(id = "fav-z", mac = "AA:BB:CC:DD:EE:01", alias = "Zeta", lastUsed = 500L)
+            val alpha = createFavorite(id = "fav-a", mac = "AA:BB:CC:DD:EE:02", alias = "Alpha", lastUsed = 100L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(zeta, alpha),
+                            favoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
 
-        advanceUntilIdle()
-        assertEquals(listOf("fav-z", "fav-a"), viewModel.uiState.value.favorites.map { it.id })
-
-        viewModel.onIntent(HistoryIntent.SelectSortOrder(FavoriteSortOrder.ALIAS))
-        advanceUntilIdle()
-
-        assertEquals(FavoriteSortOrder.ALIAS, viewModel.uiState.value.favoriteSortOrder)
-        assertEquals(listOf("fav-a", "fav-z"), viewModel.uiState.value.favorites.map { it.id })
-    }
-
-    @Test
-    fun oneTapSendFavoriteAndHistoryHandlesSuccessFailureAndGuardsDoubleTap() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                histories = listOf(history),
-            ),
-        )
-        val gate = CompletableDeferred<WolSendResult>()
-        val packetRepository = FakeWolPacketRepository { gate.await() }
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
-        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
-        assertEquals(favoriteSendingKey(favorite.id), viewModel.uiState.value.sendingItemKey)
-        assertTrue(viewModel.uiState.value.isSending)
-
-        runCurrent()
-        assertEquals(1, packetRepository.sentTargets.size)
-
-        gate.complete(WolSendResult.Success)
-        advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.sendingItemKey)
-        assertEquals(
-            listOf(
-                HistoryEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.wol_send_success),
-                ),
-            ),
-            effects,
-        )
-
-        val failingPacketRepository = FakeWolPacketRepository {
-            WolSendResult.Failure(WolSendFailureReason.NoNetwork)
-        }
-        val failingViewModel = createViewModel(storageRepository, failingPacketRepository)
-        val failureEffects = mutableListOf<HistoryEffect>()
-        val failureJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            failingViewModel.effect.collect(failureEffects::add)
-        }
-        advanceUntilIdle()
-
-        failingViewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
-        advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.error_send_no_network)),
-            ),
-            failureEffects,
-        )
-
-        effectJob.cancel()
-        failureJob.cancel()
-    }
-
-    @Test
-    fun oneTapSendHandlesLocalNetworkPermissionGrantRetryAndDenyOpenSettingsSnackbar() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                histories = listOf(history),
-            ),
-        )
-        var shouldFailPermission = true
-        val packetRepository = FakeWolPacketRepository {
-            if (shouldFailPermission) {
-                WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
-            } else {
-                WolSendResult.Success
-            }
-        }
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        // Favorite send: permission requested -> granted -> retried once and succeeds.
-        viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
-        advanceUntilIdle()
-        assertEquals(listOf(HistoryEffect.RequestLocalNetworkPermission), effects)
-
-        shouldFailPermission = false
-        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
-        advanceUntilIdle()
-        assertEquals(
-            listOf(
-                HistoryEffect.RequestLocalNetworkPermission,
-                HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
-            ),
-            effects,
-        )
-
-        // History send: permission denied -> shows Open settings snackbar.
-        effects.clear()
-        shouldFailPermission = true
-        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
-        advanceUntilIdle()
-        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = false))
-        advanceUntilIdle()
-
-        val expectedSettingsSnackbar = HistoryEffect.ShowSnackbar(
-            message = UiText.StringResource(R.string.error_send_local_network_permission_required),
-            actionLabel = UiText.StringResource(R.string.action_open_settings),
-            openAppSettingsOnAction = true,
-        )
-        assertEquals(
-            listOf(
-                HistoryEffect.RequestLocalNetworkPermission,
-                expectedSettingsSnackbar,
-            ),
-            effects,
-        )
-
-        // If retry after granted still reports missing permission, emit settings snackbar without looping.
-        effects.clear()
-        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
-        advanceUntilIdle()
-        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
-        advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                HistoryEffect.RequestLocalNetworkPermission,
-                expectedSettingsSnackbar,
-            ),
-            effects,
-        )
-
-        effectJob.cancel()
-    }
-
-    @Test
-    fun pendingPermissionInHistoryIgnoresSecondItemTapUntilResolved() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                histories = listOf(history),
-            ),
-        )
-        var shouldFailPermission = true
-        val packetRepository = FakeWolPacketRepository {
-            if (shouldFailPermission) {
-                WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
-            } else {
-                WolSendResult.Success
-            }
-        }
-        val viewModel = createViewModel(storageRepository, packetRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
-        advanceUntilIdle()
-        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
-        advanceUntilIdle()
-
-        assertEquals(1, packetRepository.sentTargets.size)
-        assertEquals(listOf(HistoryEffect.RequestLocalNetworkPermission), effects)
-
-        shouldFailPermission = false
-        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
-        advanceUntilIdle()
-
-        assertEquals(2, packetRepository.sentTargets.size)
-        assertEquals(favorite.target, packetRepository.sentTargets[0])
-        assertEquals(favorite.target, packetRepository.sentTargets[1])
-
-        effectJob.cancel()
-    }
-
-    @Test
-    fun cancellationDuringSendResetsSendingState() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(favorites = listOf(favorite)),
-        )
-        val packetRepository = FakeWolPacketRepository {
-            throw CancellationException("Cancelled in test")
-        }
-        val viewModel = createViewModel(storageRepository, packetRepository)
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
-        advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.sendingItemKey)
-        assertFalse(viewModel.uiState.value.isSending)
-    }
-
-    @Test
-    fun deleteFavoriteAndUndoRestoresOriginalMetadataAndSelection() = runTest(mainDispatcher) {
-        val original = Favorite(
-            id = "fav-original",
-            target = WolTarget(
-                macAddress = "AA:BB:CC:DD:EE:01",
-                host = TargetHost.Domain("home.example.com"),
-                port = 7,
-            ),
-            alias = "Home desktop",
-            createdAtEpochMillis = 1_000L,
-            updatedAtEpochMillis = 2_000L,
-            lastUsedAtEpochMillis = 3_000L,
-        )
-        val other = createFavorite(id = "fav-other", mac = "AA:BB:CC:DD:EE:02", alias = "NAS", lastUsed = 1_500L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(original, other),
-                selectedFavoriteId = original.id,
-            ),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(original.id))
-        advanceUntilIdle()
-
-        assertEquals(listOf("fav-other"), viewModel.uiState.value.favorites.map { it.id })
-        assertEquals("fav-other", storageRepository.currentSnapshot.selectedFavoriteId)
-
-        val undoEffect = effects.single() as HistoryEffect.ShowSnackbar
-        assertEquals(
-            UiText.StringResource(R.string.favorite_deleted_message, "Home desktop"),
-            undoEffect.message,
-        )
-        assertEquals(UiText.StringResource(R.string.action_undo), undoEffect.actionLabel)
-
-        viewModel.onIntent(HistoryIntent.PerformUndo(undoEffect.undoAction!!))
-        advanceUntilIdle()
-
-        val restored = storageRepository.currentSnapshot.favorites.first { it.id == original.id }
-        assertEquals(original, restored)
-        assertEquals(original.id, storageRepository.currentSnapshot.selectedFavoriteId)
-
-        effectJob.cancel()
-    }
-
-    @Test
-    fun promoteHistoryToFavoriteAddsFavoriteAndSurfacesLimitError() = runTest(mainDispatcher) {
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Test PC", sentAt = 5_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(histories = listOf(history)),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
-        advanceUntilIdle()
-
-        assertTrue(history.target in viewModel.uiState.value.favoriteTargets)
-        assertEquals(
-            listOf(
-                HistoryEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.history_promoted_to_favorite, "Test PC"),
-                ),
-            ),
-            effects,
-        )
-
-        val fullFavorites = (1..AppSnapshot.MAX_FAVORITES).map { index ->
-            val suffix = index.toString(16).padStart(2, '0').uppercase()
-            createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "PC $index")
-        }
-        val fullStorage = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = fullFavorites,
-                histories = listOf(history),
-            ),
-        )
-        val fullViewModel = createViewModel(fullStorage)
-        val fullEffects = mutableListOf<HistoryEffect>()
-        val fullJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            fullViewModel.effect.collect(fullEffects::add)
-        }
-
-        advanceUntilIdle()
-        fullViewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
-        advanceUntilIdle()
-
-        assertEquals(
-            listOf(
-                HistoryEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_favorite_limit_exceeded, AppSnapshot.MAX_FAVORITES),
-                ),
-            ),
-            fullEffects,
-        )
-
-        effectJob.cancel()
-        fullJob.cancel()
-    }
-
-    @Test
-    fun deleteHistoryAndUndoRestoresOriginalHistoryEntry() = runTest(mainDispatcher) {
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab PC", sentAt = 9_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(histories = listOf(history)),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickDeleteHistory(history.id))
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.histories.isEmpty())
-
-        val undoEffect = effects.single() as HistoryEffect.ShowSnackbar
-        assertEquals(
-            UiText.StringResource(R.string.history_deleted_message, "Lab PC"),
-            undoEffect.message,
-        )
-        assertEquals(UiText.StringResource(R.string.action_undo), undoEffect.actionLabel)
-
-        viewModel.onIntent(HistoryIntent.PerformUndo(undoEffect.undoAction!!))
-        advanceUntilIdle()
-
-        assertEquals(listOf(history), viewModel.uiState.value.histories)
-        effectJob.cancel()
-    }
-
-    @Test
-    fun temporaryModeHidesSavedDataAndBlocksMutations() = runTest(mainDispatcher) {
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 1_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                histories = listOf(history),
-            ),
-            initialMode = StorageMode.TEMPORARY,
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
-        }
-
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value.isTemporaryMode)
-        assertFalse(viewModel.uiState.value.canModifyStorage)
-        assertTrue(viewModel.uiState.value.favorites.isEmpty())
-        assertTrue(viewModel.uiState.value.histories.isEmpty())
-
-        viewModel.onIntent(HistoryIntent.ClickAddFavorite)
-        viewModel.onIntent(HistoryIntent.ClickEditFavorite("fav-1"))
-        viewModel.onIntent(HistoryIntent.SelectSortOrder(FavoriteSortOrder.ALIAS))
-        viewModel.onIntent(HistoryIntent.ClickDeleteFavorite("fav-1"))
-        viewModel.onIntent(HistoryIntent.ClickPromoteHistory("hist-1"))
-        viewModel.onIntent(HistoryIntent.ClickDeleteHistory("hist-1"))
-        viewModel.onIntent(HistoryIntent.PerformUndo(HistoryUndoAction.RestoreHistory(DeletedHistory(history))))
-        advanceUntilIdle()
-
-        assertEquals(0, storageRepository.updateCount)
-        assertEquals(7, effects.size)
-        effects.forEach { effect ->
+            advanceUntilIdle()
             assertEquals(
-                HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.error_blocked_in_temporary_mode)),
-                effect,
+                listOf("fav-z", "fav-a"),
+                viewModel.uiState.value.favorites
+                    .map { it.id },
+            )
+
+            viewModel.onIntent(HistoryIntent.SelectSortOrder(FavoriteSortOrder.ALIAS))
+            advanceUntilIdle()
+
+            assertEquals(FavoriteSortOrder.ALIAS, viewModel.uiState.value.favoriteSortOrder)
+            assertEquals(
+                listOf("fav-a", "fav-z"),
+                viewModel.uiState.value.favorites
+                    .map { it.id },
             )
         }
 
-        effectJob.cancel()
-    }
-
     @Test
-    fun promoteHistoryAndDeleteFavoriteGuardDoubleTap() = runTest(mainDispatcher) {
-        val gate = CompletableDeferred<Unit>()
-        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
-        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                histories = listOf(history),
-            ),
-            beforeUpdate = { gate.await() },
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+    fun oneTapSendFavoriteAndHistoryHandlesSuccessFailureAndGuardsDoubleTap() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            histories = listOf(history),
+                        ),
+                )
+            val gate = CompletableDeferred<WolSendResult>()
+            val packetRepository = FakeWolPacketRepository { gate.await() }
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
+            viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+            assertEquals(favoriteSendingKey(favorite.id), viewModel.uiState.value.sendingItemKey)
+            assertTrue(viewModel.uiState.value.isSending)
+
+            runCurrent()
+            assertEquals(1, packetRepository.sentTargets.size)
+
+            gate.complete(WolSendResult.Success)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.sendingItemKey)
+            assertEquals(
+                listOf(
+                    HistoryEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.wol_send_success),
+                    ),
+                ),
+                effects,
+            )
+
+            val failingPacketRepository =
+                FakeWolPacketRepository {
+                    WolSendResult.Failure(WolSendFailureReason.NoNetwork)
+                }
+            val failingViewModel = createViewModel(storageRepository, failingPacketRepository)
+            val failureEffects = mutableListOf<HistoryEffect>()
+            val failureJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    failingViewModel.effect.collect(failureEffects::add)
+                }
+            advanceUntilIdle()
+
+            failingViewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.error_send_no_network)),
+                ),
+                failureEffects,
+            )
+
+            effectJob.cancel()
+            failureJob.cancel()
         }
 
-        advanceUntilIdle()
-
-        viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
-        viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
-        viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id))
-        viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id))
-        assertTrue(viewModel.uiState.value.isMutatingHistory(history.id))
-        assertTrue(viewModel.uiState.value.isMutatingFavorite(favorite.id))
-
-        runCurrent()
-        assertEquals(2, storageRepository.updateCount)
-
-        gate.complete(Unit)
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.isMutatingHistory(history.id))
-        assertFalse(viewModel.uiState.value.isMutatingFavorite(favorite.id))
-        assertEquals(2, effects.size)
-
-        effectJob.cancel()
-    }
-
     @Test
-    fun navigationEffectsEmitForAddAndEditFavoriteInPersistentMode() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository()
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<HistoryEffect>()
-        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect(effects::add)
+    fun oneTapSendHandlesLocalNetworkPermissionGrantRetryAndDenyOpenSettingsSnackbar() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            histories = listOf(history),
+                        ),
+                )
+            var shouldFailPermission = true
+            val packetRepository =
+                FakeWolPacketRepository {
+                    if (shouldFailPermission) {
+                        WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+                    } else {
+                        WolSendResult.Success
+                    }
+                }
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            // Favorite send: permission requested -> granted -> retried once and succeeds.
+            viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
+            advanceUntilIdle()
+            assertEquals(listOf(HistoryEffect.RequestLocalNetworkPermission), effects)
+
+            shouldFailPermission = false
+            viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
+            advanceUntilIdle()
+            assertEquals(
+                listOf(
+                    HistoryEffect.RequestLocalNetworkPermission,
+                    HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
+                ),
+                effects,
+            )
+
+            // History send: permission denied -> shows Open settings snackbar.
+            effects.clear()
+            shouldFailPermission = true
+            viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+            advanceUntilIdle()
+            viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = false))
+            advanceUntilIdle()
+
+            val expectedSettingsSnackbar =
+                HistoryEffect.ShowSnackbar(
+                    message = UiText.StringResource(R.string.error_send_local_network_permission_required),
+                    actionLabel = UiText.StringResource(R.string.action_open_settings),
+                    openAppSettingsOnAction = true,
+                )
+            assertEquals(
+                listOf(
+                    HistoryEffect.RequestLocalNetworkPermission,
+                    expectedSettingsSnackbar,
+                ),
+                effects,
+            )
+
+            // If retry after granted still reports missing permission, emit settings snackbar without looping.
+            effects.clear()
+            viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+            advanceUntilIdle()
+            viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    HistoryEffect.RequestLocalNetworkPermission,
+                    expectedSettingsSnackbar,
+                ),
+                effects,
+            )
+
+            effectJob.cancel()
         }
 
-        advanceUntilIdle()
+    @Test
+    fun pendingPermissionInHistoryIgnoresSecondItemTapUntilResolved() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            histories = listOf(history),
+                        ),
+                )
+            var shouldFailPermission = true
+            val packetRepository =
+                FakeWolPacketRepository {
+                    if (shouldFailPermission) {
+                        WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+                    } else {
+                        WolSendResult.Success
+                    }
+                }
+            val viewModel = createViewModel(storageRepository, packetRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
 
-        viewModel.onIntent(HistoryIntent.ClickAddFavorite)
-        viewModel.onIntent(HistoryIntent.ClickEditFavorite("fav-42"))
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        assertEquals(
-            listOf(
-                HistoryEffect.NavigateToFavoriteAdd(null),
-                HistoryEffect.NavigateToFavoriteAdd("fav-42"),
-            ),
-            effects,
-        )
-        effectJob.cancel()
-    }
+            viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
+            advanceUntilIdle()
+            viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+            advanceUntilIdle()
+
+            assertEquals(1, packetRepository.sentTargets.size)
+            assertEquals(listOf(HistoryEffect.RequestLocalNetworkPermission), effects)
+
+            shouldFailPermission = false
+            viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
+            advanceUntilIdle()
+
+            assertEquals(2, packetRepository.sentTargets.size)
+            assertEquals(favorite.target, packetRepository.sentTargets[0])
+            assertEquals(favorite.target, packetRepository.sentTargets[1])
+
+            effectJob.cancel()
+        }
+
+    @Test
+    fun cancellationDuringSendResetsSendingState() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(favorite)),
+                )
+            val packetRepository =
+                FakeWolPacketRepository {
+                    throw CancellationException("Cancelled in test")
+                }
+            val viewModel = createViewModel(storageRepository, packetRepository)
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.sendingItemKey)
+            assertFalse(viewModel.uiState.value.isSending)
+        }
+
+    @Test
+    fun deleteFavoriteAndUndoRestoresOriginalMetadataAndSelection() =
+        runTest(mainDispatcher) {
+            val original =
+                Favorite(
+                    id = "fav-original",
+                    target =
+                        WolTarget(
+                            macAddress = "AA:BB:CC:DD:EE:01",
+                            host = TargetHost.Domain("home.example.com"),
+                            port = 7,
+                        ),
+                    alias = "Home desktop",
+                    createdAtEpochMillis = 1_000L,
+                    updatedAtEpochMillis = 2_000L,
+                    lastUsedAtEpochMillis = 3_000L,
+                )
+            val other = createFavorite(id = "fav-other", mac = "AA:BB:CC:DD:EE:02", alias = "NAS", lastUsed = 1_500L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(original, other),
+                            selectedFavoriteId = original.id,
+                        ),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(original.id))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("fav-other"),
+                viewModel.uiState.value.favorites
+                    .map { it.id },
+            )
+            assertEquals("fav-other", storageRepository.currentSnapshot.selectedFavoriteId)
+
+            val undoEffect = effects.single() as HistoryEffect.ShowSnackbar
+            assertEquals(
+                UiText.StringResource(R.string.favorite_deleted_message, "Home desktop"),
+                undoEffect.message,
+            )
+            assertEquals(UiText.StringResource(R.string.action_undo), undoEffect.actionLabel)
+
+            viewModel.onIntent(HistoryIntent.PerformUndo(undoEffect.undoAction!!))
+            advanceUntilIdle()
+
+            val restored = storageRepository.currentSnapshot.favorites.first { it.id == original.id }
+            assertEquals(original, restored)
+            assertEquals(original.id, storageRepository.currentSnapshot.selectedFavoriteId)
+
+            effectJob.cancel()
+        }
+
+    @Test
+    fun promoteHistoryToFavoriteAddsFavoriteAndSurfacesLimitError() =
+        runTest(mainDispatcher) {
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Test PC", sentAt = 5_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(histories = listOf(history)),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
+            advanceUntilIdle()
+
+            assertTrue(history.target in viewModel.uiState.value.favoriteTargets)
+            assertEquals(
+                listOf(
+                    HistoryEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.history_promoted_to_favorite, "Test PC"),
+                    ),
+                ),
+                effects,
+            )
+
+            val fullFavorites =
+                (1..AppSnapshot.MAX_FAVORITES).map { index ->
+                    val suffix = index.toString(16).padStart(2, '0').uppercase()
+                    createFavorite(id = "fav-$index", mac = "AA:BB:CC:DD:EE:$suffix", alias = "PC $index")
+                }
+            val fullStorage =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = fullFavorites,
+                            histories = listOf(history),
+                        ),
+                )
+            val fullViewModel = createViewModel(fullStorage)
+            val fullEffects = mutableListOf<HistoryEffect>()
+            val fullJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    fullViewModel.effect.collect(fullEffects::add)
+                }
+
+            advanceUntilIdle()
+            fullViewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    HistoryEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_favorite_limit_exceeded, AppSnapshot.MAX_FAVORITES),
+                    ),
+                ),
+                fullEffects,
+            )
+
+            effectJob.cancel()
+            fullJob.cancel()
+        }
+
+    @Test
+    fun deleteHistoryAndUndoRestoresOriginalHistoryEntry() =
+        runTest(mainDispatcher) {
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab PC", sentAt = 9_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(histories = listOf(history)),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickDeleteHistory(history.id))
+            advanceUntilIdle()
+            assertTrue(
+                viewModel.uiState.value.histories
+                    .isEmpty(),
+            )
+
+            val undoEffect = effects.single() as HistoryEffect.ShowSnackbar
+            assertEquals(
+                UiText.StringResource(R.string.history_deleted_message, "Lab PC"),
+                undoEffect.message,
+            )
+            assertEquals(UiText.StringResource(R.string.action_undo), undoEffect.actionLabel)
+
+            viewModel.onIntent(HistoryIntent.PerformUndo(undoEffect.undoAction!!))
+            advanceUntilIdle()
+
+            assertEquals(listOf(history), viewModel.uiState.value.histories)
+            effectJob.cancel()
+        }
+
+    @Test
+    fun temporaryModeHidesSavedDataAndBlocksMutations() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 1_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            histories = listOf(history),
+                        ),
+                    initialMode = StorageMode.TEMPORARY,
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isTemporaryMode)
+            assertFalse(viewModel.uiState.value.canModifyStorage)
+            assertTrue(
+                viewModel.uiState.value.favorites
+                    .isEmpty(),
+            )
+            assertTrue(
+                viewModel.uiState.value.histories
+                    .isEmpty(),
+            )
+
+            viewModel.onIntent(HistoryIntent.ClickAddFavorite)
+            viewModel.onIntent(HistoryIntent.ClickEditFavorite("fav-1"))
+            viewModel.onIntent(HistoryIntent.SelectSortOrder(FavoriteSortOrder.ALIAS))
+            viewModel.onIntent(HistoryIntent.ClickDeleteFavorite("fav-1"))
+            viewModel.onIntent(HistoryIntent.ClickPromoteHistory("hist-1"))
+            viewModel.onIntent(HistoryIntent.ClickDeleteHistory("hist-1"))
+            viewModel.onIntent(HistoryIntent.PerformUndo(HistoryUndoAction.RestoreHistory(DeletedHistory(history))))
+            advanceUntilIdle()
+
+            assertEquals(0, storageRepository.updateCount)
+            assertEquals(7, effects.size)
+            effects.forEach { effect ->
+                assertEquals(
+                    HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.error_blocked_in_temporary_mode)),
+                    effect,
+                )
+            }
+
+            effectJob.cancel()
+        }
+
+    @Test
+    fun promoteHistoryAndDeleteFavoriteGuardDoubleTap() =
+        runTest(mainDispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+            val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            histories = listOf(history),
+                        ),
+                    beforeUpdate = { gate.await() },
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
+            viewModel.onIntent(HistoryIntent.ClickPromoteHistory(history.id))
+            viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id))
+            viewModel.onIntent(HistoryIntent.ClickDeleteFavorite(favorite.id))
+            assertTrue(viewModel.uiState.value.isMutatingHistory(history.id))
+            assertTrue(viewModel.uiState.value.isMutatingFavorite(favorite.id))
+
+            runCurrent()
+            assertEquals(2, storageRepository.updateCount)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isMutatingHistory(history.id))
+            assertFalse(viewModel.uiState.value.isMutatingFavorite(favorite.id))
+            assertEquals(2, effects.size)
+
+            effectJob.cancel()
+        }
+
+    @Test
+    fun navigationEffectsEmitForAddAndEditFavoriteInPersistentMode() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<HistoryEffect>()
+            val effectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect(effects::add)
+                }
+
+            advanceUntilIdle()
+
+            viewModel.onIntent(HistoryIntent.ClickAddFavorite)
+            viewModel.onIntent(HistoryIntent.ClickEditFavorite("fav-42"))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    HistoryEffect.NavigateToFavoriteAdd(null),
+                    HistoryEffect.NavigateToFavoriteAdd("fav-42"),
+                ),
+                effects,
+            )
+            effectJob.cancel()
+        }
 
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository,
         packetRepository: FakeWolPacketRepository = FakeWolPacketRepository(),
-    ): HistoryViewModel = HistoryViewModel(
-        observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
-        observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
-        sendWakeOnLanUseCase = SendWakeOnLanUseCase(
-            packetRepository = packetRepository,
-            storageRepository = storageRepository,
-            validator = WolTargetValidator(),
-        ),
-        updateFavoriteSortOrderUseCase = UpdateFavoriteSortOrderUseCase(storageRepository),
-        deleteFavoriteUseCase = DeleteFavoriteUseCase(storageRepository),
-        restoreFavoriteUseCase = RestoreFavoriteUseCase(storageRepository),
-        promoteHistoryToFavoriteUseCase = PromoteHistoryToFavoriteUseCase(storageRepository),
-        deleteHistoryUseCase = DeleteHistoryUseCase(storageRepository),
-        restoreHistoryUseCase = RestoreHistoryUseCase(storageRepository),
-    )
+    ): HistoryViewModel =
+        HistoryViewModel(
+            observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+            observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
+            sendWakeOnLanUseCase =
+                SendWakeOnLanUseCase(
+                    packetRepository = packetRepository,
+                    storageRepository = storageRepository,
+                    validator = WolTargetValidator(),
+                ),
+            updateFavoriteSortOrderUseCase = UpdateFavoriteSortOrderUseCase(storageRepository),
+            deleteFavoriteUseCase = DeleteFavoriteUseCase(storageRepository),
+            restoreFavoriteUseCase = RestoreFavoriteUseCase(storageRepository),
+            promoteHistoryToFavoriteUseCase = PromoteHistoryToFavoriteUseCase(storageRepository),
+            deleteHistoryUseCase = DeleteHistoryUseCase(storageRepository),
+            restoreHistoryUseCase = RestoreHistoryUseCase(storageRepository),
+        )
 
     private fun createFavorite(
         id: String,
         mac: String,
         alias: String,
         lastUsed: Long? = null,
-    ): Favorite = Favorite(
-        id = id,
-        target = WolTarget(
-            macAddress = mac,
-            host = TargetHost.Broadcast,
-            port = 9,
-        ),
-        alias = alias,
-        createdAtEpochMillis = 1_000L,
-        updatedAtEpochMillis = 1_000L,
-        lastUsedAtEpochMillis = lastUsed,
-    )
+    ): Favorite =
+        Favorite(
+            id = id,
+            target =
+                WolTarget(
+                    macAddress = mac,
+                    host = TargetHost.Broadcast,
+                    port = 9,
+                ),
+            alias = alias,
+            createdAtEpochMillis = 1_000L,
+            updatedAtEpochMillis = 1_000L,
+            lastUsedAtEpochMillis = lastUsed,
+        )
 
     private fun createHistory(
         id: String,
         mac: String,
         alias: String,
         sentAt: Long,
-    ): SendHistory = SendHistory(
-        id = id,
-        target = WolTarget(
-            macAddress = mac,
-            host = TargetHost.Broadcast,
-            port = 9,
-        ),
-        alias = alias,
-        sentAtEpochMillis = sentAt,
-    )
+    ): SendHistory =
+        SendHistory(
+            id = id,
+            target =
+                WolTarget(
+                    macAddress = mac,
+                    host = TargetHost.Broadcast,
+                    port = 9,
+                ),
+            alias = alias,
+            sentAtEpochMillis = sentAt,
+        )
 
     private class FakeWolPacketRepository(
         private val sendHandler: suspend (WolTarget) -> WolSendResult = { WolSendResult.Success },
@@ -690,7 +793,10 @@ class HistoryViewModelTest {
                     _appSnapshot.value = mutation.newSnapshot
                     StorageWriteResult.Success(mutation.result)
                 }
-                is SnapshotMutation.Abort -> StorageWriteResult.Failure(mutation.error)
+
+                is SnapshotMutation.Abort -> {
+                    StorageWriteResult.Failure(mutation.error)
+                }
             }
         }
     }

@@ -25,10 +25,11 @@ fun ImtwolNavDisplay(
     initialSnackbarMessage: UiText? = null,
     onInitialSnackbarConsumed: () -> Unit = {},
 ) {
-    val backStack = rememberNavBackStack(
-        configuration = ImtwolNavSavedStateConfiguration,
-        ImtwolRoute.Main,
-    )
+    val backStack =
+        rememberNavBackStack(
+            configuration = ImtwolNavSavedStateConfiguration,
+            ImtwolRoute.Main,
+        )
     var pendingMainSnackbarMessage by remember { mutableStateOf(initialSnackbarMessage) }
     var pendingFocusHistoryFavorites by remember { mutableStateOf(false) }
     val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
@@ -44,34 +45,36 @@ fun ImtwolNavDisplay(
         backStack = backStack,
         modifier = modifier.fillMaxSize(),
         onBack = { backStack.navigateBack() },
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        entryProvider = entryProvider {
-            entry<ImtwolRoute.Main> {
-                MainScreen(
-                    initialSnackbarMessage = pendingMainSnackbarMessage,
-                    onInitialSnackbarConsumed = { pendingMainSnackbarMessage = null },
-                    appVersionName = BuildConfig.VERSION_NAME,
-                    shouldFocusHistoryFavorites = pendingFocusHistoryFavorites,
-                    onFocusHistoryFavoritesConsumed = { pendingFocusHistoryFavorites = false },
-                    onNavigateToFavoriteAdd = { favoriteId ->
-                        backStack.navigateToFavoriteAdd(favoriteId)
-                    },
-                )
-            }
-            entry<ImtwolRoute.FavoriteAdd> { route ->
-                FavoriteAddScreen(
-                    favoriteId = route.favoriteId,
-                    onNavigateBack = { backStack.navigateBack() },
-                    onSaved = { savedMessage ->
-                        pendingMainSnackbarMessage = savedMessage
-                        pendingFocusHistoryFavorites = true
-                        backStack.navigateBack()
-                    },
-                )
-            }
-        },
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+        entryProvider =
+            entryProvider {
+                entry<ImtwolRoute.Main> {
+                    MainScreen(
+                        initialSnackbarMessage = pendingMainSnackbarMessage,
+                        onInitialSnackbarConsumed = { pendingMainSnackbarMessage = null },
+                        appVersionName = BuildConfig.VERSION_NAME,
+                        shouldFocusHistoryFavorites = pendingFocusHistoryFavorites,
+                        onFocusHistoryFavoritesConsumed = { pendingFocusHistoryFavorites = false },
+                        onNavigateToFavoriteAdd = { favoriteId ->
+                            backStack.navigateToFavoriteAdd(favoriteId)
+                        },
+                    )
+                }
+                entry<ImtwolRoute.FavoriteAdd> { route ->
+                    FavoriteAddScreen(
+                        favoriteId = route.favoriteId,
+                        onNavigateBack = { backStack.navigateBack() },
+                        onSaved = { savedMessage ->
+                            pendingMainSnackbarMessage = savedMessage
+                            pendingFocusHistoryFavorites = true
+                            backStack.navigateBack()
+                        },
+                    )
+                }
+            },
     )
 }

@@ -5,15 +5,15 @@ import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolTarget
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.UnknownHostException
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class UdpMagicPacketSender internal constructor(
     private val broadcastAddressResolver: BroadcastAddressResolver,
@@ -81,69 +81,82 @@ class UdpMagicPacketSender internal constructor(
         ioDispatcher = Dispatchers.IO,
     )
 
-    suspend fun send(target: WolTarget): WolSendResult = withContext(ioDispatcher) {
-        if (target.port !in WolTarget.MIN_PORT..WolTarget.MAX_PORT) {
-            return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
+    suspend fun send(target: WolTarget): WolSendResult =
+        withContext(ioDispatcher) {
+            if (target.port !in WolTarget.MIN_PORT..WolTarget.MAX_PORT) {
+                return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
+            }
+
+            val packet =
+                try {
+                    WolMagicPacketBuilder.build(target.macAddress)
+                } catch (_: IllegalArgumentException) {
+                    return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
+                }
+
+            val isBroadcastTarget = isLocalBroadcastTarget(target.host)
+
+            try {
+                val destinationAddress =
+                    resolveDestinationAddress(target.host)
+                        ?: return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
+                diagnosticLogger(
+                    "Sending WoL packet to ${destinationAddress.hostAddress}:${target.port}, broadcast=$isBroadcastTarget",
+                    null,
+                )
+                datagramTransmitter(packet, destinationAddress, target.port, isBroadcastTarget)
+                WolSendResult.Success
+            } catch (_: UnknownHostException) {
+                WolSendResult.Failure(WolSendFailureReason.UnknownHost)
+            } catch (_: IllegalArgumentException) {
+                WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
+            } catch (exception: SecurityException) {
+                diagnosticLogger("WoL send failed with SecurityException (broadcast=$isBroadcastTarget)", exception)
+                mapSendException(exception, isBroadcastTarget)
+            } catch (exception: IOException) {
+                diagnosticLogger("WoL send failed with IOException (broadcast=$isBroadcastTarget)", exception)
+                mapSendException(exception, isBroadcastTarget)
+            }
         }
 
-        val packet = try {
-            WolMagicPacketBuilder.build(target.macAddress)
-        } catch (_: IllegalArgumentException) {
-            return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
-        }
+    private fun resolveDestinationAddress(host: TargetHost): InetAddress? =
+        when (host) {
+            TargetHost.Broadcast -> {
+                broadcastAddressResolver.resolveBroadcastAddress()
+            }
 
-        val isBroadcastTarget = isLocalBroadcastTarget(target.host)
+            is TargetHost.Ipv4 -> {
+                SubnetBroadcastCalculator
+                    .parseIpv4AddressBytes(host.address)
+                    ?.let(InetAddress::getByAddress)
+            }
 
-        try {
-            val destinationAddress = resolveDestinationAddress(target.host)
-                ?: return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
-            diagnosticLogger(
-                "Sending WoL packet to ${destinationAddress.hostAddress}:${target.port}, broadcast=$isBroadcastTarget",
-                null,
-            )
-            datagramTransmitter(packet, destinationAddress, target.port, isBroadcastTarget)
-            WolSendResult.Success
-        } catch (_: UnknownHostException) {
-            WolSendResult.Failure(WolSendFailureReason.UnknownHost)
-        } catch (_: IllegalArgumentException) {
-            WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
-        } catch (exception: SecurityException) {
-            diagnosticLogger("WoL send failed with SecurityException (broadcast=$isBroadcastTarget)", exception)
-            mapSendException(exception, isBroadcastTarget)
-        } catch (exception: IOException) {
-            diagnosticLogger("WoL send failed with IOException (broadcast=$isBroadcastTarget)", exception)
-            mapSendException(exception, isBroadcastTarget)
+            is TargetHost.Domain -> {
+                val hostname = host.hostname.trim()
+                if (hostname.isEmpty()) null else hostResolver(hostname)
+            }
         }
-    }
-
-    private fun resolveDestinationAddress(host: TargetHost): InetAddress? = when (host) {
-        TargetHost.Broadcast -> broadcastAddressResolver.resolveBroadcastAddress()
-        is TargetHost.Ipv4 -> SubnetBroadcastCalculator.parseIpv4AddressBytes(host.address)
-            ?.let(InetAddress::getByAddress)
-        is TargetHost.Domain -> {
-            val hostname = host.hostname.trim()
-            if (hostname.isEmpty()) null else hostResolver(hostname)
-        }
-    }
 
     private fun mapSendException(
         exception: Exception,
         isBroadcastTarget: Boolean,
-    ): WolSendResult.Failure = if (isBroadcastTarget && isPermissionDeniedError(exception)) {
-        WolSendResult.Failure(WolSendFailureReason.BroadcastPermissionDenied)
-    } else {
-        WolSendResult.Failure(WolSendFailureReason.SendFailed(exception.message))
-    }
+    ): WolSendResult.Failure =
+        if (isBroadcastTarget && isPermissionDeniedError(exception)) {
+            WolSendResult.Failure(WolSendFailureReason.BroadcastPermissionDenied)
+        } else {
+            WolSendResult.Failure(WolSendFailureReason.SendFailed(exception.message))
+        }
 
     internal companion object {
         private const val LOG_TAG = "ImtwolUdpSender"
         private const val ERRNO_EPERM = 1
 
-        fun isLocalBroadcastTarget(host: TargetHost): Boolean = when (host) {
-            TargetHost.Broadcast -> true
-            is TargetHost.Ipv4 -> SubnetBroadcastCalculator.isLocalBroadcastIpv4(host.address)
-            is TargetHost.Domain -> false
-        }
+        fun isLocalBroadcastTarget(host: TargetHost): Boolean =
+            when (host) {
+                TargetHost.Broadcast -> true
+                is TargetHost.Ipv4 -> SubnetBroadcastCalculator.isLocalBroadcastIpv4(host.address)
+                is TargetHost.Domain -> false
+            }
 
         fun isPermissionDeniedError(throwable: Throwable): Boolean =
             generateSequence(throwable) { it.cause }.any { cause ->

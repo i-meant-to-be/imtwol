@@ -16,9 +16,10 @@ data class AppSnapshot(
         get() = favorites.sortedByOrder(favoriteSortOrder)
 
     val sortedHistories: List<SendHistory>
-        get() = histories.sortedWith(
-            compareByDescending<SendHistory> { it.sentAtEpochMillis }.thenBy { it.id },
-        )
+        get() =
+            histories.sortedWith(
+                compareByDescending<SendHistory> { it.sentAtEpochMillis }.thenBy { it.id },
+            )
 
     val selectedFavorite: Favorite?
         get() = selectedFavoriteId?.let { id -> favorites.firstOrNull { it.id == id } }
