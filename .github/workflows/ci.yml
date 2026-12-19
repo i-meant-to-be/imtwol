@@ -64,3 +64,165 @@ jobs:
             **/build/reports/tests/testDebugUnitTest
           if-no-files-found: warn
           retention-days: 14
+
+  # Intentionally shares pull_request/push (develop, main) triggers with build_and_test
+  # so develop merges both verify instrumented tests and warm base-branch caches for future PRs.
+  instrumented_test:
+    name: Instrumented test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EMULATOR_API_LEVEL: "35"
+      EMULATOR_TARGET: "aosp_atd"
+      EMULATOR_ARCH: "x86_64"
+      EMULATOR_PROFILE: "pixel_6"
+      EMULATOR_AVD_NAME: "imtwol-api35-aosp-atd"
+      EMULATOR_CACHE_VERSION: "v1"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      - name: Ensure Android SDK 37.1 platform
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.1" ]; then
+            (set +o pipefail; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1")
+          fi
+
+      - name: Enable KVM group permissions and verify acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          echo "ANDROID_SDK_DIR=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE_VERSION=${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build debug and androidTest APKs
+        run: |
+          BUILD_START_TS=$(date +%s)
+          ./gradlew --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest :feature:assembleDebugAndroidTest
+          BUILD_END_TS=$(date +%s)
+          BUILD_DURATION_SEC=$((BUILD_END_TS - BUILD_START_TS))
+          echo "BUILD_DURATION_SEC=$BUILD_DURATION_SEC" >> "$GITHUB_ENV"
+          echo "APK build completed in ${BUILD_DURATION_SEC}s"
+
+      - name: Restore AVD snapshot and Android system image cache
+        id: avd-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd
+            ~/.android/adb*
+            ${{ env.ANDROID_SDK_DIR }}/system-images/android-${{ env.EMULATOR_API_LEVEL }}/${{ env.EMULATOR_TARGET }}/${{ env.EMULATOR_ARCH }}
+          key: avd-${{ env.EMULATOR_CACHE_VERSION }}-${{ runner.os }}-${{ env.RUNNER_IMAGE_VERSION }}-api${{ env.EMULATOR_API_LEVEL }}-${{ env.EMULATOR_TARGET }}-${{ env.EMULATOR_ARCH }}-${{ env.EMULATOR_PROFILE }}
+
+      - name: Create AVD and generate snapshot for caching
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: ${{ env.EMULATOR_TARGET }}
+          arch: ${{ env.EMULATOR_ARCH }}
+          profile: ${{ env.EMULATOR_PROFILE }}
+          avd-name: ${{ env.EMULATOR_AVD_NAME }}
+          force-avd-creation: false
+          disable-linux-hw-accel: false
+          disable-animations: false
+          disable-spellchecker: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          pre-emulator-launch-script: date +%s > "$RUNNER_TEMP/snapshot-boot-start.ts"
+          script: echo $(( $(date +%s) - $(cat "$RUNNER_TEMP/snapshot-boot-start.ts") )) > "$RUNNER_TEMP/snapshot-boot-sec.txt"
+
+      - name: Save clean AVD snapshot and Android system image cache
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd
+            ~/.android/adb*
+            ${{ env.ANDROID_SDK_DIR }}/system-images/android-${{ env.EMULATOR_API_LEVEL }}/${{ env.EMULATOR_TARGET }}/${{ env.EMULATOR_ARCH }}
+          key: avd-${{ env.EMULATOR_CACHE_VERSION }}-${{ runner.os }}-${{ env.RUNNER_IMAGE_VERSION }}-api${{ env.EMULATOR_API_LEVEL }}-${{ env.EMULATOR_TARGET }}-${{ env.EMULATOR_ARCH }}-${{ env.EMULATOR_PROFILE }}
+
+      - name: Run Android instrumented tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          AVD_CACHE_HIT: ${{ steps.avd-cache.outputs.cache-hit == 'true' }}
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: ${{ env.EMULATOR_TARGET }}
+          arch: ${{ env.EMULATOR_ARCH }}
+          profile: ${{ env.EMULATOR_PROFILE }}
+          avd-name: ${{ env.EMULATOR_AVD_NAME }}
+          force-avd-creation: false
+          disable-linux-hw-accel: false
+          disable-animations: true
+          disable-spellchecker: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          pre-emulator-launch-script: date +%s > "$RUNNER_TEMP/emulator-boot-start.ts"
+          script: bash .github/scripts/run-instrumented-tests.sh
+
+      - name: Collect host emulator diagnostics on failure
+        if: failure()
+        env:
+          AVD_CACHE_HIT: ${{ steps.avd-cache.outputs.cache-hit == 'true' }}
+        run: |
+          mkdir -p build/reports/emulator-diagnostics
+          {
+            echo "=== /dev/kvm ==="
+            ls -l /dev/kvm 2>&1 || true
+            echo "=== emulator -accel-check ==="
+            "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 || true
+            echo "=== avdmanager list avd ==="
+            "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd 2>&1 || true
+            echo "=== AVD directory listing ==="
+            ls -laR "$HOME/.android/avd" 2>&1 || true
+            echo "=== disk & memory ==="
+            df -h 2>&1 || true
+            free -h 2>&1 || true
+            echo "=== AVD config.ini ==="
+            cat "$HOME/.android/avd/${EMULATOR_AVD_NAME}.avd/config.ini" 2>&1 || true
+          } > build/reports/emulator-diagnostics/host-diagnostics.txt
+
+          if [ ! -f "$RUNNER_TEMP/instrumented-summary-written" ]; then
+            {
+              echo "## Android Instrumented Test Summary"
+              echo ""
+              echo "- **System image**: \`system-images;android-${EMULATOR_API_LEVEL};${EMULATOR_TARGET};${EMULATOR_ARCH}\` (\`${EMULATOR_PROFILE}\`)"
+              echo "- **AVD & system-image cache hit**: \`${AVD_CACHE_HIT}\`"
+              echo "- **APK build duration**: \`${BUILD_DURATION_SEC:-N/A}s\`"
+              echo "- **Status**: Failed before instrumented test execution completed. See \`emulator-diagnostics\` artifact (\`host-diagnostics.txt\`)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload instrumented test report artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: instrumented-test-report
+          path: |
+            app/build/reports/androidTests/connected
+            feature/build/reports/androidTests/connected
+            app/build/outputs/androidTest-results/connected
+            feature/build/outputs/androidTest-results/connected
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload emulator diagnostics artifact
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-diagnostics
+          path: build/reports/emulator-diagnostics
+          if-no-files-found: warn
+          retention-days: 14

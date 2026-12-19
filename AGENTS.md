@@ -51,6 +51,14 @@
 - **Lint 검사**: `./gradlew lintDebug`
 - **디버그 빌드**: `./gradlew assembleDebug`
 - **통합 검증 (PR 기준)**: `./gradlew :domain:test testDebugUnitTest lintDebug assembleDebug`
+- **계측 테스트**: `./gradlew :app:connectedDebugAndroidTest :feature:connectedDebugAndroidTest` (Windows: `.\gradlew.bat :app:connectedDebugAndroidTest :feature:connectedDebugAndroidTest`)
 - **문서 전용 변경**: `git diff --check` 및 내부 상대 링크·컨벤션 점검
-- 새 모듈 추가 시 실행 대상 테스트가 기존 명령(`testDebugUnitTest` 등)에 포함되지 않으면 본 섹션과 `docs/workflows/*.md` 중 필요한 곳 및 [.github/workflows/ci.yml](.github/workflows/ci.yml)에 구체적인 실행 명령을 함께 추가함.
+- 새 모듈 추가 시 실행 대상 테스트가 기존 명령(`testDebugUnitTest`, `connectedDebugAndroidTest` 등)에 포함되지 않으면 본 섹션과 `docs/workflows/*.md` 중 필요한 곳 및 [.github/workflows/ci.yml](.github/workflows/ci.yml)(계측 테스트 대상 모듈은 [.github/scripts/run-instrumented-tests.sh](.github/scripts/run-instrumented-tests.sh) 포함)에 구체적인 실행 명령을 함께 추가함.
 - 실행하지 못한 검증은 통과로 적지 않으며 미실행 명령, 사유, 잔여 위험을 함께 보고함.
+
+### 계측 테스트 로컬 재현 및 에뮬레이터 조건
+CI와 동일한 조건으로 로컬(Windows 포함)에서 Android 계측 테스트를 재현하고 실패 진단 로그를 확인함.
+- **에뮬레이터 기준 조건**: API 30 이상(`minSdk = 30`), CI 기준 단일 고정 이미지는 `system-images;android-35;aosp_atd;x86_64`, 하드웨어 프로필은 `pixel_6`, 기본 글꼴 배율(`1.0f`)을 사용하며 하드웨어 가속(Linux KVM, Windows WHPX 또는 Android Emulator Hypervisor Driver, macOS Hypervisor.framework)이 필요함.
+- **Windows 로컬 준비 및 실행**: `sdkmanager "system-images;android-35;aosp_atd;x86_64" "emulator" "platform-tools"`로 이미지를 설치하고, `avdmanager create avd -n imtwol-api35-aosp-atd -k "system-images;android-35;aosp_atd;x86_64" -d pixel_6` 및 `emulator -avd imtwol-api35-aosp-atd -no-snapshot-save`(또는 Android Studio Device Manager)로 에뮬레이터를 부팅함.
+- **대상 기기 확인 및 실행**: `adb devices`에서 에뮬레이터 또는 실기기가 `device` 상태인지 확인한 뒤(복수 기기 연결 시 PowerShell에서 `$env:ANDROID_SERIAL="emulator-5554"` 지정) `.\gradlew.bat :app:connectedDebugAndroidTest :feature:connectedDebugAndroidTest`를 실행함.
+- **리포트 및 진단 로그 경로**: HTML 리포트는 `app/build/reports/androidTests/connected/debug/index.html`과 `feature/build/reports/androidTests/connected/debug/index.html`, XML 결과는 `*/build/outputs/androidTest-results/connected/`에 생성되며, 실패 시 `adb logcat -d -v threadtime '*:E' TestRunner:V AndroidRuntime:V`로 런타임 오류를 확인함.
