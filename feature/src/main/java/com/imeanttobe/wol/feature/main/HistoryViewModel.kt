@@ -6,6 +6,7 @@ import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.StorageMode
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.StorageWriteResult
+import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.usecase.DeleteFavoriteUseCase
@@ -52,6 +53,8 @@ class HistoryViewModel @Inject constructor(
     private val _effect = Channel<HistoryEffect>(Channel.BUFFERED)
     val effect: Flow<HistoryEffect> = _effect.receiveAsFlow()
 
+    private var pendingPermissionTarget: PendingSendTarget? = null
+
     init {
         observeState()
     }
@@ -70,6 +73,9 @@ class HistoryViewModel @Inject constructor(
             is HistoryIntent.ClickPromoteHistory -> promoteHistory(intent.historyId)
             is HistoryIntent.ClickDeleteHistory -> deleteHistory(intent.historyId)
             is HistoryIntent.PerformUndo -> performUndo(intent.action)
+            is HistoryIntent.OnLocalNetworkPermissionResult -> {
+                handleLocalNetworkPermissionResult(intent.granted)
+            }
         }
     }
 
@@ -128,7 +134,7 @@ class HistoryViewModel @Inject constructor(
 
     private fun sendFavorite(favoriteId: String) {
         val current = _uiState.value
-        if (current.isSending) {
+        if (current.isSending || pendingPermissionTarget != null) {
             return
         }
         val favorite = current.favorites.firstOrNull { it.id == favoriteId } ?: return
@@ -136,12 +142,13 @@ class HistoryViewModel @Inject constructor(
             itemKey = favoriteSendingKey(favorite.id),
             target = favorite.target,
             alias = favorite.alias,
+            allowPermissionPrompt = true,
         )
     }
 
     private fun sendHistory(historyId: String) {
         val current = _uiState.value
-        if (current.isSending) {
+        if (current.isSending || pendingPermissionTarget != null) {
             return
         }
         val history = current.histories.firstOrNull { it.id == historyId } ?: return
@@ -149,6 +156,7 @@ class HistoryViewModel @Inject constructor(
             itemKey = historySendingKey(history.id),
             target = history.target,
             alias = history.alias,
+            allowPermissionPrompt = true,
         )
     }
 
@@ -156,6 +164,7 @@ class HistoryViewModel @Inject constructor(
         itemKey: String,
         target: WolTarget,
         alias: String,
+        allowPermissionPrompt: Boolean,
     ) {
         _uiState.update { it.copy(sendingItemKey = itemKey) }
 
@@ -168,20 +177,61 @@ class HistoryViewModel @Inject constructor(
             }
 
             _uiState.update { it.copy(sendingItemKey = null) }
-            handleSendResult(result)
+            handleSendResult(
+                result = result,
+                pendingTarget = PendingSendTarget(
+                    itemKey = itemKey,
+                    target = target,
+                    alias = alias,
+                ),
+                allowPermissionPrompt = allowPermissionPrompt,
+            )
         }
     }
 
-    private suspend fun handleSendResult(result: SendWakeOnLanResult) {
+    private fun handleLocalNetworkPermissionResult(granted: Boolean) {
+        val pending = pendingPermissionTarget ?: return
+        pendingPermissionTarget = null
+        if (granted) {
+            if (_uiState.value.isSending) {
+                return
+            }
+            sendTarget(
+                itemKey = pending.itemKey,
+                target = pending.target,
+                alias = pending.alias,
+                allowPermissionPrompt = false,
+            )
+        } else {
+            viewModelScope.launch {
+                _effect.send(localNetworkPermissionDeniedSnackbar())
+            }
+        }
+    }
+
+    private suspend fun handleSendResult(
+        result: SendWakeOnLanResult,
+        pendingTarget: PendingSendTarget,
+        allowPermissionPrompt: Boolean,
+    ) {
         when (result) {
             is SendWakeOnLanResult.ValidationFailed -> Unit
             is SendWakeOnLanResult.SendFailed -> {
-                _effect.send(HistoryEffect.ShowSnackbar(WolMessageMapper.toMessage(result.reason)))
+                if (result.reason == WolSendFailureReason.LocalNetworkPermissionRequired) {
+                    if (allowPermissionPrompt) {
+                        pendingPermissionTarget = pendingTarget
+                        _effect.send(HistoryEffect.RequestLocalNetworkPermission)
+                    } else {
+                        _effect.send(localNetworkPermissionDeniedSnackbar())
+                    }
+                } else {
+                    _effect.send(HistoryEffect.ShowSnackbar(WolMessageMapper.toMessage(result.reason)))
+                }
             }
             is SendWakeOnLanResult.Sent -> {
-                val primaryMessage = result.warning?.let(WolMessageMapper::toMessage)
-                    ?: WolMessageMapper.toMessage(WolSendResult.Success)
-                _effect.send(HistoryEffect.ShowSnackbar(primaryMessage))
+                _effect.send(
+                    HistoryEffect.ShowSnackbar(WolMessageMapper.toMessage(WolSendResult.Success)),
+                )
 
                 result.favoriteSaveError?.let { error ->
                     _effect.send(HistoryEffect.ShowSnackbar(WolMessageMapper.toMessage(error)))
@@ -192,6 +242,13 @@ class HistoryViewModel @Inject constructor(
             }
         }
     }
+
+    private fun localNetworkPermissionDeniedSnackbar(): HistoryEffect.ShowSnackbar =
+        HistoryEffect.ShowSnackbar(
+            message = WolMessageMapper.toMessage(WolSendFailureReason.LocalNetworkPermissionRequired),
+            actionLabel = UiText.StringResource(R.string.action_open_settings),
+            openAppSettingsOnAction = true,
+        )
 
     private fun deleteFavorite(favoriteId: String) {
         if (rejectIfTemporaryMode()) {
@@ -329,4 +386,10 @@ class HistoryViewModel @Inject constructor(
         }
         return true
     }
+
+    private data class PendingSendTarget(
+        val itemKey: String,
+        val target: WolTarget,
+        val alias: String,
+    )
 }

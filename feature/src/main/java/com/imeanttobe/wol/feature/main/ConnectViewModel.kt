@@ -6,13 +6,17 @@ import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.StorageMode
 import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.WolInputErrors
+import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
+import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveStorageModeUseCase
 import com.imeanttobe.wol.domain.usecase.SelectFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanResult
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
+import com.imeanttobe.wol.feature.R
+import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.WolMessageMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -39,6 +43,8 @@ class ConnectViewModel @Inject constructor(
 
     private val _effect = Channel<ConnectEffect>(Channel.BUFFERED)
     val effect: Flow<ConnectEffect> = _effect.receiveAsFlow()
+
+    private var pendingPermissionRequest: PendingConnectRequest? = null
 
     init {
         observeState()
@@ -76,7 +82,10 @@ class ConnectViewModel @Inject constructor(
                     current.copy(shouldSaveToFavorite = intent.checked)
                 }
             }
-            ConnectIntent.ClickConnect -> sendPacket()
+            ConnectIntent.ClickConnect -> sendCurrentTarget(allowPermissionPrompt = true)
+            is ConnectIntent.OnLocalNetworkPermissionResult -> {
+                handleLocalNetworkPermissionResult(intent.granted)
+            }
         }
     }
 
@@ -159,36 +168,49 @@ class ConnectViewModel @Inject constructor(
         }
     }
 
-    private fun sendPacket() {
+    private fun sendCurrentTarget(allowPermissionPrompt: Boolean) {
         val current = _uiState.value
-        if (current.isSending) {
+        if (current.isSending || pendingPermissionRequest != null) {
             return
         }
 
-        val selectedFavorite = if (current.mode == ConnectInputMode.FAVORITE) {
-            current.selectedFavorite ?: return
+        val request = if (current.mode == ConnectInputMode.FAVORITE) {
+            val selectedFavorite = current.selectedFavorite ?: return
+            PendingConnectRequest.FavoriteTarget(
+                target = selectedFavorite.target,
+                alias = selectedFavorite.alias,
+            )
         } else {
-            null
+            PendingConnectRequest.DirectInput(
+                input = WolTargetInput(
+                    macAddress = current.macInput,
+                    host = current.hostInput,
+                    port = current.portInput,
+                    alias = current.aliasInput,
+                ),
+                saveToFavorite = current.shouldSaveToFavorite && !current.isTemporaryMode,
+            )
         }
 
+        executeSend(request, allowPermissionPrompt = allowPermissionPrompt)
+    }
+
+    private fun executeSend(
+        request: PendingConnectRequest,
+        allowPermissionPrompt: Boolean,
+    ) {
         _uiState.update { it.copy(isSending = true) }
 
         viewModelScope.launch {
             val result = try {
-                if (selectedFavorite != null) {
-                    sendWakeOnLanUseCase(
-                        target = selectedFavorite.target,
-                        alias = selectedFavorite.alias,
+                when (request) {
+                    is PendingConnectRequest.FavoriteTarget -> sendWakeOnLanUseCase(
+                        target = request.target,
+                        alias = request.alias,
                     )
-                } else {
-                    sendWakeOnLanUseCase(
-                        input = WolTargetInput(
-                            macAddress = current.macInput,
-                            host = current.hostInput,
-                            port = current.portInput,
-                            alias = current.aliasInput,
-                        ),
-                        saveToFavorite = current.shouldSaveToFavorite && !current.isTemporaryMode,
+                    is PendingConnectRequest.DirectInput -> sendWakeOnLanUseCase(
+                        input = request.input,
+                        saveToFavorite = request.saveToFavorite,
                     )
                 }
             } catch (cancellationException: CancellationException) {
@@ -196,11 +218,34 @@ class ConnectViewModel @Inject constructor(
                 throw cancellationException
             }
 
-            handleSendResult(result)
+            handleSendResult(
+                result = result,
+                request = request,
+                allowPermissionPrompt = allowPermissionPrompt,
+            )
         }
     }
 
-    private suspend fun handleSendResult(result: SendWakeOnLanResult) {
+    private fun handleLocalNetworkPermissionResult(granted: Boolean) {
+        val pendingRequest = pendingPermissionRequest ?: return
+        pendingPermissionRequest = null
+        if (granted) {
+            if (_uiState.value.isSending) {
+                return
+            }
+            executeSend(pendingRequest, allowPermissionPrompt = false)
+        } else {
+            viewModelScope.launch {
+                _effect.send(localNetworkPermissionDeniedSnackbar())
+            }
+        }
+    }
+
+    private suspend fun handleSendResult(
+        result: SendWakeOnLanResult,
+        request: PendingConnectRequest,
+        allowPermissionPrompt: Boolean,
+    ) {
         when (result) {
             is SendWakeOnLanResult.ValidationFailed -> {
                 _uiState.update {
@@ -213,7 +258,16 @@ class ConnectViewModel @Inject constructor(
 
             is SendWakeOnLanResult.SendFailed -> {
                 _uiState.update { it.copy(isSending = false) }
-                _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(result.reason)))
+                if (result.reason == WolSendFailureReason.LocalNetworkPermissionRequired) {
+                    if (allowPermissionPrompt) {
+                        pendingPermissionRequest = request
+                        _effect.send(ConnectEffect.RequestLocalNetworkPermission)
+                    } else {
+                        _effect.send(localNetworkPermissionDeniedSnackbar())
+                    }
+                } else {
+                    _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(result.reason)))
+                }
             }
 
             is SendWakeOnLanResult.Sent -> {
@@ -239,9 +293,9 @@ class ConnectViewModel @Inject constructor(
                     }
                 }
 
-                val primaryMessage = result.warning?.let(WolMessageMapper::toMessage)
-                    ?: WolMessageMapper.toMessage(WolSendResult.Success)
-                _effect.send(ConnectEffect.ShowSnackbar(primaryMessage))
+                _effect.send(
+                    ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(WolSendResult.Success)),
+                )
 
                 result.favoriteSaveError?.let { error ->
                     _effect.send(ConnectEffect.ShowSnackbar(WolMessageMapper.toMessage(error)))
@@ -252,6 +306,13 @@ class ConnectViewModel @Inject constructor(
             }
         }
     }
+
+    private fun localNetworkPermissionDeniedSnackbar(): ConnectEffect.ShowSnackbar =
+        ConnectEffect.ShowSnackbar(
+            message = WolMessageMapper.toMessage(WolSendFailureReason.LocalNetworkPermissionRequired),
+            actionLabel = UiText.StringResource(R.string.action_open_settings),
+            openAppSettingsOnAction = true,
+        )
 
     private fun resolveSelectedFavoriteId(
         favorites: List<Favorite>,
@@ -264,5 +325,17 @@ class ConnectViewModel @Inject constructor(
             return preferredId
         }
         return favorites.first().id
+    }
+
+    private sealed interface PendingConnectRequest {
+        data class FavoriteTarget(
+            val target: WolTarget,
+            val alias: String,
+        ) : PendingConnectRequest
+
+        data class DirectInput(
+            val input: WolTargetInput,
+            val saveToFavorite: Boolean,
+        ) : PendingConnectRequest
     }
 }

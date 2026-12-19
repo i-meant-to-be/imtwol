@@ -18,8 +18,10 @@
     <string name="error_port_out_of_range">Enter a port between 1 and 65535.</string>
 
     <string name="wol_send_success">Magic packet sent.</string>
-    <string name="wol_send_warning_no_local_network">Magic packet sent, but it may not arrive because you are not connected to a local network (Wi-Fi).</string>
     <string name="error_send_no_network">No network connection. Check your connection and try again.</string>
+    <string name="error_send_local_network_unavailable">Connect to a local network (Wi-Fi) to send a broadcast packet, or enter a public IP or domain.</string>
+    <string name="error_send_local_network_permission_required">Local network access permission is required to wake devices on your local network. Allow it in app settings and try again.</string>
+    <string name="error_send_broadcast_permission_denied">Broadcast transmission was blocked by device network or VPN settings. Check your Wi-Fi and VPN settings and try again.</string>
     <string name="error_send_invalid_address">Invalid target address. Check the IP address or domain.</string>
     <string name="error_send_unknown_host">Domain not found. Check the address and network connection.</string>
     <string name="error_send_failed">Failed to send magic packet.</string>
@@ -60,6 +62,7 @@
     <string name="action_undo">Undo</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
+    <string name="action_open_settings">Open settings</string>
     <string name="action_navigate_back">Navigate back</string>
 
     <string name="connect_top_bar_title">Connection</string>

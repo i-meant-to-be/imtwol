@@ -76,6 +76,23 @@ class SubnetBroadcastCalculatorTest {
         assertFalse(SubnetBroadcastCalculator.isLocalBroadcastIpv4("172.32.0.255"))
     }
 
+    @Test
+    fun isLocalIpv4DetectsPrivateLinkLocalAndGlobalBroadcastAddresses() {
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("255.255.255.255"))
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("192.168.0.255"))
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("192.168.0.208"))
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("10.0.0.1"))
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("172.16.0.1"))
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("172.31.255.254"))
+        assertTrue(SubnetBroadcastCalculator.isLocalIpv4("169.254.10.20"))
+
+        assertFalse(SubnetBroadcastCalculator.isLocalIpv4("203.0.113.10"))
+        assertFalse(SubnetBroadcastCalculator.isLocalIpv4("8.8.8.8"))
+        assertFalse(SubnetBroadcastCalculator.isLocalIpv4("172.15.255.255"))
+        assertFalse(SubnetBroadcastCalculator.isLocalIpv4("172.32.0.1"))
+        assertFalse(SubnetBroadcastCalculator.isLocalIpv4("invalid"))
+    }
+
     private fun assertBroadcast(ip: String, prefix: Int, expected: String) {
         val calculated = SubnetBroadcastCalculator.calculate(ipv4Bytes(ip), prefix)
         assertEquals(expected, InetAddress.getByAddress(calculated).hostAddress)

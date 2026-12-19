@@ -6,7 +6,6 @@ import com.imeanttobe.wol.data.network.UdpMagicPacketSender
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import javax.inject.Inject
@@ -23,16 +22,21 @@ class WolPacketRepositoryImpl @Inject constructor(
             return WolSendResult.Failure(WolSendFailureReason.NoNetwork)
         }
 
-        val sendResult = magicPacketSender.send(target)
-        if (sendResult !is WolSendResult.Success) {
-            return sendResult
+        if (isLocalTarget(target) && !networkState.hasLocalNetworkPermission) {
+            return WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
         }
 
-        return if (isLocalBroadcastTarget(target) && !networkState.isLocalNetworkConnected) {
-            WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST)
-        } else {
-            WolSendResult.Success
+        if (isLocalBroadcastTarget(target) && !networkState.isLocalNetworkConnected) {
+            return WolSendResult.Failure(WolSendFailureReason.LocalNetworkUnavailable)
         }
+
+        return magicPacketSender.send(target)
+    }
+
+    private fun isLocalTarget(target: WolTarget): Boolean = when (val host = target.host) {
+        TargetHost.Broadcast -> true
+        is TargetHost.Ipv4 -> SubnetBroadcastCalculator.isLocalIpv4(host.address)
+        is TargetHost.Domain -> false
     }
 
     private fun isLocalBroadcastTarget(target: WolTarget): Boolean = when (val host = target.host) {

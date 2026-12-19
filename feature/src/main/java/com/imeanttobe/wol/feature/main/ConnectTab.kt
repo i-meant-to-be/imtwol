@@ -1,5 +1,9 @@
 package com.imeanttobe.wol.feature.main
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +36,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -65,9 +71,12 @@ import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.WolTargetFormatter
+import com.imeanttobe.wol.feature.common.openAppDetailsSettings
 import com.imeanttobe.wol.feature.component.TemporaryModeBanner
 import com.imeanttobe.wol.feature.component.WolTargetInputForm
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private val CONNECT_BUTTON_SIZE = 136.dp
 private val CONNECT_BUTTON_ICON_SIZE = 48.dp
@@ -82,17 +91,39 @@ private val CONNECT_BUTTON_DISABLED_ELEVATION = 4.dp
 
 @Composable
 fun ConnectTab(
-    onShowSnackbar: suspend (UiText) -> Unit,
+    onShowSnackbar: suspend (message: UiText, actionLabel: UiText?) -> SnackbarResult,
     modifier: Modifier = Modifier,
     viewModel: ConnectViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted))
+    }
 
     LaunchedEffect(viewModel) {
+        var snackbarJob: Job? = null
         viewModel.effect.collect { effect ->
             when (effect) {
-                is ConnectEffect.ShowSnackbar -> currentOnShowSnackbar(effect.message)
+                is ConnectEffect.ShowSnackbar -> {
+                    snackbarJob?.cancel()
+                    snackbarJob = launch {
+                        val result = currentOnShowSnackbar(effect.message, effect.actionLabel)
+                        if (result == SnackbarResult.ActionPerformed && effect.openAppSettingsOnAction) {
+                            context.openAppDetailsSettings()
+                        }
+                    }
+                }
+                ConnectEffect.RequestLocalNetworkPermission -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                        permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    } else {
+                        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = false))
+                    }
+                }
             }
         }
     }

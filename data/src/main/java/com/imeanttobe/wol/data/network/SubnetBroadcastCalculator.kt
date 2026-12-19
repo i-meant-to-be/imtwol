@@ -91,11 +91,30 @@ object SubnetBroadcastCalculator {
         if (b0 == 255 && b1 == 255 && b2 == 255 && b3 == 255) return true
         if (b3 != 255) return false
 
-        return b0 == 10 ||
+        return isPrivateOrLinkLocalIpv4(b0, b1)
+    }
+
+    fun isLocalIpv4(address: String): Boolean {
+        val bytes = parseIpv4AddressBytes(address) ?: return false
+        return isLocalIpv4(bytes)
+    }
+
+    fun isLocalIpv4(bytes: ByteArray): Boolean {
+        if (bytes.size != IPV4_BYTE_LENGTH) return false
+        val b0 = bytes[0].toInt() and 0xFF
+        val b1 = bytes[1].toInt() and 0xFF
+        val b2 = bytes[2].toInt() and 0xFF
+        val b3 = bytes[3].toInt() and 0xFF
+
+        if (b0 == 255 && b1 == 255 && b2 == 255 && b3 == 255) return true
+        return isPrivateOrLinkLocalIpv4(b0, b1)
+    }
+
+    private fun isPrivateOrLinkLocalIpv4(b0: Int, b1: Int): Boolean =
+        b0 == 10 ||
             (b0 == 172 && b1 in 16..31) ||
             (b0 == 192 && b1 == 168) ||
             (b0 == 169 && b1 == 254)
-    }
 
     fun isUsableBroadcastAddress(address: InetAddress?): Boolean {
         if (address !is Inet4Address) return false

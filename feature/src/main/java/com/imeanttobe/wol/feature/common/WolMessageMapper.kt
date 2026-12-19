@@ -11,7 +11,6 @@ import com.imeanttobe.wol.domain.model.TemporaryFallbackReason
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.feature.R
 
 object WolMessageMapper {
@@ -31,18 +30,18 @@ object WolMessageMapper {
 
     fun toMessage(result: WolSendResult): UiText = when (result) {
         WolSendResult.Success -> UiText.StringResource(R.string.wol_send_success)
-        is WolSendResult.SuccessWithWarning -> toMessage(result.warning)
         is WolSendResult.Failure -> toMessage(result.reason)
-    }
-
-    fun toMessage(warning: WolSendWarning): UiText = when (warning) {
-        WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST ->
-            UiText.StringResource(R.string.wol_send_warning_no_local_network)
     }
 
     fun toMessage(reason: WolSendFailureReason): UiText = when (reason) {
         WolSendFailureReason.NoNetwork ->
             UiText.StringResource(R.string.error_send_no_network)
+        WolSendFailureReason.LocalNetworkUnavailable ->
+            UiText.StringResource(R.string.error_send_local_network_unavailable)
+        WolSendFailureReason.LocalNetworkPermissionRequired ->
+            UiText.StringResource(R.string.error_send_local_network_permission_required)
+        WolSendFailureReason.BroadcastPermissionDenied ->
+            UiText.StringResource(R.string.error_send_broadcast_permission_denied)
         WolSendFailureReason.InvalidAddress ->
             UiText.StringResource(R.string.error_send_invalid_address)
         WolSendFailureReason.UnknownHost ->

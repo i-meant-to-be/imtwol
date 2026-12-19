@@ -48,8 +48,16 @@ sealed interface ConnectIntent {
     data class ToggleSaveToFavorite(val checked: Boolean) : ConnectIntent
 
     data object ClickConnect : ConnectIntent
+
+    data class OnLocalNetworkPermissionResult(val granted: Boolean) : ConnectIntent
 }
 
 sealed interface ConnectEffect {
-    data class ShowSnackbar(val message: UiText) : ConnectEffect
+    data class ShowSnackbar(
+        val message: UiText,
+        val actionLabel: UiText? = null,
+        val openAppSettingsOnAction: Boolean = false,
+    ) : ConnectEffect
+
+    data object RequestLocalNetworkPermission : ConnectEffect
 }

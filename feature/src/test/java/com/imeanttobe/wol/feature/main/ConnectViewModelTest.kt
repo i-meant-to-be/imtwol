@@ -13,7 +13,6 @@ import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
@@ -280,9 +279,7 @@ class ConnectViewModelTest {
             ),
         )
         val packetRepository = FakeWolPacketRepository(
-            sendHandler = {
-                WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST)
-            },
+            sendHandler = { WolSendResult.Success },
         )
         val viewModel = createViewModel(storageRepository, packetRepository)
         val effects = mutableListOf<ConnectEffect>()
@@ -311,7 +308,7 @@ class ConnectViewModelTest {
         assertEquals(
             listOf(
                 ConnectEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.wol_send_warning_no_local_network),
+                    UiText.StringResource(R.string.wol_send_success),
                 ),
             ),
             effects,
@@ -387,6 +384,146 @@ class ConnectViewModelTest {
             listOf(ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.error_send_no_network))),
             effects,
         )
+
+        collectJob.cancel()
+    }
+
+    @Test
+    fun localNetworkPermissionRequiredRequestsPermissionAndRetriesOnceWhenGranted() = runTest(mainDispatcher) {
+        var attempt = 0
+        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+        val packetRepository = FakeWolPacketRepository(
+            sendHandler = {
+                attempt += 1
+                if (attempt == 1) {
+                    WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+                } else {
+                    WolSendResult.Success
+                }
+            },
+        )
+        val viewModel = createViewModel(storageRepository, packetRepository)
+        val effects = mutableListOf<ConnectEffect>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect { effects.add(it) }
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+        viewModel.onIntent(ConnectIntent.ClickConnect)
+        advanceUntilIdle()
+
+        assertEquals(listOf(ConnectEffect.RequestLocalNetworkPermission), effects)
+        assertEquals(1, packetRepository.sentTargets.size)
+
+        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(2, packetRepository.sentTargets.size)
+        assertEquals(
+            listOf(
+                ConnectEffect.RequestLocalNetworkPermission,
+                ConnectEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
+            ),
+            effects,
+        )
+
+        collectJob.cancel()
+    }
+
+    @Test
+    fun localNetworkPermissionDeniedOrStillMissingShowsOpenSettingsSnackbarWithoutLooping() = runTest(mainDispatcher) {
+        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+        val packetRepository = FakeWolPacketRepository(
+            sendHandler = { WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired) },
+        )
+        val viewModel = createViewModel(storageRepository, packetRepository)
+        val effects = mutableListOf<ConnectEffect>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect { effects.add(it) }
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:FF"))
+        viewModel.onIntent(ConnectIntent.ClickConnect)
+        advanceUntilIdle()
+        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = false))
+        advanceUntilIdle()
+
+        val expectedSettingsSnackbar = ConnectEffect.ShowSnackbar(
+            message = UiText.StringResource(R.string.error_send_local_network_permission_required),
+            actionLabel = UiText.StringResource(R.string.action_open_settings),
+            openAppSettingsOnAction = true,
+        )
+        assertEquals(
+            listOf(
+                ConnectEffect.RequestLocalNetworkPermission,
+                expectedSettingsSnackbar,
+            ),
+            effects,
+        )
+
+        // If retry after granted still reports permission missing, show settings snackbar instead of looping.
+        effects.clear()
+        viewModel.onIntent(ConnectIntent.ClickConnect)
+        advanceUntilIdle()
+        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                ConnectEffect.RequestLocalNetworkPermission,
+                expectedSettingsSnackbar,
+            ),
+            effects,
+        )
+
+        collectJob.cancel()
+    }
+
+    @Test
+    fun pendingPermissionGuardsDoubleTapAndRetriesOriginalTargetSnapshot() = runTest(mainDispatcher) {
+        var attempt = 0
+        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+        val packetRepository = FakeWolPacketRepository(
+            sendHandler = {
+                attempt += 1
+                if (attempt == 1) {
+                    WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+                } else {
+                    WolSendResult.Success
+                }
+            },
+        )
+        val viewModel = createViewModel(storageRepository, packetRepository)
+        val effects = mutableListOf<ConnectEffect>()
+        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect { effects.add(it) }
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:01"))
+        viewModel.onIntent(ConnectIntent.ClickConnect)
+        advanceUntilIdle()
+
+        // Double-tap while permission prompt is pending must be ignored.
+        viewModel.onIntent(ConnectIntent.ClickConnect)
+        // Changing fields while awaiting permission must not alter the retried target snapshot.
+        viewModel.onIntent(ConnectIntent.ChangeMac("AA:BB:CC:DD:EE:99"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(ConnectEffect.RequestLocalNetworkPermission), effects)
+        assertEquals(1, packetRepository.sentTargets.size)
+
+        viewModel.onIntent(ConnectIntent.OnLocalNetworkPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(2, packetRepository.sentTargets.size)
+        assertEquals("AA:BB:CC:DD:EE:01", packetRepository.sentTargets[0].macAddress)
+        assertEquals("AA:BB:CC:DD:EE:01", packetRepository.sentTargets[1].macAddress)
 
         collectJob.cancel()
     }

@@ -13,7 +13,6 @@ import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
@@ -117,7 +116,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun oneTapSendFavoriteAndHistoryHandlesSuccessWarningFailureAndGuardsDoubleTap() = runTest(mainDispatcher) {
+    fun oneTapSendFavoriteAndHistoryHandlesSuccessFailureAndGuardsDoubleTap() = runTest(mainDispatcher) {
         val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
         val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
         val storageRepository = FakeWolStorageRepository(
@@ -144,14 +143,14 @@ class HistoryViewModelTest {
         runCurrent()
         assertEquals(1, packetRepository.sentTargets.size)
 
-        gate.complete(WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST))
+        gate.complete(WolSendResult.Success)
         advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.sendingItemKey)
         assertEquals(
             listOf(
                 HistoryEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.wol_send_warning_no_local_network),
+                    UiText.StringResource(R.string.wol_send_success),
                 ),
             ),
             effects,
@@ -179,6 +178,132 @@ class HistoryViewModelTest {
 
         effectJob.cancel()
         failureJob.cancel()
+    }
+
+    @Test
+    fun oneTapSendHandlesLocalNetworkPermissionGrantRetryAndDenyOpenSettingsSnackbar() = runTest(mainDispatcher) {
+        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+        val storageRepository = FakeWolStorageRepository(
+            initialSnapshot = AppSnapshot(
+                favorites = listOf(favorite),
+                histories = listOf(history),
+            ),
+        )
+        var shouldFailPermission = true
+        val packetRepository = FakeWolPacketRepository {
+            if (shouldFailPermission) {
+                WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+            } else {
+                WolSendResult.Success
+            }
+        }
+        val viewModel = createViewModel(storageRepository, packetRepository)
+        val effects = mutableListOf<HistoryEffect>()
+        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect(effects::add)
+        }
+
+        advanceUntilIdle()
+
+        // Favorite send: permission requested -> granted -> retried once and succeeds.
+        viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
+        advanceUntilIdle()
+        assertEquals(listOf(HistoryEffect.RequestLocalNetworkPermission), effects)
+
+        shouldFailPermission = false
+        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
+        advanceUntilIdle()
+        assertEquals(
+            listOf(
+                HistoryEffect.RequestLocalNetworkPermission,
+                HistoryEffect.ShowSnackbar(UiText.StringResource(R.string.wol_send_success)),
+            ),
+            effects,
+        )
+
+        // History send: permission denied -> shows Open settings snackbar.
+        effects.clear()
+        shouldFailPermission = true
+        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+        advanceUntilIdle()
+        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = false))
+        advanceUntilIdle()
+
+        val expectedSettingsSnackbar = HistoryEffect.ShowSnackbar(
+            message = UiText.StringResource(R.string.error_send_local_network_permission_required),
+            actionLabel = UiText.StringResource(R.string.action_open_settings),
+            openAppSettingsOnAction = true,
+        )
+        assertEquals(
+            listOf(
+                HistoryEffect.RequestLocalNetworkPermission,
+                expectedSettingsSnackbar,
+            ),
+            effects,
+        )
+
+        // If retry after granted still reports missing permission, emit settings snackbar without looping.
+        effects.clear()
+        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+        advanceUntilIdle()
+        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                HistoryEffect.RequestLocalNetworkPermission,
+                expectedSettingsSnackbar,
+            ),
+            effects,
+        )
+
+        effectJob.cancel()
+    }
+
+    @Test
+    fun pendingPermissionInHistoryIgnoresSecondItemTapUntilResolved() = runTest(mainDispatcher) {
+        val favorite = createFavorite(id = "fav-1", mac = "AA:BB:CC:DD:EE:01", alias = "Desktop")
+        val history = createHistory(id = "hist-1", mac = "11:22:33:44:55:66", alias = "Lab", sentAt = 2_000L)
+        val storageRepository = FakeWolStorageRepository(
+            initialSnapshot = AppSnapshot(
+                favorites = listOf(favorite),
+                histories = listOf(history),
+            ),
+        )
+        var shouldFailPermission = true
+        val packetRepository = FakeWolPacketRepository {
+            if (shouldFailPermission) {
+                WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired)
+            } else {
+                WolSendResult.Success
+            }
+        }
+        val viewModel = createViewModel(storageRepository, packetRepository)
+        val effects = mutableListOf<HistoryEffect>()
+        val effectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effect.collect(effects::add)
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onIntent(HistoryIntent.ClickSendFavorite(favorite.id))
+        advanceUntilIdle()
+        viewModel.onIntent(HistoryIntent.ClickSendHistory(history.id))
+        advanceUntilIdle()
+
+        assertEquals(1, packetRepository.sentTargets.size)
+        assertEquals(listOf(HistoryEffect.RequestLocalNetworkPermission), effects)
+
+        shouldFailPermission = false
+        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
+        advanceUntilIdle()
+
+        assertEquals(2, packetRepository.sentTargets.size)
+        assertEquals(favorite.target, packetRepository.sentTargets[0])
+        assertEquals(favorite.target, packetRepository.sentTargets[1])
+
+        effectJob.cancel()
     }
 
     @Test

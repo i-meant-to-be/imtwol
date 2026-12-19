@@ -1,5 +1,9 @@
 package com.imeanttobe.wol.feature.main
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +42,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +65,7 @@ import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.WolMessageMapper
 import com.imeanttobe.wol.feature.common.WolTargetFormatter
 import com.imeanttobe.wol.feature.common.asString
+import com.imeanttobe.wol.feature.common.openAppDetailsSettings
 import com.imeanttobe.wol.feature.component.TemporaryModeBanner
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 import kotlinx.coroutines.Job
@@ -83,9 +89,15 @@ fun HistoryTab(
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
     val currentOnFocusFavoritesConsumed by rememberUpdatedState(onFocusFavoritesConsumed)
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted))
+    }
 
     LaunchedEffect(focusFavoritesRequestId) {
         if (focusFavoritesRequestId > 0) {
@@ -102,9 +114,23 @@ fun HistoryTab(
                     snackbarJob?.cancel()
                     snackbarJob = launch {
                         val result = currentOnShowSnackbar(effect.message, effect.actionLabel)
-                        if (result == SnackbarResult.ActionPerformed && effect.undoAction != null) {
-                            viewModel.onIntent(HistoryIntent.PerformUndo(effect.undoAction))
+                        if (result == SnackbarResult.ActionPerformed) {
+                            when {
+                                effect.undoAction != null -> {
+                                    viewModel.onIntent(HistoryIntent.PerformUndo(effect.undoAction))
+                                }
+                                effect.openAppSettingsOnAction -> {
+                                    context.openAppDetailsSettings()
+                                }
+                            }
                         }
+                    }
+                }
+                HistoryEffect.RequestLocalNetworkPermission -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                        permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    } else {
+                        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = false))
                     }
                 }
                 is HistoryEffect.NavigateToFavoriteAdd -> {
