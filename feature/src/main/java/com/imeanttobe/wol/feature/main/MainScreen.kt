@@ -83,11 +83,12 @@ fun MainScreen(
                     snackbarHostState.showSnackbar(
                         message = message.asString(context),
                         actionLabel = actionLabel?.asString(context),
-                        duration = if (actionLabel != null) {
-                            SnackbarDuration.Long
-                        } else {
-                            SnackbarDuration.Short
-                        },
+                        duration =
+                            if (actionLabel != null) {
+                                SnackbarDuration.Long
+                            } else {
+                                SnackbarDuration.Short
+                            },
                     )
                 },
             )
@@ -99,11 +100,12 @@ fun MainScreen(
                     snackbarHostState.showSnackbar(
                         message = message.asString(context),
                         actionLabel = actionLabel?.asString(context),
-                        duration = if (actionLabel != null) {
-                            SnackbarDuration.Long
-                        } else {
-                            SnackbarDuration.Short
-                        },
+                        duration =
+                            if (actionLabel != null) {
+                                SnackbarDuration.Long
+                            } else {
+                                SnackbarDuration.Short
+                            },
                     )
                 },
                 onNavigateToFavoriteAdd = onNavigateToFavoriteAdd,
@@ -147,11 +149,12 @@ fun MainContent(
                         maxLines = 1,
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ImtwolTheme.colors.background,
-                    scrolledContainerColor = ImtwolTheme.colors.background,
-                    titleContentColor = ImtwolTheme.colors.onBackground,
-                ),
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = ImtwolTheme.colors.background,
+                        scrolledContainerColor = ImtwolTheme.colors.background,
+                        titleContentColor = ImtwolTheme.colors.onBackground,
+                    ),
             )
         },
         snackbarHost = {
@@ -168,11 +171,12 @@ fun MainContent(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
         ) {
             when (selectedTab) {
                 MainTab.CONNECT -> connectContent()
@@ -183,16 +187,18 @@ fun MainContent(
     }
 }
 
-private val MainPreviewFavorite = Favorite(
-    id = "preview-fav-1",
-    target = WolTarget(
-        macAddress = "AA:BB:CC:DD:EE:FF",
-        host = TargetHost.Broadcast,
-        port = 9,
-    ),
-    alias = "Home desktop",
-    createdAtEpochMillis = 1_000L,
-)
+private val MainPreviewFavorite =
+    Favorite(
+        id = "preview-fav-1",
+        target =
+            WolTarget(
+                macAddress = "AA:BB:CC:DD:EE:FF",
+                host = TargetHost.Broadcast,
+                port = 9,
+            ),
+        alias = "Home desktop",
+        createdAtEpochMillis = 1_000L,
+    )
 
 @Preview(name = "Main Connect Light (EN)", locale = "en", showBackground = true)
 @Preview(name = "Main Connect Light (KO)", locale = "ko", showBackground = true)
@@ -205,11 +211,12 @@ private fun MainContentConnectLightPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             connectContent = {
                 ConnectContent(
-                    uiState = ConnectUiState(
-                        mode = ConnectInputMode.FAVORITE,
-                        favorites = listOf(MainPreviewFavorite),
-                        selectedFavoriteId = MainPreviewFavorite.id,
-                    ),
+                    uiState =
+                        ConnectUiState(
+                            mode = ConnectInputMode.FAVORITE,
+                            favorites = listOf(MainPreviewFavorite),
+                            selectedFavoriteId = MainPreviewFavorite.id,
+                        ),
                     onIntent = {},
                 )
             },
@@ -229,10 +236,11 @@ private fun MainContentConnectDarkPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             connectContent = {
                 ConnectContent(
-                    uiState = ConnectUiState(
-                        mode = ConnectInputMode.DIRECT_INPUT,
-                        macInput = "AA:BB:CC:DD:EE:FF",
-                    ),
+                    uiState =
+                        ConnectUiState(
+                            mode = ConnectInputMode.DIRECT_INPUT,
+                            macInput = "AA:BB:CC:DD:EE:FF",
+                        ),
                     onIntent = {},
                 )
             },
@@ -253,11 +261,12 @@ private fun MainContentHistoryLightPreview() {
             connectContent = {},
             historyContent = {
                 HistoryContent(
-                    uiState = HistoryUiState(
-                        selectedSegment = HistorySegment.FAVORITES,
-                        favorites = listOf(MainPreviewFavorite),
-                        favoriteTargets = setOf(MainPreviewFavorite.target),
-                    ),
+                    uiState =
+                        HistoryUiState(
+                            selectedSegment = HistorySegment.FAVORITES,
+                            favorites = listOf(MainPreviewFavorite),
+                            favoriteTargets = setOf(MainPreviewFavorite.target),
+                        ),
                     onIntent = {},
                 )
             },
@@ -278,11 +287,12 @@ private fun MainContentSettingsLightPreview() {
             historyContent = {},
             settingsContent = {
                 SettingsContent(
-                    uiState = SettingsUiState(
-                        themeMode = ThemeMode.SYSTEM,
-                        appLanguage = AppLanguage.SYSTEM,
-                        historyCount = 3,
-                    ),
+                    uiState =
+                        SettingsUiState(
+                            themeMode = ThemeMode.SYSTEM,
+                            appLanguage = AppLanguage.SYSTEM,
+                            historyCount = 3,
+                        ),
                     appVersionName = "1.0",
                     onIntent = {},
                 )

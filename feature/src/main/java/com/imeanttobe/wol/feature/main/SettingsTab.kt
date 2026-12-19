@@ -77,9 +77,10 @@ fun SettingsTab(
             when (effect) {
                 is SettingsEffect.ShowSnackbar -> {
                     snackbarJob?.cancel()
-                    snackbarJob = launch {
-                        currentOnShowSnackbar(effect.message)
-                    }
+                    snackbarJob =
+                        launch {
+                            currentOnShowSnackbar(effect.message)
+                        }
                 }
             }
         }
@@ -100,24 +101,27 @@ fun SettingsContent(
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val themeSubtitle = if (uiState.isTemporaryMode) {
-        stringResource(R.string.settings_temporary_mode_unavailable)
-    } else {
-        WolMessageMapper.toLabel(uiState.themeMode).asString()
-    }
+    val themeSubtitle =
+        if (uiState.isTemporaryMode) {
+            stringResource(R.string.settings_temporary_mode_unavailable)
+        } else {
+            WolMessageMapper.toLabel(uiState.themeMode).asString()
+        }
     val languageSubtitle = WolMessageMapper.toLabel(uiState.appLanguage).asString()
-    val clearHistoriesSubtitle = when {
-        uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
-        uiState.historyCount <= 0 -> stringResource(R.string.settings_clear_histories_empty)
-        else -> stringResource(R.string.settings_clear_histories_count, uiState.historyCount)
-    }
+    val clearHistoriesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.historyCount <= 0 -> stringResource(R.string.settings_clear_histories_empty)
+            else -> stringResource(R.string.settings_clear_histories_count, uiState.historyCount)
+        }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 16.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (uiState.isTemporaryMode) {
@@ -236,7 +240,9 @@ fun SettingsContent(
             )
         }
 
-        null -> Unit
+        null -> {
+            Unit
+        }
     }
 }
 
@@ -281,27 +287,31 @@ private fun SettingsActionRow(
     modifier: Modifier = Modifier,
     isDestructive: Boolean = false,
 ) {
-    val titleColor = when {
-        !enabled -> ImtwolTheme.colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA)
-        isDestructive -> ImtwolTheme.colors.error
-        else -> ImtwolTheme.colors.onBackground
-    }
-    val subtitleColor = if (enabled) {
-        ImtwolTheme.colors.onBackgroundMuted
-    } else {
-        ImtwolTheme.colors.onBackgroundMuted.copy(alpha = DISABLED_CONTENT_ALPHA)
-    }
-    val iconColor = if (enabled) {
-        ImtwolTheme.colors.onBackgroundMuted
-    } else {
-        ImtwolTheme.colors.onBackgroundMuted.copy(alpha = DISABLED_CONTENT_ALPHA)
-    }
+    val titleColor =
+        when {
+            !enabled -> ImtwolTheme.colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA)
+            isDestructive -> ImtwolTheme.colors.error
+            else -> ImtwolTheme.colors.onBackground
+        }
+    val subtitleColor =
+        if (enabled) {
+            ImtwolTheme.colors.onBackgroundMuted
+        } else {
+            ImtwolTheme.colors.onBackgroundMuted.copy(alpha = DISABLED_CONTENT_ALPHA)
+        }
+    val iconColor =
+        if (enabled) {
+            ImtwolTheme.colors.onBackgroundMuted
+        } else {
+            ImtwolTheme.colors.onBackgroundMuted.copy(alpha = DISABLED_CONTENT_ALPHA)
+        }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -340,9 +350,10 @@ private fun SettingsInfoRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -383,33 +394,41 @@ private fun <T> SingleChoiceSettingsDialog(
         },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .selectableGroup(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .selectableGroup(),
             ) {
                 options.forEach { option ->
                     val isSelected = option == selectedOption
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = isSelected,
-                                onClick = { onSelectOption(option) },
-                                role = Role.RadioButton,
-                            )
-                            .padding(vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = isSelected,
+                                    onClick = { onSelectOption(option) },
+                                    role = Role.RadioButton,
+                                ).padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
                             selected = isSelected,
                             onClick = null,
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = ImtwolTheme.colors.brand,
-                                unselectedColor = ImtwolTheme.colors.border,
-                                disabledSelectedColor = ImtwolTheme.colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA),
-                                disabledUnselectedColor = ImtwolTheme.colors.border.copy(alpha = DISABLED_CONTENT_ALPHA),
-                            ),
+                            colors =
+                                RadioButtonDefaults.colors(
+                                    selectedColor = ImtwolTheme.colors.brand,
+                                    unselectedColor = ImtwolTheme.colors.border,
+                                    disabledSelectedColor =
+                                        ImtwolTheme.colors.onBackground.copy(
+                                            alpha = DISABLED_CONTENT_ALPHA,
+                                        ),
+                                    disabledUnselectedColor =
+                                        ImtwolTheme.colors.border.copy(
+                                            alpha = DISABLED_CONTENT_ALPHA,
+                                        ),
+                                ),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -444,10 +463,11 @@ private fun ClearHistoriesConfirmDialog(
                 onDismiss()
             }
         },
-        properties = DialogProperties(
-            dismissOnBackPress = !isClearing,
-            dismissOnClickOutside = !isClearing,
-        ),
+        properties =
+            DialogProperties(
+                dismissOnBackPress = !isClearing,
+                dismissOnClickOutside = !isClearing,
+            ),
         title = {
             Text(
                 text = stringResource(R.string.settings_clear_histories_dialog_title),
@@ -464,9 +484,10 @@ private fun ClearHistoriesConfirmDialog(
             TextButton(
                 onClick = onConfirm,
                 enabled = !isClearing,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = ImtwolTheme.colors.error,
-                ),
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = ImtwolTheme.colors.error,
+                    ),
             ) {
                 Text(
                     text = stringResource(R.string.settings_clear_histories_confirm),
@@ -523,7 +544,9 @@ private fun RawDocumentDialog(
 }
 
 @Composable
-private fun rememberRawText(@RawRes resId: Int): String {
+private fun rememberRawText(
+    @RawRes resId: Int,
+): String {
     val resources = LocalResources.current
     val locale = LocalLocale.current
     return remember(resId, resources, locale) {
@@ -586,9 +609,10 @@ private fun ScrollableInfoDialog(
         },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = content,
             )
@@ -635,11 +659,12 @@ private fun InfoArticleSection(
 private fun SettingsContentLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         SettingsContent(
-            uiState = SettingsUiState(
-                themeMode = ThemeMode.SYSTEM,
-                appLanguage = AppLanguage.SYSTEM,
-                historyCount = 12,
-            ),
+            uiState =
+                SettingsUiState(
+                    themeMode = ThemeMode.SYSTEM,
+                    appLanguage = AppLanguage.SYSTEM,
+                    historyCount = 12,
+                ),
             appVersionName = "1.0",
             onIntent = {},
         )
@@ -651,11 +676,12 @@ private fun SettingsContentLightPreview() {
 private fun SettingsContentDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         SettingsContent(
-            uiState = SettingsUiState(
-                themeMode = ThemeMode.DARK,
-                appLanguage = AppLanguage.KOREAN,
-                historyCount = 0,
-            ),
+            uiState =
+                SettingsUiState(
+                    themeMode = ThemeMode.DARK,
+                    appLanguage = AppLanguage.KOREAN,
+                    historyCount = 0,
+                ),
             appVersionName = "1.0",
             onIntent = {},
         )
@@ -667,12 +693,13 @@ private fun SettingsContentDarkPreview() {
 private fun SettingsContentTemporaryModePreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         SettingsContent(
-            uiState = SettingsUiState(
-                themeMode = ThemeMode.SYSTEM,
-                appLanguage = AppLanguage.ENGLISH,
-                historyCount = 0,
-                isTemporaryMode = true,
-            ),
+            uiState =
+                SettingsUiState(
+                    themeMode = ThemeMode.SYSTEM,
+                    appLanguage = AppLanguage.ENGLISH,
+                    historyCount = 0,
+                    isTemporaryMode = true,
+                ),
             appVersionName = "1.0",
             onIntent = {},
         )
@@ -684,10 +711,11 @@ private fun SettingsContentTemporaryModePreview() {
 private fun SettingsClearHistoriesDialogPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         SettingsContent(
-            uiState = SettingsUiState(
-                historyCount = 5,
-                activeDialog = SettingsDialog.ClearHistoriesConfirm,
-            ),
+            uiState =
+                SettingsUiState(
+                    historyCount = 5,
+                    activeDialog = SettingsDialog.ClearHistoriesConfirm,
+                ),
             appVersionName = "1.0",
             onIntent = {},
         )
@@ -699,9 +727,10 @@ private fun SettingsClearHistoriesDialogPreview() {
 private fun SettingsWolGuideDialogPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         SettingsContent(
-            uiState = SettingsUiState(
-                activeDialog = SettingsDialog.WolGuide,
-            ),
+            uiState =
+                SettingsUiState(
+                    activeDialog = SettingsDialog.WolGuide,
+                ),
             appVersionName = "1.0",
             onIntent = {},
         )
