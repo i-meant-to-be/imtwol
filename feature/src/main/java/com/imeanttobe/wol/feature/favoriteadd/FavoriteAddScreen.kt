@@ -21,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -51,6 +50,7 @@ import com.imeanttobe.wol.domain.model.WolInputErrors
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.asString
+import com.imeanttobe.wol.feature.component.ImtwolSnackbarHost
 import com.imeanttobe.wol.feature.component.TemporaryModeBanner
 import com.imeanttobe.wol.feature.component.WolTargetInputForm
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
@@ -147,7 +147,7 @@ fun FavoriteAddContent(
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
+            ImtwolSnackbarHost(hostState = snackbarHostState)
         },
     ) { innerPadding ->
         Box(
