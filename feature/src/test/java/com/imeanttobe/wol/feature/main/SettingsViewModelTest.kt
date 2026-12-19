@@ -62,319 +62,345 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun observesThemeModeAppLanguageHistoryCountAndStorageMode() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                themeMode = ThemeMode.DARK,
-                histories = listOf(createHistory("hist-1"), createHistory("hist-2")),
-            ),
-        )
-        val languageRepository = FakeAppLanguageRepository(AppLanguage.KOREAN)
-        val viewModel = createViewModel(storageRepository, languageRepository)
-
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertEquals(ThemeMode.DARK, state.themeMode)
-        assertEquals(AppLanguage.KOREAN, state.appLanguage)
-        assertEquals(2, state.historyCount)
-        assertFalse(state.isTemporaryMode)
-        assertTrue(state.canModifyStorage)
-        assertTrue(state.canClearHistories)
-    }
-
-    @Test
-    fun selectingThemeUpdatesStorageAndSkipsRedundantWriteForSameTheme() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(themeMode = ThemeMode.SYSTEM),
-        )
-        val viewModel = createViewModel(storageRepository)
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.ClickThemeSetting)
-        assertEquals(SettingsDialog.ThemeSelection, viewModel.uiState.value.activeDialog)
-
-        viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.SYSTEM))
-        advanceUntilIdle()
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(0, storageRepository.updateCallCount)
-
-        viewModel.onIntent(SettingsIntent.ClickThemeSetting)
-        viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.DARK))
-        advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(1, storageRepository.updateCallCount)
-        assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
-    }
-
-    @Test
-    fun themeUpdateIoFailureEmitsErrorSnackbar() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            forcedWriteError = StorageWriteError.StorageIoFailure("disk error"),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<SettingsEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.LIGHT))
-        advanceUntilIdle()
-
-        assertEquals(
-            listOf(SettingsEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure))),
-            effects,
-        )
-        collectJob.cancel()
-    }
-
-    @Test
-    fun selectingAppLanguageUpdatesRepositoryAndSkipsSameSelection() = runTest(mainDispatcher) {
-        val languageRepository = FakeAppLanguageRepository(AppLanguage.SYSTEM)
-        val viewModel = createViewModel(languageRepository = languageRepository)
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
-        assertEquals(SettingsDialog.LanguageSelection, viewModel.uiState.value.activeDialog)
-
-        viewModel.onIntent(SettingsIntent.SelectAppLanguage(AppLanguage.SYSTEM))
-        advanceUntilIdle()
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(0, languageRepository.updateCallCount)
-
-        viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
-        viewModel.onIntent(SettingsIntent.SelectAppLanguage(AppLanguage.ENGLISH))
-        advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(1, languageRepository.updateCallCount)
-        assertEquals(AppLanguage.ENGLISH, viewModel.uiState.value.appLanguage)
-    }
-
-    @Test
-    fun clearingHistoriesRequiresConfirmationPreservesFavoritesAndGuardsDoubleTap() = runTest(mainDispatcher) {
-        val favorite = createFavorite("fav-1")
-        val gate = CompletableDeferred<Unit>()
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(
-                favorites = listOf(favorite),
-                histories = listOf(createHistory("hist-1"), createHistory("hist-2")),
-            ),
-            updateGate = gate,
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<SettingsEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-        assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
-
-        viewModel.onIntent(SettingsIntent.DismissDialog)
-        assertNull(viewModel.uiState.value.activeDialog)
-
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-        viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
-        viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
-        viewModel.onIntent(SettingsIntent.DismissDialog)
-        runCurrent()
-
-        assertTrue(viewModel.uiState.value.isClearingHistories)
-        assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
-        assertEquals(1, storageRepository.updateCallCount)
-
-        gate.complete(Unit)
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.isClearingHistories)
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(0, viewModel.uiState.value.historyCount)
-        assertEquals(listOf(favorite), storageRepository.currentSnapshot.favorites)
-        assertEquals(
-            listOf(
-                SettingsEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.settings_clear_histories_success),
-                ),
-            ),
-            effects,
-        )
-        collectJob.cancel()
-    }
-
-    @Test
-    fun clickingClearHistoriesWhenEmptyDoesNotOpenDialog() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
-        val viewModel = createViewModel(storageRepository)
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertFalse(viewModel.uiState.value.canClearHistories)
-    }
-
-    @Test
-    fun clearingHistoriesIoFailureClosesDialogAndEmitsErrorSnackbar() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
-            forcedWriteError = StorageWriteError.StorageIoFailure("io failure"),
-        )
-        val viewModel = createViewModel(storageRepository)
-        val effects = mutableListOf<SettingsEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-        viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
-        advanceUntilIdle()
-
-        assertFalse(viewModel.uiState.value.isClearingHistories)
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(
-            listOf(SettingsEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure))),
-            effects,
-        )
-        collectJob.cancel()
-    }
-
-    @Test
-    fun temporaryModeBlocksThemeAndHistoryClearWhileAllowingLanguageAndInfoDialogs() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
-            initialStorageMode = StorageMode.TEMPORARY,
-        )
-        val languageRepository = FakeAppLanguageRepository(AppLanguage.SYSTEM)
-        val viewModel = createViewModel(storageRepository, languageRepository)
-        val effects = mutableListOf<SettingsEffect>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects.add(it) }
-        }
-        advanceUntilIdle()
-
-        assertTrue(viewModel.uiState.value.isTemporaryMode)
-        assertFalse(viewModel.uiState.value.canModifyStorage)
-        assertFalse(viewModel.uiState.value.canClearHistories)
-        assertEquals(0, viewModel.uiState.value.historyCount)
-
-        viewModel.onIntent(SettingsIntent.ClickThemeSetting)
-        viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.DARK))
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-        viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
-        advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.activeDialog)
-        assertEquals(0, storageRepository.updateCallCount)
-        assertEquals(
-            List(4) {
-                SettingsEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.error_blocked_in_temporary_mode),
+    fun observesThemeModeAppLanguageHistoryCountAndStorageMode() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            themeMode = ThemeMode.DARK,
+                            histories = listOf(createHistory("hist-1"), createHistory("hist-2")),
+                        ),
                 )
-            },
-            effects,
-        )
+            val languageRepository = FakeAppLanguageRepository(AppLanguage.KOREAN)
+            val viewModel = createViewModel(storageRepository, languageRepository)
 
-        viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
-        assertEquals(SettingsDialog.LanguageSelection, viewModel.uiState.value.activeDialog)
-        viewModel.onIntent(SettingsIntent.SelectAppLanguage(AppLanguage.KOREAN))
-        advanceUntilIdle()
+            advanceUntilIdle()
 
-        assertEquals(AppLanguage.KOREAN, viewModel.uiState.value.appLanguage)
-        assertEquals(1, languageRepository.updateCallCount)
-
-        viewModel.onIntent(SettingsIntent.ClickWolGuide)
-        assertEquals(SettingsDialog.WolGuide, viewModel.uiState.value.activeDialog)
-        collectJob.cancel()
-    }
+            val state = viewModel.uiState.value
+            assertEquals(ThemeMode.DARK, state.themeMode)
+            assertEquals(AppLanguage.KOREAN, state.appLanguage)
+            assertEquals(2, state.historyCount)
+            assertFalse(state.isTemporaryMode)
+            assertTrue(state.canModifyStorage)
+            assertTrue(state.canClearHistories)
+        }
 
     @Test
-    fun infoDialogsOpenAndDismissCleanly() = runTest(mainDispatcher) {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
+    fun selectingThemeUpdatesStorageAndSkipsRedundantWriteForSameTheme() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(themeMode = ThemeMode.SYSTEM),
+                )
+            val viewModel = createViewModel(storageRepository)
+            advanceUntilIdle()
 
-        viewModel.onIntent(SettingsIntent.ClickWolGuide)
-        assertEquals(SettingsDialog.WolGuide, viewModel.uiState.value.activeDialog)
-        viewModel.onIntent(SettingsIntent.DismissDialog)
-        assertNull(viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.ClickThemeSetting)
+            assertEquals(SettingsDialog.ThemeSelection, viewModel.uiState.value.activeDialog)
 
-        viewModel.onIntent(SettingsIntent.ClickPrivacyPolicy)
-        assertEquals(SettingsDialog.PrivacyPolicy, viewModel.uiState.value.activeDialog)
-        viewModel.onIntent(SettingsIntent.DismissDialog)
-        assertNull(viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.SYSTEM))
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(0, storageRepository.updateCallCount)
 
-        viewModel.onIntent(SettingsIntent.ClickOpenSourceLicenses)
-        assertEquals(SettingsDialog.OpenSourceLicenses, viewModel.uiState.value.activeDialog)
-        viewModel.onIntent(SettingsIntent.DismissDialog)
-        assertNull(viewModel.uiState.value.activeDialog)
-    }
+            viewModel.onIntent(SettingsIntent.ClickThemeSetting)
+            viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.DARK))
+            advanceUntilIdle()
 
-    @Test
-    fun clearingHistoriesCancellationResetsLoadingStateAndRethrows() = runTest(mainDispatcher) {
-        val gate = CompletableDeferred<Unit>()
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
-            updateGate = gate,
-        )
-        val viewModel = createViewModel(storageRepository)
-        advanceUntilIdle()
-
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-        viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.isClearingHistories)
-
-        gate.completeExceptionally(CancellationException("cancelled"))
-        runCurrent()
-
-        assertFalse(viewModel.uiState.value.isClearingHistories)
-        assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
-    }
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(1, storageRepository.updateCallCount)
+            assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
+        }
 
     @Test
-    fun switchingToTemporaryModeDismissesStorageDialogsAndPreservesNonStorageDialogs() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository(
-            initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
-        )
-        val viewModel = createViewModel(storageRepository)
-        advanceUntilIdle()
+    fun themeUpdateIoFailureEmitsErrorSnackbar() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    forcedWriteError = StorageWriteError.StorageIoFailure("disk error"),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<SettingsEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+            advanceUntilIdle()
 
-        viewModel.onIntent(SettingsIntent.ClickClearHistories)
-        assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.LIGHT))
+            advanceUntilIdle()
 
-        storageRepository.enterTemporaryMode()
-        advanceUntilIdle()
+            assertEquals(
+                listOf(SettingsEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure))),
+                effects,
+            )
+            collectJob.cancel()
+        }
 
-        assertTrue(viewModel.uiState.value.isTemporaryMode)
-        assertNull(viewModel.uiState.value.activeDialog)
+    @Test
+    fun selectingAppLanguageUpdatesRepositoryAndSkipsSameSelection() =
+        runTest(mainDispatcher) {
+            val languageRepository = FakeAppLanguageRepository(AppLanguage.SYSTEM)
+            val viewModel = createViewModel(languageRepository = languageRepository)
+            advanceUntilIdle()
 
-        storageRepository.resetStorage()
-        advanceUntilIdle()
+            viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
+            assertEquals(SettingsDialog.LanguageSelection, viewModel.uiState.value.activeDialog)
 
-        viewModel.onIntent(SettingsIntent.ClickThemeSetting)
-        assertEquals(SettingsDialog.ThemeSelection, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.SelectAppLanguage(AppLanguage.SYSTEM))
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(0, languageRepository.updateCallCount)
 
-        storageRepository.enterTemporaryMode()
-        advanceUntilIdle()
-        assertNull(viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
+            viewModel.onIntent(SettingsIntent.SelectAppLanguage(AppLanguage.ENGLISH))
+            advanceUntilIdle()
 
-        viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
-        assertEquals(SettingsDialog.LanguageSelection, viewModel.uiState.value.activeDialog)
-        viewModel.onIntent(SettingsIntent.ClickWolGuide)
-        assertEquals(SettingsDialog.WolGuide, viewModel.uiState.value.activeDialog)
-    }
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(1, languageRepository.updateCallCount)
+            assertEquals(AppLanguage.ENGLISH, viewModel.uiState.value.appLanguage)
+        }
+
+    @Test
+    fun clearingHistoriesRequiresConfirmationPreservesFavoritesAndGuardsDoubleTap() =
+        runTest(mainDispatcher) {
+            val favorite = createFavorite("fav-1")
+            val gate = CompletableDeferred<Unit>()
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot =
+                        AppSnapshot(
+                            favorites = listOf(favorite),
+                            histories = listOf(createHistory("hist-1"), createHistory("hist-2")),
+                        ),
+                    updateGate = gate,
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<SettingsEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+            assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
+
+            viewModel.onIntent(SettingsIntent.DismissDialog)
+            assertNull(viewModel.uiState.value.activeDialog)
+
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+            viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
+            viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
+            viewModel.onIntent(SettingsIntent.DismissDialog)
+            runCurrent()
+
+            assertTrue(viewModel.uiState.value.isClearingHistories)
+            assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
+            assertEquals(1, storageRepository.updateCallCount)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isClearingHistories)
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(0, viewModel.uiState.value.historyCount)
+            assertEquals(listOf(favorite), storageRepository.currentSnapshot.favorites)
+            assertEquals(
+                listOf(
+                    SettingsEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.settings_clear_histories_success),
+                    ),
+                ),
+                effects,
+            )
+            collectJob.cancel()
+        }
+
+    @Test
+    fun clickingClearHistoriesWhenEmptyDoesNotOpenDialog() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val viewModel = createViewModel(storageRepository)
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertFalse(viewModel.uiState.value.canClearHistories)
+        }
+
+    @Test
+    fun clearingHistoriesIoFailureClosesDialogAndEmitsErrorSnackbar() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
+                    forcedWriteError = StorageWriteError.StorageIoFailure("io failure"),
+                )
+            val viewModel = createViewModel(storageRepository)
+            val effects = mutableListOf<SettingsEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+            viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isClearingHistories)
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(
+                listOf(SettingsEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure))),
+                effects,
+            )
+            collectJob.cancel()
+        }
+
+    @Test
+    fun temporaryModeBlocksThemeAndHistoryClearWhileAllowingLanguageAndInfoDialogs() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
+                    initialStorageMode = StorageMode.TEMPORARY,
+                )
+            val languageRepository = FakeAppLanguageRepository(AppLanguage.SYSTEM)
+            val viewModel = createViewModel(storageRepository, languageRepository)
+            val effects = mutableListOf<SettingsEffect>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.effect.collect { effects.add(it) }
+                }
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isTemporaryMode)
+            assertFalse(viewModel.uiState.value.canModifyStorage)
+            assertFalse(viewModel.uiState.value.canClearHistories)
+            assertEquals(0, viewModel.uiState.value.historyCount)
+
+            viewModel.onIntent(SettingsIntent.ClickThemeSetting)
+            viewModel.onIntent(SettingsIntent.SelectThemeMode(ThemeMode.DARK))
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+            viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(0, storageRepository.updateCallCount)
+            assertEquals(
+                List(4) {
+                    SettingsEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.error_blocked_in_temporary_mode),
+                    )
+                },
+                effects,
+            )
+
+            viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
+            assertEquals(SettingsDialog.LanguageSelection, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.SelectAppLanguage(AppLanguage.KOREAN))
+            advanceUntilIdle()
+
+            assertEquals(AppLanguage.KOREAN, viewModel.uiState.value.appLanguage)
+            assertEquals(1, languageRepository.updateCallCount)
+
+            viewModel.onIntent(SettingsIntent.ClickWolGuide)
+            assertEquals(SettingsDialog.WolGuide, viewModel.uiState.value.activeDialog)
+            collectJob.cancel()
+        }
+
+    @Test
+    fun infoDialogsOpenAndDismissCleanly() =
+        runTest(mainDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickWolGuide)
+            assertEquals(SettingsDialog.WolGuide, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.DismissDialog)
+            assertNull(viewModel.uiState.value.activeDialog)
+
+            viewModel.onIntent(SettingsIntent.ClickPrivacyPolicy)
+            assertEquals(SettingsDialog.PrivacyPolicy, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.DismissDialog)
+            assertNull(viewModel.uiState.value.activeDialog)
+
+            viewModel.onIntent(SettingsIntent.ClickOpenSourceLicenses)
+            assertEquals(SettingsDialog.OpenSourceLicenses, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.DismissDialog)
+            assertNull(viewModel.uiState.value.activeDialog)
+        }
+
+    @Test
+    fun clearingHistoriesCancellationResetsLoadingStateAndRethrows() =
+        runTest(mainDispatcher) {
+            val gate = CompletableDeferred<Unit>()
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
+                    updateGate = gate,
+                )
+            val viewModel = createViewModel(storageRepository)
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+            viewModel.onIntent(SettingsIntent.ConfirmClearHistories)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isClearingHistories)
+
+            gate.completeExceptionally(CancellationException("cancelled"))
+            runCurrent()
+
+            assertFalse(viewModel.uiState.value.isClearingHistories)
+            assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
+        }
+
+    @Test
+    fun switchingToTemporaryModeDismissesStorageDialogsAndPreservesNonStorageDialogs() =
+        runTest(mainDispatcher) {
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(histories = listOf(createHistory("hist-1"))),
+                )
+            val viewModel = createViewModel(storageRepository)
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickClearHistories)
+            assertEquals(SettingsDialog.ClearHistoriesConfirm, viewModel.uiState.value.activeDialog)
+
+            storageRepository.enterTemporaryMode()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isTemporaryMode)
+            assertNull(viewModel.uiState.value.activeDialog)
+
+            storageRepository.resetStorage()
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ClickThemeSetting)
+            assertEquals(SettingsDialog.ThemeSelection, viewModel.uiState.value.activeDialog)
+
+            storageRepository.enterTemporaryMode()
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+
+            viewModel.onIntent(SettingsIntent.ClickLanguageSetting)
+            assertEquals(SettingsDialog.LanguageSelection, viewModel.uiState.value.activeDialog)
+            viewModel.onIntent(SettingsIntent.ClickWolGuide)
+            assertEquals(SettingsDialog.WolGuide, viewModel.uiState.value.activeDialog)
+        }
 
     @Test
     fun rawArticleSectionParserHandlesHeadingsParagraphsAndBlankInput() {
         assertTrue(parseRawArticleSections("   \r\n  ").isEmpty())
 
-        val parsed = parseRawArticleSections(
-            "## First\r\nLine 1\r\n\r\nLine 2\r\n## Second\r\nOnly line\r\n",
-        )
+        val parsed =
+            parseRawArticleSections(
+                "## First\r\nLine 1\r\n\r\nLine 2\r\n## Second\r\nOnly line\r\n",
+            )
         assertEquals(
             listOf(
                 RawArticleSection(title = "First", body = "Line 1\n\nLine 2"),
@@ -387,36 +413,41 @@ class SettingsViewModelTest {
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository = FakeWolStorageRepository(),
         languageRepository: FakeAppLanguageRepository = FakeAppLanguageRepository(),
-    ): SettingsViewModel = SettingsViewModel(
-        observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
-        observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
-        observeAppLanguageUseCase = ObserveAppLanguageUseCase(languageRepository),
-        updateThemeModeUseCase = UpdateThemeModeUseCase(storageRepository),
-        updateAppLanguageUseCase = UpdateAppLanguageUseCase(languageRepository),
-        clearHistoriesUseCase = ClearHistoriesUseCase(storageRepository),
-    )
+    ): SettingsViewModel =
+        SettingsViewModel(
+            observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+            observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
+            observeAppLanguageUseCase = ObserveAppLanguageUseCase(languageRepository),
+            updateThemeModeUseCase = UpdateThemeModeUseCase(storageRepository),
+            updateAppLanguageUseCase = UpdateAppLanguageUseCase(languageRepository),
+            clearHistoriesUseCase = ClearHistoriesUseCase(storageRepository),
+        )
 
-    private fun createFavorite(id: String): Favorite = Favorite(
-        id = id,
-        target = WolTarget(
-            macAddress = "AA:BB:CC:DD:EE:FF",
-            host = TargetHost.Broadcast,
-            port = 9,
-        ),
-        alias = "Home desktop",
-        createdAtEpochMillis = 1_000L,
-    )
+    private fun createFavorite(id: String): Favorite =
+        Favorite(
+            id = id,
+            target =
+                WolTarget(
+                    macAddress = "AA:BB:CC:DD:EE:FF",
+                    host = TargetHost.Broadcast,
+                    port = 9,
+                ),
+            alias = "Home desktop",
+            createdAtEpochMillis = 1_000L,
+        )
 
-    private fun createHistory(id: String): SendHistory = SendHistory(
-        id = id,
-        target = WolTarget(
-            macAddress = "AA:BB:CC:DD:EE:FF",
-            host = TargetHost.Broadcast,
-            port = 9,
-        ),
-        alias = "Home desktop",
-        sentAtEpochMillis = 2_000L,
-    )
+    private fun createHistory(id: String): SendHistory =
+        SendHistory(
+            id = id,
+            target =
+                WolTarget(
+                    macAddress = "AA:BB:CC:DD:EE:FF",
+                    host = TargetHost.Broadcast,
+                    port = 9,
+                ),
+            alias = "Home desktop",
+            sentAtEpochMillis = 2_000L,
+        )
 
     private class FakeWolStorageRepository(
         initialSnapshot: AppSnapshot = AppSnapshot(),
@@ -424,24 +455,24 @@ class SettingsViewModelTest {
         private val forcedWriteError: StorageWriteError? = null,
         private val updateGate: CompletableDeferred<Unit>? = null,
     ) : WolStorageRepository {
-        private val _snapshot = MutableStateFlow(initialSnapshot)
+        private val _appSnapshot = MutableStateFlow(initialSnapshot)
         private val _storageMode = MutableStateFlow(initialStorageMode)
 
         val currentSnapshot: AppSnapshot
-            get() = _snapshot.value
+            get() = _appSnapshot.value
 
         var updateCallCount: Int = 0
             private set
 
         override val storageMode: StateFlow<StorageMode> = _storageMode.asStateFlow()
-        override val appSnapshot: Flow<AppSnapshot> = _snapshot.asStateFlow()
+        override val appSnapshot: Flow<AppSnapshot> = _appSnapshot.asStateFlow()
 
-        override suspend fun readSnapshot(): StorageReadResult = StorageReadResult.Success(_snapshot.value)
+        override suspend fun readSnapshot(): StorageReadResult = StorageReadResult.Success(_appSnapshot.value)
 
         override suspend fun resetStorage(): StorageWriteResult<AppSnapshot> {
             _storageMode.value = StorageMode.PERSISTENT
-            _snapshot.value = AppSnapshot()
-            return StorageWriteResult.Success(_snapshot.value)
+            _appSnapshot.value = AppSnapshot()
+            return StorageWriteResult.Success(_appSnapshot.value)
         }
 
         override suspend fun enterTemporaryMode(): AppSnapshot {
@@ -460,13 +491,15 @@ class SettingsViewModelTest {
             forcedWriteError?.let { error ->
                 return StorageWriteResult.Failure(error)
             }
-            return when (val mutation = transform(_snapshot.value)) {
+            return when (val mutation = transform(_appSnapshot.value)) {
                 is SnapshotMutation.Commit -> {
-                    _snapshot.value = mutation.newSnapshot
+                    _appSnapshot.value = mutation.newSnapshot
                     StorageWriteResult.Success(mutation.result)
                 }
 
-                is SnapshotMutation.Abort -> StorageWriteResult.Failure(mutation.error)
+                is SnapshotMutation.Abort -> {
+                    StorageWriteResult.Failure(mutation.error)
+                }
             }
         }
     }
