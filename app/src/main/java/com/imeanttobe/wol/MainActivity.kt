@@ -58,16 +58,18 @@ class MainActivity : AppCompatActivity() {
 
             DisposableEffect(darkTheme) {
                 enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(
-                        lightScrim = Color.TRANSPARENT,
-                        darkScrim = Color.TRANSPARENT,
-                        detectDarkMode = { darkTheme },
-                    ),
-                    navigationBarStyle = SystemBarStyle.auto(
-                        lightScrim = DEFAULT_LIGHT_SCRIM,
-                        darkScrim = DEFAULT_DARK_SCRIM,
-                        detectDarkMode = { darkTheme },
-                    ),
+                    statusBarStyle =
+                        SystemBarStyle.auto(
+                            lightScrim = Color.TRANSPARENT,
+                            darkScrim = Color.TRANSPARENT,
+                            detectDarkMode = { darkTheme },
+                        ),
+                    navigationBarStyle =
+                        SystemBarStyle.auto(
+                            lightScrim = DEFAULT_LIGHT_SCRIM,
+                            darkScrim = DEFAULT_DARK_SCRIM,
+                            detectDarkMode = { darkTheme },
+                        ),
                 )
                 onDispose {}
             }

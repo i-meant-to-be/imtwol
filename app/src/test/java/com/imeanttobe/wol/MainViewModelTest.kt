@@ -44,51 +44,56 @@ class MainViewModelTest {
     }
 
     @Test
-    fun themeModeDefaultsToSystemAndReflectsSnapshotChanges() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository()
-        val languageRepository = FakeAppLanguageRepository()
-        val viewModel = MainViewModel(
-            observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
-            syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
-        )
+    fun themeModeDefaultsToSystemAndReflectsSnapshotChanges() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val languageRepository = FakeAppLanguageRepository()
+            val viewModel =
+                MainViewModel(
+                    observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+                    syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
+                )
 
-        assertEquals(ThemeMode.SYSTEM, viewModel.themeMode.value)
+            assertEquals(ThemeMode.SYSTEM, viewModel.themeMode.value)
 
-        val collected = mutableListOf<ThemeMode>()
-        val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.themeMode.collect { collected.add(it) }
+            val collected = mutableListOf<ThemeMode>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.themeMode.collect { collected.add(it) }
+                }
+            advanceUntilIdle()
+
+            storageRepository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.DARK))
+            advanceUntilIdle()
+            assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
+
+            storageRepository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.DARK, selectedFavoriteId = "fav-1"))
+            advanceUntilIdle()
+
+            storageRepository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.LIGHT))
+            advanceUntilIdle()
+            assertEquals(ThemeMode.LIGHT, viewModel.themeMode.value)
+
+            assertEquals(listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT), collected)
+            collectJob.cancel()
         }
-        advanceUntilIdle()
-
-        storageRepository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.DARK))
-        advanceUntilIdle()
-        assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
-
-        storageRepository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.DARK, selectedFavoriteId = "fav-1"))
-        advanceUntilIdle()
-
-        storageRepository.emitSnapshot(AppSnapshot(themeMode = ThemeMode.LIGHT))
-        advanceUntilIdle()
-        assertEquals(ThemeMode.LIGHT, viewModel.themeMode.value)
-
-        assertEquals(listOf(ThemeMode.SYSTEM, ThemeMode.DARK, ThemeMode.LIGHT), collected)
-        collectJob.cancel()
-    }
 
     @Test
-    fun syncAppLanguageDelegatesToSyncUseCase() = runTest(mainDispatcher) {
-        val storageRepository = FakeWolStorageRepository()
-        val languageRepository = FakeAppLanguageRepository()
-        val viewModel = MainViewModel(
-            observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
-            syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
-        )
+    fun syncAppLanguageDelegatesToSyncUseCase() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val languageRepository = FakeAppLanguageRepository()
+            val viewModel =
+                MainViewModel(
+                    observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+                    syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
+                )
 
-        viewModel.syncAppLanguage()
-        viewModel.syncAppLanguage()
+            viewModel.syncAppLanguage()
+            viewModel.syncAppLanguage()
 
-        assertEquals(2, languageRepository.syncCount)
-    }
+            assertEquals(2, languageRepository.syncCount)
+        }
 
     private class FakeAppLanguageRepository : AppLanguageRepository {
         private val _appLanguage = MutableStateFlow(AppLanguage.SYSTEM)
@@ -118,15 +123,12 @@ class MainViewModelTest {
 
         override suspend fun readSnapshot(): StorageReadResult = StorageReadResult.Success(snapshots.value)
 
-        override suspend fun resetStorage(): StorageWriteResult<AppSnapshot> =
-            StorageWriteResult.Success(AppSnapshot())
+        override suspend fun resetStorage(): StorageWriteResult<AppSnapshot> = StorageWriteResult.Success(AppSnapshot())
 
         override suspend fun enterTemporaryMode(): AppSnapshot = AppSnapshot()
 
         override suspend fun <T> updateSnapshot(
             transform: (AppSnapshot) -> SnapshotMutation<T>,
-        ): StorageWriteResult<T> {
-            throw UnsupportedOperationException("Not needed in MainViewModelTest")
-        }
+        ): StorageWriteResult<T> = throw UnsupportedOperationException("Not needed in MainViewModelTest")
     }
 }

@@ -9,9 +9,10 @@ plugins {
 android {
     namespace = "com.imeanttobe.wol"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
     }
 
     defaultConfig {
