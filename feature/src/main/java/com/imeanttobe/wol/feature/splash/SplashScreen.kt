@@ -51,10 +51,11 @@ private fun StorageCorruptedDialog(
 ) {
     AlertDialog(
         onDismissRequest = {},
-        properties = DialogProperties(
-            dismissOnBackPress = false,
-            dismissOnClickOutside = false,
-        ),
+        properties =
+            DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+            ),
         title = {
             Text(
                 text = stringResource(R.string.splash_corrupted_dialog_title),
@@ -82,9 +83,10 @@ private fun StorageCorruptedDialog(
             TextButton(
                 onClick = onClickResetStorage,
                 enabled = !isProcessingRecovery,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = ImtwolTheme.colors.error,
-                ),
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = ImtwolTheme.colors.error,
+                    ),
             ) {
                 Text(
                     text = stringResource(R.string.splash_action_reset_storage),
@@ -111,10 +113,11 @@ private fun StorageCorruptedDialog(
 private fun SplashContentCorruptedDialogEnLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {
         SplashContent(
-            uiState = SplashUiState(
-                isLoading = false,
-                isCorruptionDialogVisible = true,
-            ),
+            uiState =
+                SplashUiState(
+                    isLoading = false,
+                    isCorruptionDialogVisible = true,
+                ),
             onIntent = {},
         )
     }
@@ -125,11 +128,12 @@ private fun SplashContentCorruptedDialogEnLightPreview() {
 private fun SplashContentCorruptedDialogKoDarkPreview() {
     ImtwolTheme(themeMode = ThemeMode.DARK) {
         SplashContent(
-            uiState = SplashUiState(
-                isLoading = false,
-                isCorruptionDialogVisible = true,
-                recoveryErrorMessage = UiText.StringResource(R.string.splash_error_reset_failed),
-            ),
+            uiState =
+                SplashUiState(
+                    isLoading = false,
+                    isCorruptionDialogVisible = true,
+                    recoveryErrorMessage = UiText.StringResource(R.string.splash_error_reset_failed),
+                ),
             onIntent = {},
         )
     }
