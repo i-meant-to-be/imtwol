@@ -57,23 +57,30 @@ class SendWakeOnLanUseCase internal constructor(
     suspend operator fun invoke(
         input: WolTargetInput,
         saveToFavorite: Boolean = false,
-    ): SendWakeOnLanResult = when (val validation = validator.validate(input)) {
-        is WolValidationResult.Invalid -> SendWakeOnLanResult.ValidationFailed(validation.errors)
-        is WolValidationResult.Valid -> sendAndRecord(
-            target = validation.input.target,
-            alias = validation.input.alias,
-            saveToFavorite = saveToFavorite,
-        )
-    }
+    ): SendWakeOnLanResult =
+        when (val validation = validator.validate(input)) {
+            is WolValidationResult.Invalid -> {
+                SendWakeOnLanResult.ValidationFailed(validation.errors)
+            }
+
+            is WolValidationResult.Valid -> {
+                sendAndRecord(
+                    target = validation.input.target,
+                    alias = validation.input.alias,
+                    saveToFavorite = saveToFavorite,
+                )
+            }
+        }
 
     suspend operator fun invoke(
         target: WolTarget,
         alias: String = "",
-    ): SendWakeOnLanResult = sendAndRecord(
-        target = target,
-        alias = validator.normalizeAlias(alias),
-        saveToFavorite = false,
-    )
+    ): SendWakeOnLanResult =
+        sendAndRecord(
+            target = target,
+            alias = validator.normalizeAlias(alias),
+            saveToFavorite = false,
+        )
 
     private suspend fun sendAndRecord(
         target: WolTarget,
@@ -92,34 +99,39 @@ class SendWakeOnLanUseCase internal constructor(
             )
         }
 
-        val writeResult = storageRepository.updateSnapshot { current ->
-            AppSnapshotMutations.recordSendSuccess(
-                current = current,
-                target = target,
-                alias = alias,
-                saveToFavorite = saveToFavorite,
-                nowEpochMillis = nowEpochMillis(),
-                generateId = generateId,
-            )
-        }
+        val writeResult =
+            storageRepository.updateSnapshot { current ->
+                AppSnapshotMutations.recordSendSuccess(
+                    current = current,
+                    target = target,
+                    alias = alias,
+                    saveToFavorite = saveToFavorite,
+                    nowEpochMillis = nowEpochMillis(),
+                    generateId = generateId,
+                )
+            }
 
         return when (writeResult) {
-            is StorageWriteResult.Success -> SendWakeOnLanResult.Sent(
-                target = target,
-                savedFavorite = writeResult.value.savedFavorite,
-                favoriteSaveError = writeResult.value.favoriteSaveError,
-            )
+            is StorageWriteResult.Success -> {
+                SendWakeOnLanResult.Sent(
+                    target = target,
+                    savedFavorite = writeResult.value.savedFavorite,
+                    favoriteSaveError = writeResult.value.favoriteSaveError,
+                )
+            }
 
-            is StorageWriteResult.Failure -> if (writeResult.error == StorageWriteError.BlockedInTemporaryMode) {
-                SendWakeOnLanResult.Sent(
-                    target = target,
-                    skippedPersistenceInTemporaryMode = true,
-                )
-            } else {
-                SendWakeOnLanResult.Sent(
-                    target = target,
-                    historySaveError = writeResult.error,
-                )
+            is StorageWriteResult.Failure -> {
+                if (writeResult.error == StorageWriteError.BlockedInTemporaryMode) {
+                    SendWakeOnLanResult.Sent(
+                        target = target,
+                        skippedPersistenceInTemporaryMode = true,
+                    )
+                } else {
+                    SendWakeOnLanResult.Sent(
+                        target = target,
+                        historySaveError = writeResult.error,
+                    )
+                }
             }
         }
     }
