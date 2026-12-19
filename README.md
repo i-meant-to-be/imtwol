@@ -44,7 +44,7 @@
 | Storage       | Jetpack DataStore, kotlinx.serialization                 |
 | Async         | Kotlin Coroutines, Flow                                  |
 | Test          | JUnit4, Compose UI Test, Espresso, Coroutines Test       |
-| Lint / Format | Android Lint, Spotless, ktlint                           |
+| Lint / Format | Android Lint, Detekt, Spotless, ktlint                   |
 | CI            | GitHub Actions                                           |
 
 ## 📄 More About
