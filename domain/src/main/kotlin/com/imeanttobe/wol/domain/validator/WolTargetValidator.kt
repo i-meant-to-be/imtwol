@@ -95,35 +95,39 @@ class WolTargetValidator
 
             val labels = trimmed.split('.')
 
-            if (labels.size == 4 && labels.all { it.isNotEmpty() && it.all(::isAsciiDigit) }) {
-                val isValidIpv4 =
-                    labels.all { label ->
-                        val value = label.toIntOrNull()
-                        label.length in 1..3 &&
-                            (label.length == 1 || !label.startsWith('0')) &&
-                            value != null &&
-                            value in 0..255
-                    }
-                return if (isValidIpv4) {
+            if (isNumericIpv4Candidate(labels)) {
+                return if (isValidIpv4Labels(labels)) {
                     HostResult.Valid(TargetHost.Ipv4(trimmed))
                 } else {
                     HostResult.Invalid(HostValidationError.INVALID_FORMAT)
                 }
             }
 
-            val isValidDomain =
-                labels.all { label ->
-                    label.length in 1..MAX_LABEL_LENGTH &&
-                        isAsciiAlphanumeric(label.first()) &&
-                        isAsciiAlphanumeric(label.last())
-                } && !labels.last().all(::isAsciiDigit)
-
-            return if (isValidDomain) {
+            return if (isValidDomainLabels(labels)) {
                 HostResult.Valid(TargetHost.Domain(trimmed.lowercase(Locale.ROOT)))
             } else {
                 HostResult.Invalid(HostValidationError.INVALID_FORMAT)
             }
         }
+
+        private fun isNumericIpv4Candidate(labels: List<String>): Boolean =
+            labels.size == IPV4_OCTET_COUNT && labels.all { it.isNotEmpty() && it.all(::isAsciiDigit) }
+
+        private fun isValidIpv4Labels(labels: List<String>): Boolean =
+            labels.all { label ->
+                val value = label.toIntOrNull()
+                label.length in 1..MAX_IPV4_LABEL_LENGTH &&
+                    (label.length == 1 || !label.startsWith('0')) &&
+                    value != null &&
+                    value in 0..MAX_IPV4_OCTET_VALUE
+            }
+
+        private fun isValidDomainLabels(labels: List<String>): Boolean =
+            labels.all { label ->
+                label.length in 1..MAX_LABEL_LENGTH &&
+                    isAsciiAlphanumeric(label.first()) &&
+                    isAsciiAlphanumeric(label.last())
+            } && !labels.last().all(::isAsciiDigit)
 
         private fun validatePort(raw: String): PortResult {
             val trimmed = raw.trim()
@@ -184,6 +188,9 @@ class WolTargetValidator
         private companion object {
             const val MAX_HOST_LENGTH = 253
             const val MAX_LABEL_LENGTH = 63
+            const val IPV4_OCTET_COUNT = 4
+            const val MAX_IPV4_LABEL_LENGTH = 3
+            const val MAX_IPV4_OCTET_VALUE = 255
 
             val MAC_COMPACT_REGEX = Regex("^[0-9a-fA-F]{12}$")
             val MAC_COLON_REGEX =

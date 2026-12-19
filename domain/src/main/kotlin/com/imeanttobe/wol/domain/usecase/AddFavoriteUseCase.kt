@@ -56,8 +56,11 @@ class AddFavoriteUseCase internal constructor(
                     target = validated.target,
                     alias = validated.alias,
                     keepExistingAliasWhenBlank = false,
-                    nowEpochMillis = nowEpochMillis(),
-                    generateId = generateId,
+                    context =
+                        SnapshotMutationContext(
+                            nowEpochMillis = nowEpochMillis(),
+                            generateId = generateId,
+                        ),
                 )
             }
         return result.toSaveFavoriteResult()
