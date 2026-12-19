@@ -1,0 +1,83 @@
+# Detekt static analysis configuration (buildUponDefaultConfig = true)
+#
+# Role split across imtwol quality tools:
+# - Spotless + ktlint (.editorconfig): Kotlin/Gradle formatting & import ordering
+# - Android Lint + Slack Compose Lint (lint.xml): Android & Compose UI rules
+# - Detekt (this file): complexity, potential bugs, coroutines, exceptions, performance
+
+complexity:
+  LargeClass:
+    # Unit test suites group related scenarios in one class.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+  LongMethod:
+    # Declarative Compose UI trees and Arrange-Act-Assert test cases naturally exceed 60 lines.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+    ignoreAnnotated:
+      - 'Composable'
+  LongParameterList:
+    # Compose UI components, Hilt @Inject constructors, and test fixture builders with defaults are allowed.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+    ignoreDefaultParameters: true
+    ignoreAnnotated:
+      - 'Composable'
+      - 'Inject'
+  TooManyFunctions:
+    # Allow well-decomposed private helpers and @Preview functions without inflating function counts.
+    ignorePrivate: true
+    ignoreAnnotatedFunctions:
+      - 'Preview'
+
+coroutines:
+  InjectDispatcher:
+    # Unit tests explicitly pass test/IO dispatchers into subjects under test.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+
+empty-blocks:
+  EmptyClassBlock:
+    # Handled by Spotless + ktlint (no-empty-class-body).
+    active: false
+
+naming:
+  FunctionNaming:
+    # Matches .editorconfig ktlint_function_naming_ignore_when_annotated_with = Composable.
+    ignoreAnnotated:
+      - 'Composable'
+  MatchingDeclarationName:
+    # Handled by Spotless + ktlint (filename) and incompatible with multi-declaration contract/model files.
+    active: false
+
+style:
+  MaxLineLength:
+    # Handled by Spotless + ktlint (.editorconfig max_line_length = 120).
+    active: false
+  ModifierOrder:
+    # Handled by Spotless + ktlint (modifier-order).
+    active: false
+  NewLineAtEndOfFile:
+    # Handled by Spotless + ktlint (.editorconfig insert_final_newline = true).
+    active: false
+  ReturnCount:
+    # Allow idiomatic Kotlin guard clauses and labeled coroutine returns.
+    max: 4
+    excludeLabeled: true
+    excludeGuardClauses: true
+  StringShouldBeRawString:
+    # Unit tests assert explicit CRLF (\r\n) and escaped JSON quote substrings.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+  UnusedPrivateFunction:
+    # Compose @Preview functions are invoked by tooling rather than runtime code.
+    ignoreAnnotated:
+      - 'Preview'
+  WildcardImport:
+    # Handled by Spotless + ktlint (no-wildcard-imports).
+    active: false
