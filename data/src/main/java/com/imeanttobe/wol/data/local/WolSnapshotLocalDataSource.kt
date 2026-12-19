@@ -12,16 +12,6 @@ import androidx.datastore.core.StorageConnection
 import androidx.datastore.core.WriteScope
 import androidx.datastore.core.createSingleProcessCoordinator
 import androidx.datastore.core.use
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileNotFoundException
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.OutputStream
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +22,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.atomic.AtomicBoolean
 
 const val WOL_SNAPSHOT_FILE_NAME = "wol_snapshot.json"
 
@@ -43,24 +43,25 @@ class WolSnapshotLocalDataSource private constructor(
     val data: Flow<LocalWolSnapshot>
         get() = dataStore.data
 
-    suspend fun read(): LocalWolSnapshot = withContext(ioDispatcher) {
-        dataStore.data.first()
-    }
-
-    suspend fun update(
-        transform: suspend (LocalWolSnapshot) -> LocalWolSnapshot,
-    ): LocalWolSnapshot = dataStore.updateData(transform)
-
-    suspend fun resetToDefault(): LocalWolSnapshot = try {
-        dataStore.updateData { LocalWolSnapshot() }
-    } catch (_: CorruptionException) {
+    suspend fun read(): LocalWolSnapshot =
         withContext(ioDispatcher) {
-            if (snapshotFile.exists() && !snapshotFile.delete()) {
-                throw IOException("Failed to delete corrupted snapshot file: ${snapshotFile.name}")
-            }
+            dataStore.data.first()
         }
-        dataStore.updateData { LocalWolSnapshot() }
-    }
+
+    suspend fun update(transform: suspend (LocalWolSnapshot) -> LocalWolSnapshot): LocalWolSnapshot =
+        dataStore.updateData(transform)
+
+    suspend fun resetToDefault(): LocalWolSnapshot =
+        try {
+            dataStore.updateData { LocalWolSnapshot() }
+        } catch (_: CorruptionException) {
+            withContext(ioDispatcher) {
+                if (snapshotFile.exists() && !snapshotFile.delete()) {
+                    throw IOException("Failed to delete corrupted snapshot file: ${snapshotFile.name}")
+                }
+            }
+            dataStore.updateData { LocalWolSnapshot() }
+        }
 
     companion object {
         fun create(
@@ -68,15 +69,17 @@ class WolSnapshotLocalDataSource private constructor(
             scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
             ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         ): WolSnapshotLocalDataSource {
-            val dataStore = DataStoreFactory.create(
-                storage = AtomicFileStorage(
-                    serializer = WolSnapshotSerializer,
-                    ioDispatcher = ioDispatcher,
-                    produceFile = { snapshotFile },
-                ),
-                corruptionHandler = null,
-                scope = scope,
-            )
+            val dataStore =
+                DataStoreFactory.create(
+                    storage =
+                        AtomicFileStorage(
+                            serializer = WolSnapshotSerializer,
+                            ioDispatcher = ioDispatcher,
+                            produceFile = { snapshotFile },
+                        ),
+                    corruptionHandler = null,
+                    scope = scope,
+                )
             return WolSnapshotLocalDataSource(
                 snapshotFile = snapshotFile,
                 dataStore = dataStore,
@@ -111,9 +114,7 @@ private class AtomicFileStorageConnection<T>(
     private val closed = AtomicBoolean(false)
     private val transactionMutex = Mutex()
 
-    override suspend fun <R> readScope(
-        block: suspend ReadScope<T>.(locked: Boolean) -> R,
-    ): R {
+    override suspend fun <R> readScope(block: suspend ReadScope<T>.(locked: Boolean) -> R): R {
         checkNotClosed()
         val locked = transactionMutex.tryLock()
         try {
@@ -127,9 +128,7 @@ private class AtomicFileStorageConnection<T>(
         }
     }
 
-    override suspend fun writeScope(
-        block: suspend WriteScope<T>.() -> Unit,
-    ) {
+    override suspend fun writeScope(block: suspend WriteScope<T>.() -> Unit) {
         checkNotClosed()
         withContext(ioDispatcher) {
             createParentDirectories()
@@ -172,7 +171,10 @@ private class AtomicFileStorageConnection<T>(
         }
     }
 
-    private fun moveAtomically(source: File, target: File) {
+    private fun moveAtomically(
+        source: File,
+        target: File,
+    ) {
         try {
             Files.move(
                 source.toPath(),
@@ -226,7 +228,8 @@ private class AtomicFileWriteScope<T>(
     file: File,
     serializer: Serializer<T>,
     ioDispatcher: CoroutineDispatcher,
-) : AtomicFileReadScope<T>(file, serializer, ioDispatcher), WriteScope<T> {
+) : AtomicFileReadScope<T>(file, serializer, ioDispatcher),
+    WriteScope<T> {
     override suspend fun writeData(value: T) {
         checkNotClosed()
         withContext(ioDispatcher) {
@@ -249,7 +252,11 @@ private class UncloseableOutputStream(
         fileOutputStream.write(b)
     }
 
-    override fun write(b: ByteArray, off: Int, len: Int) {
+    override fun write(
+        b: ByteArray,
+        off: Int,
+        len: Int,
+    ) {
         fileOutputStream.write(b, off, len)
     }
 

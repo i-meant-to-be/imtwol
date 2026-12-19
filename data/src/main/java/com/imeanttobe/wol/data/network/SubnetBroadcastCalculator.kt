@@ -25,17 +25,20 @@ object SubnetBroadcastCalculator {
     private const val MIN_BROADCAST_PREFIX = 1
     private const val MAX_BROADCAST_PREFIX = 30
 
-    private val GLOBAL_BROADCAST_BYTES: ByteArray = byteArrayOf(
-        0xFF.toByte(),
-        0xFF.toByte(),
-        0xFF.toByte(),
-        0xFF.toByte(),
-    )
+    private val GLOBAL_BROADCAST_BYTES: ByteArray =
+        byteArrayOf(
+            0xFF.toByte(),
+            0xFF.toByte(),
+            0xFF.toByte(),
+            0xFF.toByte(),
+        )
 
-    fun globalBroadcastAddress(): InetAddress =
-        InetAddress.getByAddress(GLOBAL_BROADCAST_BYTES.copyOf())
+    fun globalBroadcastAddress(): InetAddress = InetAddress.getByAddress(GLOBAL_BROADCAST_BYTES.copyOf())
 
-    fun calculate(addressBytes: ByteArray, prefixLength: Int): ByteArray? {
+    fun calculate(
+        addressBytes: ByteArray,
+        prefixLength: Int,
+    ): ByteArray? {
         if (addressBytes.size != IPV4_BYTE_LENGTH) return null
         if (prefixLength !in MIN_BROADCAST_PREFIX..MAX_BROADCAST_PREFIX) return null
         if (isLoopback(addressBytes) || isLinkLocal(addressBytes) || isUnspecified(addressBytes)) {
@@ -110,7 +113,10 @@ object SubnetBroadcastCalculator {
         return isPrivateOrLinkLocalIpv4(b0, b1)
     }
 
-    private fun isPrivateOrLinkLocalIpv4(b0: Int, b1: Int): Boolean =
+    private fun isPrivateOrLinkLocalIpv4(
+        b0: Int,
+        b1: Int,
+    ): Boolean =
         b0 == 10 ||
             (b0 == 172 && b1 in 16..31) ||
             (b0 == 192 && b1 == 168) ||
@@ -122,14 +128,12 @@ object SubnetBroadcastCalculator {
         return !isLoopback(bytes) && !isUnspecified(bytes)
     }
 
-    private fun isLoopback(bytes: ByteArray): Boolean =
-        (bytes[0].toInt() and 0xFF) == 127
+    private fun isLoopback(bytes: ByteArray): Boolean = (bytes[0].toInt() and 0xFF) == 127
 
     private fun isLinkLocal(bytes: ByteArray): Boolean =
         (bytes[0].toInt() and 0xFF) == 169 && (bytes[1].toInt() and 0xFF) == 254
 
-    private fun isUnspecified(bytes: ByteArray): Boolean =
-        bytes.all { it == 0.toByte() }
+    private fun isUnspecified(bytes: ByteArray): Boolean = bytes.all { it == 0.toByte() }
 
     private fun toInt(bytes: ByteArray): Int =
         ((bytes[0].toInt() and 0xFF) shl 24) or
@@ -137,10 +141,11 @@ object SubnetBroadcastCalculator {
             ((bytes[2].toInt() and 0xFF) shl 8) or
             (bytes[3].toInt() and 0xFF)
 
-    private fun toBytes(value: Int): ByteArray = byteArrayOf(
-        ((value ushr 24) and 0xFF).toByte(),
-        ((value ushr 16) and 0xFF).toByte(),
-        ((value ushr 8) and 0xFF).toByte(),
-        (value and 0xFF).toByte(),
-    )
+    private fun toBytes(value: Int): ByteArray =
+        byteArrayOf(
+            ((value ushr 24) and 0xFF).toByte(),
+            ((value ushr 16) and 0xFF).toByte(),
+            ((value ushr 8) and 0xFF).toByte(),
+            (value and 0xFF).toByte(),
+        )
 }
