@@ -5,6 +5,7 @@ object WolMagicPacketBuilder {
     private const val SYNC_STREAM_LENGTH = 6
     private const val MAC_ADDRESS_BYTE_LENGTH = 6
     private const val MAC_REPETITIONS = 16
+    private const val HEX_RADIX = 16
 
     fun build(macAddress: String): ByteArray {
         val macBytes = parseMacAddress(macAddress)
@@ -30,7 +31,7 @@ object WolMagicPacketBuilder {
             require(segment.length == 2 && segment.all(::isHexDigit)) {
                 "Invalid MAC address octet at index $index: $macAddress"
             }
-            segment.toInt(16).toByte()
+            segment.toInt(HEX_RADIX).toByte()
         }
     }
 

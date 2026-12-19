@@ -17,6 +17,17 @@ object WolSnapshotSerializer : Serializer<LocalWolSnapshot> {
     override val defaultValue: LocalWolSnapshot = LocalWolSnapshot()
 
     override suspend fun readFrom(input: InputStream): LocalWolSnapshot {
+        val rawContent = decodeUtf8Content(input)
+        return try {
+            json.decodeFromString(LocalWolSnapshot.serializer(), rawContent)
+        } catch (exception: SerializationException) {
+            throw CorruptionException("Cannot read WOL snapshot JSON.", exception)
+        } catch (exception: IllegalArgumentException) {
+            throw CorruptionException("Invalid WOL snapshot JSON payload.", exception)
+        }
+    }
+
+    private fun decodeUtf8Content(input: InputStream): String {
         val rawContent =
             try {
                 input.readBytes().decodeToString(throwOnInvalidSequence = true)
@@ -26,13 +37,7 @@ object WolSnapshotSerializer : Serializer<LocalWolSnapshot> {
         if (rawContent.isBlank()) {
             throw CorruptionException("WOL snapshot file is empty.")
         }
-        return try {
-            json.decodeFromString(LocalWolSnapshot.serializer(), rawContent)
-        } catch (exception: SerializationException) {
-            throw CorruptionException("Cannot read WOL snapshot JSON.", exception)
-        } catch (exception: IllegalArgumentException) {
-            throw CorruptionException("Invalid WOL snapshot JSON payload.", exception)
-        }
+        return rawContent
     }
 
     override suspend fun writeTo(
