@@ -36,7 +36,11 @@ data class ValidatedWolInput(
 )
 
 sealed interface WolValidationResult {
-    data class Valid(val input: ValidatedWolInput) : WolValidationResult
+    data class Valid(
+        val input: ValidatedWolInput,
+    ) : WolValidationResult
 
-    data class Invalid(val errors: WolInputErrors) : WolValidationResult
+    data class Invalid(
+        val errors: WolInputErrors,
+    ) : WolValidationResult
 }

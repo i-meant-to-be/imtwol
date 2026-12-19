@@ -3,9 +3,13 @@ package com.imeanttobe.wol.domain.model
 sealed interface TargetHost {
     data object Broadcast : TargetHost
 
-    data class Ipv4(val address: String) : TargetHost
+    data class Ipv4(
+        val address: String,
+    ) : TargetHost
 
-    data class Domain(val hostname: String) : TargetHost
+    data class Domain(
+        val hostname: String,
+    ) : TargetHost
 }
 
 data class WolTarget(

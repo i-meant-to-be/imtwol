@@ -1,11 +1,17 @@
 package com.imeanttobe.wol.domain.model
 
 sealed interface StorageReadResult {
-    data class Success(val snapshot: AppSnapshot) : StorageReadResult
+    data class Success(
+        val snapshot: AppSnapshot,
+    ) : StorageReadResult
 
-    data class Corrupted(val causeMessage: String? = null) : StorageReadResult
+    data class Corrupted(
+        val causeMessage: String? = null,
+    ) : StorageReadResult
 
-    data class IoFailure(val causeMessage: String? = null) : StorageReadResult
+    data class IoFailure(
+        val causeMessage: String? = null,
+    ) : StorageReadResult
 }
 
 enum class TemporaryFallbackReason {
@@ -14,14 +20,18 @@ enum class TemporaryFallbackReason {
 }
 
 sealed interface StorageLoadResult {
-    data class Loaded(val snapshot: AppSnapshot) : StorageLoadResult
+    data class Loaded(
+        val snapshot: AppSnapshot,
+    ) : StorageLoadResult
 
     data class TemporaryFallback(
         val snapshot: AppSnapshot,
         val reason: TemporaryFallbackReason,
     ) : StorageLoadResult
 
-    data class Corrupted(val causeMessage: String? = null) : StorageLoadResult
+    data class Corrupted(
+        val causeMessage: String? = null,
+    ) : StorageLoadResult
 }
 
 sealed interface StorageWriteError {
@@ -33,13 +43,19 @@ sealed interface StorageWriteError {
 
     data object BlockedInTemporaryMode : StorageWriteError
 
-    data class StorageIoFailure(val causeMessage: String? = null) : StorageWriteError
+    data class StorageIoFailure(
+        val causeMessage: String? = null,
+    ) : StorageWriteError
 }
 
 sealed interface StorageWriteResult<out T> {
-    data class Success<out T>(val value: T) : StorageWriteResult<T>
+    data class Success<out T>(
+        val value: T,
+    ) : StorageWriteResult<T>
 
-    data class Failure(val error: StorageWriteError) : StorageWriteResult<Nothing>
+    data class Failure(
+        val error: StorageWriteError,
+    ) : StorageWriteResult<Nothing>
 }
 
 sealed interface SnapshotMutation<out T> {
@@ -48,5 +64,7 @@ sealed interface SnapshotMutation<out T> {
         val result: T,
     ) : SnapshotMutation<T>
 
-    data class Abort(val error: StorageWriteError) : SnapshotMutation<Nothing>
+    data class Abort(
+        val error: StorageWriteError,
+    ) : SnapshotMutation<Nothing>
 }

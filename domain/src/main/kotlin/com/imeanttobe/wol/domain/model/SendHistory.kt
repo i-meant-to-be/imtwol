@@ -10,4 +10,6 @@ data class SendHistory(
         get() = alias.ifBlank { target.macAddress }
 }
 
-data class DeletedHistory(val history: SendHistory)
+data class DeletedHistory(
+    val history: SendHistory,
+)

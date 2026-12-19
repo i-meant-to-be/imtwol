@@ -7,5 +7,6 @@ interface AppLanguageRepository {
     val appLanguage: StateFlow<AppLanguage>
 
     suspend fun updateAppLanguage(language: AppLanguage)
+
     fun syncAppLanguage()
 }

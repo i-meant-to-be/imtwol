@@ -13,9 +13,10 @@ interface WolStorageRepository {
     val storageMode: StateFlow<StorageMode>
 
     suspend fun readSnapshot(): StorageReadResult
+
     suspend fun resetStorage(): StorageWriteResult<AppSnapshot>
+
     suspend fun enterTemporaryMode(): AppSnapshot
-    suspend fun <T> updateSnapshot(
-        transform: (AppSnapshot) -> SnapshotMutation<T>,
-    ): StorageWriteResult<T>
+
+    suspend fun <T> updateSnapshot(transform: (AppSnapshot) -> SnapshotMutation<T>): StorageWriteResult<T>
 }

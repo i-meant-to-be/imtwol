@@ -13,11 +13,15 @@ sealed interface WolSendFailureReason {
 
     data object UnknownHost : WolSendFailureReason
 
-    data class SendFailed(val message: String? = null) : WolSendFailureReason
+    data class SendFailed(
+        val message: String? = null,
+    ) : WolSendFailureReason
 }
 
 sealed interface WolSendResult {
     data object Success : WolSendResult
 
-    data class Failure(val reason: WolSendFailureReason) : WolSendResult
+    data class Failure(
+        val reason: WolSendFailureReason,
+    ) : WolSendResult
 }
