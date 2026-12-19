@@ -11,27 +11,28 @@ import org.junit.Test
 
 class AppLanguageUseCasesTest {
     @Test
-    fun observeUpdateAndSyncDelegateToRepository() = runTest {
-        val repository = FakeAppLanguageRepository()
-        val observeUseCase = ObserveAppLanguageUseCase(repository)
-        val updateUseCase = UpdateAppLanguageUseCase(repository)
-        val syncUseCase = SyncAppLanguageUseCase(repository)
+    fun observeUpdateAndSyncDelegateToRepository() =
+        runTest {
+            val repository = FakeAppLanguageRepository()
+            val observeUseCase = ObserveAppLanguageUseCase(repository)
+            val updateUseCase = UpdateAppLanguageUseCase(repository)
+            val syncUseCase = SyncAppLanguageUseCase(repository)
 
-        assertEquals(AppLanguage.SYSTEM, observeUseCase().value)
+            assertEquals(AppLanguage.SYSTEM, observeUseCase().value)
 
-        updateUseCase(AppLanguage.ENGLISH)
-        assertEquals(AppLanguage.ENGLISH, observeUseCase().value)
-        assertEquals(listOf(AppLanguage.ENGLISH), repository.updatedLanguages)
+            updateUseCase(AppLanguage.ENGLISH)
+            assertEquals(AppLanguage.ENGLISH, observeUseCase().value)
+            assertEquals(listOf(AppLanguage.ENGLISH), repository.updatedLanguages)
 
-        updateUseCase(AppLanguage.KOREAN)
-        assertEquals(AppLanguage.KOREAN, observeUseCase().value)
-        assertEquals(listOf(AppLanguage.ENGLISH, AppLanguage.KOREAN), repository.updatedLanguages)
+            updateUseCase(AppLanguage.KOREAN)
+            assertEquals(AppLanguage.KOREAN, observeUseCase().value)
+            assertEquals(listOf(AppLanguage.ENGLISH, AppLanguage.KOREAN), repository.updatedLanguages)
 
-        repository.externalLanguage = AppLanguage.SYSTEM
-        syncUseCase()
-        assertEquals(1, repository.syncCount)
-        assertEquals(AppLanguage.SYSTEM, observeUseCase().value)
-    }
+            repository.externalLanguage = AppLanguage.SYSTEM
+            syncUseCase()
+            assertEquals(1, repository.syncCount)
+            assertEquals(AppLanguage.SYSTEM, observeUseCase().value)
+        }
 
     private class FakeAppLanguageRepository : AppLanguageRepository {
         private val _appLanguage = MutableStateFlow(AppLanguage.SYSTEM)

@@ -58,15 +58,16 @@ class WolTargetValidatorTest {
 
     @Test
     fun `validate returns invalid format mac error for malformed mac addresses`() {
-        val malformedMacs = listOf(
-            "aabbccddeef",
-            "aabbccddeeff00",
-            "gg:bb:cc:dd:ee:ff",
-            "aa:bb-cc:dd:ee:ff",
-            "a:abb:cc:dd:ee:ff",
-            "aa:bb:cc:dd:ee",
-            "aa:bb:cc:dd:ee:ff:00",
-        )
+        val malformedMacs =
+            listOf(
+                "aabbccddeef",
+                "aabbccddeeff00",
+                "gg:bb:cc:dd:ee:ff",
+                "aa:bb-cc:dd:ee:ff",
+                "a:abb:cc:dd:ee:ff",
+                "aa:bb:cc:dd:ee",
+                "aa:bb:cc:dd:ee:ff:00",
+            )
 
         malformedMacs.forEach { invalidMac ->
             val errors = validateInvalid(macAddress = invalidMac)
@@ -99,30 +100,36 @@ class WolTargetValidatorTest {
 
     @Test
     fun `validate rejects invalid ipv4 hosts`() {
-        val invalidIpv4s = listOf(
-            "256.0.0.1",
-            "192.168.01.1",
-            "192.168.1",
-            "1.2.3.4.5",
-            "999.999.999.999",
-        )
+        val invalidIpv4s =
+            listOf(
+                "256.0.0.1",
+                "192.168.01.1",
+                "192.168.1",
+                "1.2.3.4.5",
+                "999.999.999.999",
+            )
 
         invalidIpv4s.forEach { invalidHost ->
             val errors = validateInvalid(host = invalidHost)
 
             assertNull(errors.macError)
-            assertEquals("Expected INVALID_FORMAT for $invalidHost", HostValidationError.INVALID_FORMAT, errors.hostError)
+            assertEquals(
+                "Expected INVALID_FORMAT for $invalidHost",
+                HostValidationError.INVALID_FORMAT,
+                errors.hostError,
+            )
             assertNull(errors.portError)
         }
     }
 
     @Test
     fun `validate accepts valid domain and hostname and normalizes to lowercase`() {
-        val cases = listOf(
-            "MyHome.DuckDNS.ORG" to "myhome.duckdns.org",
-            "nas01" to "nas01",
-            "my-pc.local" to "my-pc.local",
-        )
+        val cases =
+            listOf(
+                "MyHome.DuckDNS.ORG" to "myhome.duckdns.org",
+                "nas01" to "nas01",
+                "my-pc.local" to "my-pc.local",
+            )
 
         cases.forEach { (rawHost, expectedHost) ->
             val result = validateValid(host = rawHost)
@@ -148,24 +155,29 @@ class WolTargetValidatorTest {
         assertEquals(254, tooLongHost.length)
         val tooLongLabel = "${"a".repeat(64)}.com"
 
-        val invalidDomains = listOf(
-            "-bad.com",
-            "bad-.com",
-            "a..b.com",
-            ".example.com",
-            "example.com.",
-            "http://example.com",
-            "12345",
-            "host with space",
-            tooLongHost,
-            tooLongLabel,
-        )
+        val invalidDomains =
+            listOf(
+                "-bad.com",
+                "bad-.com",
+                "a..b.com",
+                ".example.com",
+                "example.com.",
+                "http://example.com",
+                "12345",
+                "host with space",
+                tooLongHost,
+                tooLongLabel,
+            )
 
         invalidDomains.forEach { invalidHost ->
             val errors = validateInvalid(host = invalidHost)
 
             assertNull(errors.macError)
-            assertEquals("Expected INVALID_FORMAT for $invalidHost", HostValidationError.INVALID_FORMAT, errors.hostError)
+            assertEquals(
+                "Expected INVALID_FORMAT for $invalidHost",
+                HostValidationError.INVALID_FORMAT,
+                errors.hostError,
+            )
             assertNull(errors.portError)
         }
     }
@@ -181,12 +193,13 @@ class WolTargetValidatorTest {
 
     @Test
     fun `validate accepts boundary and trimmed valid ports`() {
-        val cases = listOf(
-            "1" to 1,
-            "9" to 9,
-            "65535" to 65535,
-            " 7 " to 7,
-        )
+        val cases =
+            listOf(
+                "1" to 1,
+                "9" to 9,
+                "65535" to 65535,
+                " 7 " to 7,
+            )
 
         cases.forEach { (rawPort, expectedPort) ->
             val result = validateValid(port = rawPort)
@@ -233,11 +246,12 @@ class WolTargetValidatorTest {
 
     @Test
     fun `validate collects all field errors simultaneously`() {
-        val errors = validateInvalid(
-            macAddress = "invalid-mac",
-            host = "http://invalid host",
-            port = "70000",
-        )
+        val errors =
+            validateInvalid(
+                macAddress = "invalid-mac",
+                host = "http://invalid host",
+                port = "70000",
+            )
 
         assertTrue(errors.hasError)
         assertEquals(MacValidationError.INVALID_FORMAT, errors.macError)
@@ -251,14 +265,15 @@ class WolTargetValidatorTest {
         port: String = "",
         alias: String = "",
     ): ValidatedWolInput {
-        val result = validator.validate(
-            WolTargetInput(
-                macAddress = macAddress,
-                host = host,
-                port = port,
-                alias = alias,
-            ),
-        )
+        val result =
+            validator.validate(
+                WolTargetInput(
+                    macAddress = macAddress,
+                    host = host,
+                    port = port,
+                    alias = alias,
+                ),
+            )
         assertTrue("Expected Valid result but got $result", result is WolValidationResult.Valid)
         return (result as WolValidationResult.Valid).input
     }
@@ -269,14 +284,15 @@ class WolTargetValidatorTest {
         port: String = "",
         alias: String = "",
     ): WolInputErrors {
-        val result = validator.validate(
-            WolTargetInput(
-                macAddress = macAddress,
-                host = host,
-                port = port,
-                alias = alias,
-            ),
-        )
+        val result =
+            validator.validate(
+                WolTargetInput(
+                    macAddress = macAddress,
+                    host = host,
+                    port = port,
+                    alias = alias,
+                ),
+            )
         assertTrue("Expected Invalid result but got $result", result is WolValidationResult.Invalid)
         return (result as WolValidationResult.Invalid).errors
     }

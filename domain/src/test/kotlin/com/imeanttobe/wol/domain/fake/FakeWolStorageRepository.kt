@@ -18,18 +18,19 @@ internal class FakeWolStorageRepository(
 ) : WolStorageRepository {
     private val persistentSnapshot = MutableStateFlow(initialSnapshot)
     private val _storageMode = MutableStateFlow(initialMode)
-    private val _activeSnapshot = MutableStateFlow(
-        if (initialMode == StorageMode.TEMPORARY) AppSnapshot() else initialSnapshot,
-    )
+    private val _appSnapshot =
+        MutableStateFlow(
+            if (initialMode == StorageMode.TEMPORARY) AppSnapshot() else initialSnapshot,
+        )
 
     override val storageMode: StateFlow<StorageMode> = _storageMode.asStateFlow()
-    override val appSnapshot: Flow<AppSnapshot> = _activeSnapshot.asStateFlow()
+    override val appSnapshot: Flow<AppSnapshot> = _appSnapshot.asStateFlow()
 
     val currentPersistentSnapshot: AppSnapshot
         get() = persistentSnapshot.value
 
     val currentActiveSnapshot: AppSnapshot
-        get() = _activeSnapshot.value
+        get() = _appSnapshot.value
 
     var readHandler: (suspend (attempt: Int) -> StorageReadResult)? = null
 
@@ -50,10 +51,11 @@ internal class FakeWolStorageRepository(
 
     override suspend fun readSnapshot(): StorageReadResult {
         readCount += 1
-        val result = readHandler?.invoke(readCount)
-            ?: StorageReadResult.Success(persistentSnapshot.value)
+        val result =
+            readHandler?.invoke(readCount)
+                ?: StorageReadResult.Success(persistentSnapshot.value)
         if (result is StorageReadResult.Success && _storageMode.value == StorageMode.PERSISTENT) {
-            _activeSnapshot.value = result.snapshot
+            _appSnapshot.value = result.snapshot
         }
         return result
     }
@@ -65,7 +67,7 @@ internal class FakeWolStorageRepository(
         val default = AppSnapshot()
         persistentSnapshot.value = default
         _storageMode.value = StorageMode.PERSISTENT
-        _activeSnapshot.value = default
+        _appSnapshot.value = default
         return StorageWriteResult.Success(default)
     }
 
@@ -73,13 +75,11 @@ internal class FakeWolStorageRepository(
         enterTemporaryCount += 1
         _storageMode.value = StorageMode.TEMPORARY
         val temporary = AppSnapshot()
-        _activeSnapshot.value = temporary
+        _appSnapshot.value = temporary
         return temporary
     }
 
-    override suspend fun <T> updateSnapshot(
-        transform: (AppSnapshot) -> SnapshotMutation<T>,
-    ): StorageWriteResult<T> {
+    override suspend fun <T> updateSnapshot(transform: (AppSnapshot) -> SnapshotMutation<T>): StorageWriteResult<T> {
         updateCount += 1
         if (_storageMode.value == StorageMode.TEMPORARY) {
             return StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode)
@@ -89,10 +89,13 @@ internal class FakeWolStorageRepository(
         return when (val mutation = transform(persistentSnapshot.value)) {
             is SnapshotMutation.Commit -> {
                 persistentSnapshot.value = mutation.newSnapshot
-                _activeSnapshot.value = mutation.newSnapshot
+                _appSnapshot.value = mutation.newSnapshot
                 StorageWriteResult.Success(mutation.result)
             }
-            is SnapshotMutation.Abort -> StorageWriteResult.Failure(mutation.error)
+
+            is SnapshotMutation.Abort -> {
+                StorageWriteResult.Failure(mutation.error)
+            }
         }
     }
 }
