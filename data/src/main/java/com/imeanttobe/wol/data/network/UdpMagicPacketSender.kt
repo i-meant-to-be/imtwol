@@ -1,5 +1,6 @@
 package com.imeanttobe.wol.data.network
 
+import android.util.Log
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
@@ -17,16 +18,66 @@ import kotlinx.coroutines.withContext
 class UdpMagicPacketSender internal constructor(
     private val broadcastAddressResolver: BroadcastAddressResolver,
     private val hostResolver: (String) -> InetAddress,
-    private val datagramTransmitter: (packet: ByteArray, address: InetAddress, port: Int) -> Unit,
+    private val datagramTransmitter: (
+        packet: ByteArray,
+        address: InetAddress,
+        port: Int,
+        preferLocalNetwork: Boolean,
+    ) -> Unit,
     private val ioDispatcher: CoroutineDispatcher,
+    private val diagnosticLogger: (message: String, throwable: Throwable?) -> Unit = { _, _ -> },
 ) {
     @Inject
     constructor(
         broadcastAddressResolver: BroadcastAddressResolver,
+        localNetworkRegistry: AndroidLocalNetworkRegistry,
     ) : this(
         broadcastAddressResolver = broadcastAddressResolver,
         hostResolver = InetAddress::getByName,
-        datagramTransmitter = ::sendViaDatagramSocket,
+        datagramTransmitter = { packet, address, port, preferLocalNetwork ->
+            sendViaDatagramSocket(
+                packet = packet,
+                address = address,
+                port = port,
+                preferLocalNetwork = preferLocalNetwork,
+                bindSocketToLocalNetwork = { socket ->
+                    val localNetwork = localNetworkRegistry.findLocalNetwork() ?: return@sendViaDatagramSocket false
+                    localNetwork.bindSocket(socket)
+                    true
+                },
+                onBoundFallback = { exception ->
+                    Log.w(
+                        LOG_TAG,
+                        "Bound local broadcast send failed (${localNetworkRegistry.describeDiagnostics()}), retrying unbound",
+                        exception,
+                    )
+                },
+            )
+        },
+        ioDispatcher = Dispatchers.IO,
+        diagnosticLogger = { message, throwable ->
+            val details = "$message (${localNetworkRegistry.describeDiagnostics()})"
+            if (throwable == null) {
+                Log.d(LOG_TAG, details)
+            } else {
+                Log.w(LOG_TAG, details, throwable)
+            }
+        },
+    )
+
+    internal constructor(
+        broadcastAddressResolver: BroadcastAddressResolver,
+    ) : this(
+        broadcastAddressResolver = broadcastAddressResolver,
+        hostResolver = InetAddress::getByName,
+        datagramTransmitter = { packet, address, port, preferLocalNetwork ->
+            sendViaDatagramSocket(
+                packet = packet,
+                address = address,
+                port = port,
+                preferLocalNetwork = preferLocalNetwork,
+            )
+        },
         ioDispatcher = Dispatchers.IO,
     )
 
@@ -41,19 +92,27 @@ class UdpMagicPacketSender internal constructor(
             return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
         }
 
+        val isBroadcastTarget = isLocalBroadcastTarget(target.host)
+
         try {
             val destinationAddress = resolveDestinationAddress(target.host)
                 ?: return@withContext WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
-            datagramTransmitter(packet, destinationAddress, target.port)
+            diagnosticLogger(
+                "Sending WoL packet to ${destinationAddress.hostAddress}:${target.port}, broadcast=$isBroadcastTarget",
+                null,
+            )
+            datagramTransmitter(packet, destinationAddress, target.port, isBroadcastTarget)
             WolSendResult.Success
         } catch (_: UnknownHostException) {
             WolSendResult.Failure(WolSendFailureReason.UnknownHost)
         } catch (_: IllegalArgumentException) {
             WolSendResult.Failure(WolSendFailureReason.InvalidAddress)
         } catch (exception: SecurityException) {
-            WolSendResult.Failure(WolSendFailureReason.SendFailed(exception.message))
+            diagnosticLogger("WoL send failed with SecurityException (broadcast=$isBroadcastTarget)", exception)
+            mapSendException(exception, isBroadcastTarget)
         } catch (exception: IOException) {
-            WolSendResult.Failure(WolSendFailureReason.SendFailed(exception.message))
+            diagnosticLogger("WoL send failed with IOException (broadcast=$isBroadcastTarget)", exception)
+            mapSendException(exception, isBroadcastTarget)
         }
     }
 
@@ -67,16 +126,98 @@ class UdpMagicPacketSender internal constructor(
         }
     }
 
-    private companion object {
+    private fun mapSendException(
+        exception: Exception,
+        isBroadcastTarget: Boolean,
+    ): WolSendResult.Failure = if (isBroadcastTarget && isPermissionDeniedError(exception)) {
+        WolSendResult.Failure(WolSendFailureReason.BroadcastPermissionDenied)
+    } else {
+        WolSendResult.Failure(WolSendFailureReason.SendFailed(exception.message))
+    }
+
+    internal companion object {
+        private const val LOG_TAG = "ImtwolUdpSender"
+        private const val ERRNO_EPERM = 1
+
+        fun isLocalBroadcastTarget(host: TargetHost): Boolean = when (host) {
+            TargetHost.Broadcast -> true
+            is TargetHost.Ipv4 -> SubnetBroadcastCalculator.isLocalBroadcastIpv4(host.address)
+            is TargetHost.Domain -> false
+        }
+
+        fun isPermissionDeniedError(throwable: Throwable): Boolean =
+            generateSequence(throwable) { it.cause }.any { cause ->
+                isErrnoEperm(cause) ||
+                    cause.message.orEmpty().let { message ->
+                        message.contains("EPERM", ignoreCase = true) ||
+                            message.contains("Operation not permitted", ignoreCase = true)
+                    }
+            }
+
+        private fun isErrnoEperm(throwable: Throwable): Boolean {
+            if (throwable.javaClass.name != "android.system.ErrnoException") {
+                return false
+            }
+            return runCatching {
+                val errnoField = throwable.javaClass.getField("errno")
+                errnoField.getInt(throwable) == ERRNO_EPERM
+            }.getOrDefault(false)
+        }
+
         fun sendViaDatagramSocket(
             packet: ByteArray,
             address: InetAddress,
             port: Int,
+            preferLocalNetwork: Boolean = false,
+            bindSocketToLocalNetwork: ((DatagramSocket) -> Boolean)? = null,
+            socketSender: (DatagramSocket, DatagramPacket) -> Unit = { socket, datagram ->
+                socket.send(datagram)
+            },
+            onBoundFallback: (IOException) -> Unit = {},
         ) {
+            if (preferLocalNetwork && bindSocketToLocalNetwork != null) {
+                var attemptedBoundSend = false
+                var bindStageCompleted = false
+                var boundPermissionException: IOException? = null
+                try {
+                    DatagramSocket().use { socket ->
+                        attemptedBoundSend = bindSocketToLocalNetwork(socket)
+                        bindStageCompleted = true
+                        socket.broadcast = true
+                        val datagramPacket = DatagramPacket(packet, packet.size, address, port)
+                        socketSender(socket, datagramPacket)
+                    }
+                    return
+                } catch (exception: IOException) {
+                    if (!attemptedBoundSend && bindStageCompleted) {
+                        throw exception
+                    }
+                    if (isPermissionDeniedError(exception)) {
+                        boundPermissionException = exception
+                    }
+                    onBoundFallback(exception)
+                }
+
+                try {
+                    DatagramSocket().use { socket ->
+                        socket.broadcast = true
+                        val datagramPacket = DatagramPacket(packet, packet.size, address, port)
+                        socketSender(socket, datagramPacket)
+                    }
+                    return
+                } catch (fallbackException: IOException) {
+                    if (boundPermissionException != null && !isPermissionDeniedError(fallbackException)) {
+                        boundPermissionException.addSuppressed(fallbackException)
+                        throw boundPermissionException
+                    }
+                    throw fallbackException
+                }
+            }
+
             DatagramSocket().use { socket ->
                 socket.broadcast = true
                 val datagramPacket = DatagramPacket(packet, packet.size, address, port)
-                socket.send(datagramPacket)
+                socketSender(socket, datagramPacket)
             }
         }
     }

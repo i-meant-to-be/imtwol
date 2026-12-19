@@ -8,7 +8,6 @@ import com.imeanttobe.wol.data.network.UdpMagicPacketSender
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
-import com.imeanttobe.wol.domain.model.WolSendWarning
 import com.imeanttobe.wol.domain.model.WolTarget
 import java.io.IOException
 import java.net.InetAddress
@@ -22,8 +21,12 @@ class WolPacketRepositoryImplTest {
     fun sendReturnsNoNetworkWithoutAttemptingSocketTransmissionWhenOffline() = runTest {
         var transmitCount = 0
         val repository = createRepository(
-            networkState = NetworkState(isConnected = false, isLocalNetworkConnected = false),
-            datagramTransmitter = { _, _, _ -> transmitCount += 1 },
+            networkState = NetworkState(
+                isConnected = false,
+                isLocalNetworkConnected = false,
+                hasLocalNetworkPermission = false,
+            ),
+            datagramTransmitter = { _, _, _, _ -> transmitCount += 1 },
         )
 
         val result = repository.sendMagicPacket(WolTarget(macAddress = "AA:BB:CC:DD:EE:FF"))
@@ -33,11 +36,15 @@ class WolPacketRepositoryImplTest {
     }
 
     @Test
-    fun sendAttemptsTransmissionAndReturnsWarningWhenLocalNetworkUnavailableForBroadcast() = runTest {
+    fun sendBlocksLocalBroadcastWithoutSocketTransmissionWhenLocalNetworkUnavailable() = runTest {
         var transmitCount = 0
         val repository = createRepository(
-            networkState = NetworkState(isConnected = true, isLocalNetworkConnected = false),
-            datagramTransmitter = { _, _, _ -> transmitCount += 1 },
+            networkState = NetworkState(
+                isConnected = true,
+                isLocalNetworkConnected = false,
+                hasLocalNetworkPermission = true,
+            ),
+            datagramTransmitter = { _, _, _, _ -> transmitCount += 1 },
         )
 
         val blankHostResult = repository.sendMagicPacket(
@@ -50,30 +57,67 @@ class WolPacketRepositoryImplTest {
             WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Ipv4("192.168.0.255")),
         )
 
-        assertEquals(3, transmitCount)
+        assertEquals(0, transmitCount)
         assertEquals(
-            WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST),
+            WolSendResult.Failure(WolSendFailureReason.LocalNetworkUnavailable),
             blankHostResult,
         )
         assertEquals(
-            WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST),
+            WolSendResult.Failure(WolSendFailureReason.LocalNetworkUnavailable),
             globalBroadcastResult,
         )
         assertEquals(
-            WolSendResult.SuccessWithWarning(WolSendWarning.LOCAL_NETWORK_UNAVAILABLE_FOR_BROADCAST),
+            WolSendResult.Failure(WolSendFailureReason.LocalNetworkUnavailable),
             localDirectedBroadcastResult,
         )
     }
 
     @Test
-    fun sendReturnsPlainSuccessWhenLocalNetworkConnectedOrNonBroadcastTarget() = runTest {
+    fun sendRequiresLocalNetworkPermissionForLocalTargetsButNotForExternalTargets() = runTest {
+        var transmitCount = 0
+        val repository = createRepository(
+            networkState = NetworkState(
+                isConnected = true,
+                isLocalNetworkConnected = true,
+                hasLocalNetworkPermission = false,
+            ),
+            datagramTransmitter = { _, _, _, _ -> transmitCount += 1 },
+        )
+
+        assertEquals(
+            WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired),
+            repository.sendMagicPacket(WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Broadcast)),
+        )
+        assertEquals(
+            WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired),
+            repository.sendMagicPacket(WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Ipv4("192.168.0.255"))),
+        )
+        assertEquals(
+            WolSendResult.Failure(WolSendFailureReason.LocalNetworkPermissionRequired),
+            repository.sendMagicPacket(WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Ipv4("192.168.0.208"))),
+        )
+        assertEquals(0, transmitCount)
+
+        assertEquals(
+            WolSendResult.Success,
+            repository.sendMagicPacket(WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Ipv4("203.0.113.10"))),
+        )
+        assertEquals(
+            WolSendResult.Success,
+            repository.sendMagicPacket(WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Domain("home.example.com"))),
+        )
+        assertEquals(2, transmitCount)
+    }
+
+    @Test
+    fun sendReturnsSuccessForLocalBroadcastOnLocalNetworkAndUnicastOrDomainOffLocalNetwork() = runTest {
         val localRepo = createRepository(
             networkState = NetworkState(isConnected = true, isLocalNetworkConnected = true),
-            datagramTransmitter = { _, _, _ -> },
+            datagramTransmitter = { _, _, _, _ -> },
         )
-        val cellularRepo = createRepository(
+        val cellularOrVpnRepo = createRepository(
             networkState = NetworkState(isConnected = true, isLocalNetworkConnected = false),
-            datagramTransmitter = { _, _, _ -> },
+            datagramTransmitter = { _, _, _, _ -> },
         )
 
         assertEquals(
@@ -82,35 +126,43 @@ class WolPacketRepositoryImplTest {
         )
         assertEquals(
             WolSendResult.Success,
-            cellularRepo.sendMagicPacket(
+            cellularOrVpnRepo.sendMagicPacket(
+                WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Ipv4("192.168.0.208")),
+            ),
+        )
+        assertEquals(
+            WolSendResult.Success,
+            cellularOrVpnRepo.sendMagicPacket(
                 WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Domain("home.example.com")),
             ),
         )
         assertEquals(
             WolSendResult.Success,
-            cellularRepo.sendMagicPacket(
+            cellularOrVpnRepo.sendMagicPacket(
                 WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Ipv4("203.0.113.10")),
             ),
         )
     }
 
     @Test
-    fun sendReturnsFailureWithoutWarningWhenBroadcastTransmitFailsOffLocalNetwork() = runTest {
+    fun sendPropagatesBroadcastPermissionDeniedWhenLocalNetworkBroadcastHitsEperm() = runTest {
         val repository = createRepository(
-            networkState = NetworkState(isConnected = true, isLocalNetworkConnected = false),
-            datagramTransmitter = { _, _, _ -> throw IOException("Socket error") },
+            networkState = NetworkState(isConnected = true, isLocalNetworkConnected = true),
+            datagramTransmitter = { _, _, _, _ ->
+                throw IOException("sendto failed: EPERM (Operation not permitted)")
+            },
         )
 
         val result = repository.sendMagicPacket(
             WolTarget(macAddress = "AA:BB:CC:DD:EE:FF", host = TargetHost.Broadcast),
         )
 
-        assertEquals(WolSendResult.Failure(WolSendFailureReason.SendFailed("Socket error")), result)
+        assertEquals(WolSendResult.Failure(WolSendFailureReason.BroadcastPermissionDenied), result)
     }
 
     private fun createRepository(
         networkState: NetworkState,
-        datagramTransmitter: (ByteArray, InetAddress, Int) -> Unit,
+        datagramTransmitter: (ByteArray, InetAddress, Int, Boolean) -> Unit,
     ): WolPacketRepositoryImpl {
         val networkMonitor = object : NetworkMonitor {
             override fun getNetworkState(): NetworkState = networkState
