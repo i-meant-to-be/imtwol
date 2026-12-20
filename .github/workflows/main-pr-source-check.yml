@@ -1,0 +1,30 @@
+name: Main PR Source Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  verify_develop_source:
+    name: Verify develop source branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ensure PR to main originates from same-repo develop
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          echo "Source: ${HEAD_REPO}:${HEAD_REF}"
+          echo "Target: ${BASE_REPO}:${BASE_REF}"
+          if [ "${HEAD_REPO}" != "${BASE_REPO}" ] || [ "${HEAD_REF}" != "develop" ]; then
+            echo "::error::Pull requests targeting 'main' must originate from '${BASE_REPO}:develop' (got '${HEAD_REPO}:${HEAD_REF}')."
+            exit 1
+          fi
