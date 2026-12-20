@@ -37,6 +37,9 @@ flowchart TD
 현재 `settings.gradle.kts`는 `:app`, `:feature`, `:domain`, `:data` 모듈을 포함하며, 선택 모듈인 `:common`과 미구현 패키지는 아래 `목표` 구조에 맞춰 배치함.
 ```text
 imtwol/
+├── buildSrc/
+│   └── src/main/kotlin/com/imeanttobe/wol/config/
+│       └── BuildConfig.kt               # SDK·JVM·애플리케이션 ID·버전 단일 기준점
 ├── gradle/
 │   └── libs.versions.toml
 ├── app/                                 # Android 진입점 및 Composition Root

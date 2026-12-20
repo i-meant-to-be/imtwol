@@ -1,3 +1,5 @@
+import com.imeanttobe.wol.config.BuildConfig
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
@@ -10,20 +12,20 @@ android {
     namespace = "com.imeanttobe.wol.data"
     compileSdk {
         version =
-            release(37) {
-                minorApiLevel = 1
+            release(BuildConfig.ANDROID_COMPILE_SDK) {
+                minorApiLevel = BuildConfig.ANDROID_COMPILE_SDK_MINOR
             }
     }
 
     defaultConfig {
-        minSdk = 30
+        minSdk = BuildConfig.ANDROID_MIN_SDK
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = BuildConfig.JAVA_VERSION
+        targetCompatibility = BuildConfig.JAVA_VERSION
     }
 }
 
