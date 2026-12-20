@@ -188,3 +188,125 @@ jobs:
           path: signed-output
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload release metadata artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-metadata
+          path: signed-output/release-metadata.json
+          if-no-files-found: error
+          retention-days: 14
+
+  # Isolated from sign_release so contents:write is never granted to the job holding signing secrets.
+  publish_draft_release:
+    name: Create Git tag and draft GitHub Release
+    needs:
+      - build_release
+      - sign_release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release metadata only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-metadata
+          path: signed-output
+
+      - name: Create annotated Git tag and draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
+          EXPECTED_APPLICATION_ID: ${{ needs.build_release.outputs.application_id }}
+          EXPECTED_COMMIT: ${{ needs.build_release.outputs.commit_sha }}
+          EXPECTED_VERSION_CODE: ${{ needs.build_release.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ needs.build_release.outputs.version_name }}
+        run: |
+          METADATA_PATH="signed-output/release-metadata.json"
+          if [ ! -s "${METADATA_PATH}" ]; then
+            echo "::error::Missing ${METADATA_PATH}."
+            exit 1
+          fi
+
+          APP_ID=$(jq -er '.applicationId | strings | select(length > 0)' "${METADATA_PATH}")
+          ARTIFACT_FILE=$(jq -er '.artifactFile | strings | select(length > 0)' "${METADATA_PATH}")
+          COMMIT_SHA=$(jq -er '.commitSha | strings | select(length > 0)' "${METADATA_PATH}")
+          VERSION_CODE=$(jq -er '.versionCode | numbers | tostring' "${METADATA_PATH}")
+          VERSION_NAME=$(jq -er '.versionName | strings | select(length > 0)' "${METADATA_PATH}")
+          CERT_SHA256=$(jq -er '.uploadCertSha256 | strings | select(length > 0)' "${METADATA_PATH}")
+          AAB_SHA256=$(jq -er '.aabSha256 | strings | select(length > 0)' "${METADATA_PATH}")
+          SIGNED_AT=$(jq -er '.signedAtUtc | strings | select(length > 0)' "${METADATA_PATH}")
+          RUN_URL=$(jq -er '.workflowRunUrl | strings' "${METADATA_PATH}")
+
+          if [ "${APP_ID}" != "${EXPECTED_APPLICATION_ID}" ] || \
+             [ "${COMMIT_SHA}" != "${EXPECTED_COMMIT}" ] || \
+             [ "${VERSION_CODE}" != "${EXPECTED_VERSION_CODE}" ] || \
+             [ "${VERSION_NAME}" != "${EXPECTED_VERSION_NAME}" ]; then
+            echo "::error::Metadata mismatch with build_release outputs."
+            exit 1
+          fi
+
+          if [[ ! "${VERSION_NAME}" =~ ^[0-9A-Za-z._-]+$ ]]; then
+            echo "::error::Invalid VERSION_NAME for Git tag: '${VERSION_NAME}'."
+            exit 1
+          fi
+          if [[ ! "${VERSION_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid VERSION_CODE for Git tag: '${VERSION_CODE}'."
+            exit 1
+          fi
+
+          TAG="v${VERSION_NAME}-${VERSION_CODE}"
+          TAG_ERR="${RUNNER_TEMP}/tag-check.err"
+          if gh api "repos/${REPO}/git/ref/tags/${TAG}" >/dev/null 2>"${TAG_ERR}"; then
+            echo "::error::Tag '${TAG}' already exists. Bump APPLICATION_VERSION_CODE/NAME before releasing."
+            exit 1
+          fi
+          if ! grep -q 'HTTP 404' "${TAG_ERR}"; then
+            cat "${TAG_ERR}" >&2
+            echo "::error::Failed to verify whether tag '${TAG}' already exists."
+            exit 1
+          fi
+
+          TAG_OBJECT_SHA=$(gh api --method POST "repos/${REPO}/git/tags" \
+            -f tag="${TAG}" \
+            -f message="Release ${TAG} (${COMMIT_SHA})" \
+            -f object="${COMMIT_SHA}" \
+            -f type="commit" \
+            --jq '.sha')
+
+          gh api --method POST "repos/${REPO}/git/refs" \
+            -f ref="refs/tags/${TAG}" \
+            -f sha="${TAG_OBJECT_SHA}" >/dev/null
+
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+          cat > "${NOTES_FILE}" <<EOF
+          ## Release Metadata
+
+          - **Application ID**: \`${APP_ID}\`
+          - **Version**: \`${VERSION_NAME}\` (\`versionCode = ${VERSION_CODE}\`)
+          - **Commit**: \`${COMMIT_SHA}\`
+          - **Artifact**: \`${ARTIFACT_FILE}\` (Actions \`signed-release-aab\`, 14-day retention)
+          - **Upload Cert SHA-256**: \`${CERT_SHA256}\`
+          - **AAB SHA-256**: \`${AAB_SHA256}\`
+          - **Signed At (UTC)**: \`${SIGNED_AT}\`
+          - **Workflow Run**: ${RUN_URL}
+
+          ## Next Steps
+
+          1. Download \`signed-release-aab\` from the workflow run above.
+          2. Upload the signed AAB manually to the Google Play Console internal testing track.
+          3. Publish this draft release after verifying the upload and real-device install.
+          EOF
+
+          gh release create "${TAG}" "${METADATA_PATH}" \
+            --repo "${REPO}" \
+            --draft \
+            --verify-tag \
+            --title "imtwol ${TAG}" \
+            --notes-file "${NOTES_FILE}"
+
+          echo "Created tag '${TAG}' and draft GitHub Release with release-metadata.json."

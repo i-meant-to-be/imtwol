@@ -37,7 +37,7 @@
 - `imtwol-code-review` ([code-review.md](docs/workflows/code-review.md)): PR·브랜치·작업 트리 diff 검토 및 로컬 리뷰 보고서 작성
 - `imtwol-commit` ([commit.md](docs/workflows/commit.md)): 변경 분할, 파일 수 상한 점검 및 컨벤션 기반 커밋
 - `imtwol-pull-request` ([pull-request.md](docs/workflows/pull-request.md)): 선행 리뷰, 검증, 본문 작성 및 승인 기반 `develop` 대상 PR 생성
-- 릴리스 빌드 및 서명 ([release.md](docs/workflows/release.md)): `BuildConfig.kt` 버전 관리, `main` 대상 격리 AAB 서명 및 Play Console 업로드 절차
+- `imtwol-deploy` ([release.md](docs/workflows/release.md)): `BuildConfig.kt` 버전 확인, `develop → main` 배포 PR 준비, `main` 대상 격리 AAB 서명·Draft Release 및 Play Console 업로드 점검 절차
 
 ## 작업 및 문서 동기화 원칙
 코드와 문서가 어긋나지 않도록 모든 작업 전후에 아래 규칙을 준수함.
