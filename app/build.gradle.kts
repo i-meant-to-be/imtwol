@@ -1,3 +1,5 @@
+import com.imeanttobe.wol.config.BuildConfig
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,17 +13,17 @@ android {
     namespace = "com.imeanttobe.wol"
     compileSdk {
         version =
-            release(37) {
-                minorApiLevel = 1
+            release(BuildConfig.ANDROID_COMPILE_SDK) {
+                minorApiLevel = BuildConfig.ANDROID_COMPILE_SDK_MINOR
             }
     }
 
     defaultConfig {
-        applicationId = "com.imeanttobe.wol"
-        minSdk = 30
-        targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        applicationId = BuildConfig.APPLICATION_ID
+        minSdk = BuildConfig.ANDROID_MIN_SDK
+        targetSdk = BuildConfig.ANDROID_TARGET_SDK
+        versionCode = BuildConfig.APPLICATION_VERSION_CODE
+        versionName = BuildConfig.APPLICATION_VERSION_NAME
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -34,8 +36,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = BuildConfig.JAVA_VERSION
+        targetCompatibility = BuildConfig.JAVA_VERSION
     }
     androidResources {
         localeFilters += setOf("en", "ko")
