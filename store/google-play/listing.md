@@ -1,0 +1,114 @@
+# Google Play 스토어 등록정보
+이 문서는 `imtwol`의 Google Play 스토어 공개 텍스트 등록정보(영어 기본·한국어)의 단일 기준점임.
+
+## 관리 원칙
+스토어 문구와 실제 앱 동작의 불일치를 막기 위해 저장소를 먼저 수정한 뒤 Play Console(또는 Google Play Developer API)에 반영함.
+- **글자 수 제한**: 앱 이름 최대 30자, 간단한 설명 최대 80자, 자세한 설명 최대 4,000자(Play Console 기준).
+- **지원 언어**: 영어(`en-US`)를 기본값으로 두고 한국어(`ko-KR`)를 함께 관리함.
+- **서식 주의**: Play Console은 Markdown 문법을 렌더링하지 않으므로 아래 코드 블록의 평문 본문을 그대로 복사·반영함.
+- **동기화 기준**: 앱 정책이나 기능([wiki.md](../../docs/wiki.md))이 변경·추가·삭제되어 스토어 안내 문구와 달라지면 이 문서도 반드시 함께 갱신함.
+- **출시 점검 연계**: 배포 PR 및 업로드 전 [release.md](../../docs/workflows/release.md)의 Play Console 출시 점검 항목에서 최신성을 확인함.
+
+## English (Default / `en-US`)
+영어 기본 등록정보이며, 별도 번역이 없는 언어에는 Google Play가 자동 번역 또는 기본 등록정보를 표시할 수 있음.
+
+### 앱 이름 (30 / 30자)
+브랜드 문구와 대문자 표기를 정돈한 기본 앱 이름임.
+```text
+imtwol: I meant to wake on LAN
+```
+
+### 간단한 설명 (75 / 80자)
+원탭 WoL 전송과 가볍고 프라이빗한 성격을 요약한 문구임.
+```text
+Wake your desktop with a single tap. Simple, private Wake-on-LAN (WoL) app.
+```
+
+### 자세한 설명 (2,009 / 4,000자)
+주요 기능과 단방향 송신·사전 설정 안내를 담은 본문임.
+```text
+imtwol (I meant to wake my desktop on LAN) is a fast, lightweight Wake-on-LAN (WoL) app built for waking your PC or home server with a single tap.
+
+No clutter, no accounts, no cloud sync—just minimal input, one-tap wake, and reliable local device management.
+
+KEY FEATURES
+
+• One-Tap Wake
+Select your saved device and send a standard Wake-on-LAN magic packet with a single tap on the main connect button.
+
+• Quick Direct Input
+Send a wake request by entering the device's MAC address (auto-formatted as you type). Optionally specify an IPv4 address or domain/DDNS (defaults to your local broadcast address), custom port (defaults to 9), and an alias. You can also save it as a favorite while sending.
+
+• Favorites Management
+Save up to 30 devices you wake often. Sort by recently used, date added, or alias. Wake, edit, or delete favorites anytime, with instant undo if you delete one by mistake.
+
+• Recent History
+Automatically saves up to 100 successful wake requests and merges duplicate targets so your list stays clean. Resend with one tap, promote any history item to Favorites, or undo accidental deletions.
+
+• Private & Local-Only
+All your favorites, history, and preferences stay strictly on your device. No login, no external servers, and no tracking.
+
+• Themes & Languages
+Choose between System, Light, and Dark themes, and switch between English and Korean directly inside the app.
+
+• Built-in Troubleshooting Guide
+Includes a practical checklist for PC BIOS/UEFI, network adapter settings, and local Wi-Fi vs. remote DDNS/port forwarding setup.
+
+GOOD TO KNOW
+
+• imtwol sends one-way (fire-and-forget) WoL magic packets and does not check whether the target computer is currently online or powered on.
+• Wake-on-LAN must be enabled in your target PC's BIOS/UEFI and OS network adapter settings.
+• Waking a device on a local network requires your phone to be connected to the same Wi-Fi/local network. Waking over the internet requires router configuration (DDNS, port forwarding, and ARP binding).
+```
+
+## 한국어 (`ko-KR`)
+한국어 기기에 노출되는 등록정보임.
+
+### 앱 이름 (28 / 30자)
+영문 브랜드명과 `WoL` 검색 키워드를 결합한 앱 이름임.
+```text
+imtwol: 원탭 Wake on LAN (WoL)
+```
+
+### 간단한 설명 (43 / 80자)
+원탭 WoL 전송과 가볍고 안전한 성격을 요약한 문구임.
+```text
+원탭으로 내 데스크톱을 깨우는 가볍고 안전한 Wake-on-LAN(WoL) 앱
+```
+
+### 자세한 설명 (1,134 / 4,000자)
+주요 기능과 단방향 송신·사전 설정 안내를 담은 본문임.
+```text
+imtwol(I meant to wake my desktop on LAN)은 자주 사용하는 PC나 홈 서버를 탭 한 번으로 깨울 수 있는 가볍고 간편한 Wake-on-LAN(WoL) 앱입니다.
+
+복잡한 설정이나 계정 로그인 없이, 최소한의 입력과 원탭 전송에 집중해 매일 빠르게 사용할 수 있습니다.
+
+주요 기능
+
+• 원탭 WoL 전송
+즐겨찾기에 등록한 장비를 선택하고 하단 대형 연결 버튼 한 번으로 표준 WoL 매직 패킷을 즉시 보냅니다.
+
+• 간편한 직접 입력
+MAC 주소(입력 시 두 자리 단위 하이픈 자동 서식)만 입력해도 바로 전송할 수 있습니다. 필요에 따라 IPv4 또는 도메인(DDNS, 미입력 시 로컬 브로드캐스트 자동 사용), 포트(기본값 9), 별칭을 지정하고 전송과 동시에 즐겨찾기에 추가할 수 있습니다.
+
+• 즐겨찾기 관리
+자주 깨우는 장비를 최대 30개까지 등록하고 최근 사용 순, 등록 순서, 별칭 순서로 정렬할 수 있습니다. 목록에서 바로 원탭 전송하거나 패킷 전송 없이 단독으로 등록·수정·삭제(실행 취소 지원)할 수 있습니다.
+
+• 최근 기록
+전송에 성공한 기록을 최대 100개까지 자동 저장하며, 같은 대상은 중복 생성하지 않고 최신 시각으로 깔끔하게 병합합니다. 원탭 재전송, 즐겨찾기 승격, 삭제 직후 실행 취소를 지원합니다.
+
+• 기기 내부 전용 저장
+회원가입이나 외부 서버 전송 없이 모든 데이터를 기기 내부에만 안전하게 저장합니다.
+
+• 테마 및 언어 설정
+시스템 설정 따름, 라이트, 다크 테마와 한국어·영어 앱 내 언어 전환을 지원합니다.
+
+• 문제 해결 가이드 내장
+PC BIOS/UEFI, 랜카드 설정, 내부 Wi-Fi 브로드캐스트와 외부 DDNS·포트포워딩 설정 체크리스트를 앱 안에서 바로 확인할 수 있습니다.
+
+이용 전 참고 사항
+
+• imtwol은 표준 WoL 매직 패킷을 단방향으로 송신하며, 대상 PC의 현재 전원이나 온라인 상태는 확인하지 않습니다.
+• 정상 작동을 위해 대상 PC의 BIOS/UEFI 및 운영체제 랜카드 설정에서 Wake-on-LAN 기능이 켜져 있어야 합니다.
+• 로컬 네트워크에서 깨우려면 스마트폰이 같은 Wi-Fi/내부망에 연결되어 있어야 하며, 외부 네트워크에서 깨우려면 공유기 설정(DDNS, 포트포워딩, ARP 바인딩)이 필요합니다.
+```

@@ -32,6 +32,7 @@
 - **Play Console 출시 점검**:
   - `signed-release-aab`의 `release-metadata.json` 및 Draft GitHub Release(`v<versionName>-<versionCode>`)의 커밋 SHA·`versionCode`·`versionName`·`uploadCertSha256` 일치 확인
   - `ko` / `en` 출시 노트 작성 및 앱 표시 문구와 정합성 확인
+  - 앱 정책·기능 변경 사항을 [listing.md](../../store/google-play/listing.md)에 반영하고 Play Console(또는 Play API) 등록정보와 일치 여부 확인
   - `AndroidManifest.xml` 권한 선언 변동 여부와 Play Console 권한·데이터 보안 선언 일치 확인
   - 개인정보처리방침 문서 및 스토어 등록 URL 최신성 확인
   - 내부 테스트 트랙 수동 업로드 후 `com.imeanttobe.wol`, Google 관리 Play App Signing, 등록된 업로드 인증서 SHA-256 지문 및 실기기 설치를 확인하고 Draft Release를 발행함
