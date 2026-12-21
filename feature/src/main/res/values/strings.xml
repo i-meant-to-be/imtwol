@@ -132,7 +132,7 @@
     <string name="settings_privacy_policy_dialog_title">Privacy policy</string>
 
     <string name="settings_licenses_title">Open source licenses</string>
-    <string name="settings_licenses_subtitle">Libraries and icon assets used in imtwol</string>
+    <string name="settings_licenses_subtitle">Notices for libraries and assets</string>
     <string name="settings_licenses_dialog_title">Open source licenses</string>
-    <string name="settings_licenses_intro">imtwol includes the following open source software and icon assets.</string>
+    <string name="settings_licenses_intro">Copyright notices and license terms for open source software and assets.</string>
 </resources>
