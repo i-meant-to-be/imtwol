@@ -297,9 +297,9 @@ jobs:
 
           ## Next Steps
 
-          1. Download \`signed-release-aab\` from the workflow run above.
-          2. Upload the signed AAB manually to the Google Play Console internal testing track.
-          3. Publish this draft release after verifying the upload and real-device install.
+          1. Run \`Google Play Internal Upload\` (\`play-internal-upload.yml\`) on \`main\` (optional \`release_run_id\` from the workflow run above) to upload the verified signed AAB to the internal testing track.
+          2. Verify the version appears on the Google Play internal testing track and test LAN WoL, favorites persistence, and app update on a real device.
+          3. Publish this draft release after verification, and promote the verified bundle in Play Console when ready for production.
           EOF
 
           gh release create "${TAG}" "${METADATA_PATH}" \
