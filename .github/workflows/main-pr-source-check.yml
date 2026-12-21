@@ -1,0 +1,96 @@
+name: Main PR Source Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  verify_develop_source:
+    name: Verify develop source branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Ensure PR to main originates from same-repo develop
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          echo "Source: ${HEAD_REPO}:${HEAD_REF}"
+          echo "Target: ${BASE_REPO}:${BASE_REF}"
+          if [ "${HEAD_REPO}" != "${BASE_REPO}" ] || [ "${HEAD_REF}" != "develop" ]; then
+            echo "::error::Pull requests targeting 'main' must originate from '${BASE_REPO}:develop' (got '${HEAD_REPO}:${HEAD_REF}')."
+            exit 1
+          fi
+
+      - name: Ensure APPLICATION_VERSION_CODE increased relative to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          CONFIG_PATH="buildSrc/src/main/kotlin/com/imeanttobe/wol/config/BuildConfig.kt"
+          EXTRACT_CODE='s/^[[:space:]]*const val APPLICATION_VERSION_CODE = ([0-9]+)[[:space:]]*(\/\/.*)?$/\1/p'
+
+          HEAD_CONTENT=$(gh api -H "Accept: application/vnd.github.raw+json" \
+            "repos/${REPO}/contents/${CONFIG_PATH}?ref=${HEAD_SHA}")
+          HEAD_CODE=$(printf '%s\n' "${HEAD_CONTENT}" | tr -d '\r' | sed -nE "${EXTRACT_CODE}" | head -n 1)
+
+          if [[ ! "${HEAD_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid or missing APPLICATION_VERSION_CODE on head commit ${HEAD_SHA}: '${HEAD_CODE:-empty}'."
+            exit 1
+          fi
+
+          RELEASE_TAG_COUNT_CMD() {
+            gh api --paginate "repos/${REPO}/git/matching-refs/tags/v" \
+              --jq '[.[] | select(.ref | test("^refs/tags/v[0-9A-Za-z._-]+-[1-9][0-9]*$"))] | length' \
+              | awk '{ sum += $1 } END { print sum + 0 }'
+          }
+
+          ERR_FILE="${RUNNER_TEMP}/base-buildconfig.err"
+          if ! BASE_CONTENT=$(gh api -H "Accept: application/vnd.github.raw+json" \
+            "repos/${REPO}/contents/${CONFIG_PATH}?ref=${BASE_REF}" 2>"${ERR_FILE}"); then
+            if grep -q 'HTTP 404' "${ERR_FILE}"; then
+              RELEASE_TAG_COUNT=$(RELEASE_TAG_COUNT_CMD)
+              if [ "${RELEASE_TAG_COUNT}" -eq 0 ]; then
+                echo "::warning::${CONFIG_PATH} not found on '${BASE_REF}' and no release tag exists; allowing initial setup (head versionCode=${HEAD_CODE})."
+                exit 0
+              fi
+              echo "::error::${CONFIG_PATH} is missing on '${BASE_REF}' even though ${RELEASE_TAG_COUNT} release tag(s) already exist."
+              exit 1
+            fi
+            cat "${ERR_FILE}" >&2
+            echo "::error::Failed to fetch ${CONFIG_PATH} from '${BASE_REF}'."
+            exit 1
+          fi
+
+          BASE_CODE=$(printf '%s\n' "${BASE_CONTENT}" | tr -d '\r' | sed -nE "${EXTRACT_CODE}" | head -n 1)
+          if [[ ! "${BASE_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid or missing APPLICATION_VERSION_CODE on '${BASE_REF}': '${BASE_CODE:-empty}'."
+            exit 1
+          fi
+
+          if [ "${HEAD_CODE}" -gt "${BASE_CODE}" ]; then
+            echo "Verified APPLICATION_VERSION_CODE increased: ${BASE_CODE} -> ${HEAD_CODE}."
+            exit 0
+          fi
+
+          if [ "${HEAD_CODE}" -eq "${BASE_CODE}" ]; then
+            RELEASE_TAG_COUNT=$(RELEASE_TAG_COUNT_CMD)
+            if [ "${RELEASE_TAG_COUNT}" -eq 0 ]; then
+              echo "No release tag (v<versionName>-<versionCode>) exists yet; allowing initial release with APPLICATION_VERSION_CODE=${HEAD_CODE}."
+              exit 0
+            fi
+          fi
+
+          echo "::error::APPLICATION_VERSION_CODE must be greater than '${BASE_REF}' (${BASE_CODE}), got ${HEAD_CODE}."
+          exit 1

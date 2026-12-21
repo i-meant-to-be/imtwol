@@ -1,3 +1,6 @@
+import com.imeanttobe.wol.config.BuildConfig
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("java-library")
     alias(libs.plugins.jetbrains.kotlin.jvm)
@@ -5,13 +8,13 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = BuildConfig.JAVA_VERSION
+    targetCompatibility = BuildConfig.JAVA_VERSION
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+        jvmTarget = JvmTarget.fromTarget(BuildConfig.JVM_VERSION.toString())
     }
 }
 

@@ -1,0 +1,312 @@
+name: Android Release AAB
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build_release:
+    name: Build unsigned release AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      application_id: ${{ steps.version_info.outputs.application_id }}
+      version_code: ${{ steps.version_info.outputs.version_code }}
+      version_name: ${{ steps.version_info.outputs.version_name }}
+      commit_sha: ${{ steps.version_info.outputs.commit_sha }}
+
+    steps:
+      - name: Guard main branch only
+        env:
+          CURRENT_REF: ${{ github.ref }}
+        run: |
+          if [ "${CURRENT_REF}" != "refs/heads/main" ]; then
+            echo "::error::Release AAB builds must run on 'refs/heads/main' (got '${CURRENT_REF}')."
+            exit 1
+          fi
+
+      - name: Verify Android CI passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          RUN_IDS=$(gh api \
+            "repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${TARGET_SHA}&status=completed&per_page=20" \
+            --jq '.workflow_runs[] | select(.conclusion == "success") | .id')
+
+          if [ -z "${RUN_IDS}" ]; then
+            echo "::error::No successful Android CI workflow run found for commit ${TARGET_SHA}."
+            exit 1
+          fi
+
+          VERIFIED_RUN_ID=""
+          for RUN_ID in ${RUN_IDS}; do
+            BUILD_OK=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" \
+              --jq '[.jobs[] | select(.name == "Build and test" and .conclusion == "success")] | length')
+            INST_OK=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50" \
+              --jq '[.jobs[] | select(.name == "Instrumented test" and .conclusion == "success")] | length')
+
+            if [ "${BUILD_OK}" -ge 1 ] && [ "${INST_OK}" -ge 1 ]; then
+              VERIFIED_RUN_ID="${RUN_ID}"
+              break
+            fi
+          done
+
+          if [ -z "${VERIFIED_RUN_ID}" ]; then
+            echo "::error::Commit ${TARGET_SHA} has no Android CI run where both 'Build and test' and 'Instrumented test' succeeded."
+            exit 1
+          fi
+
+          echo "Verified Android CI run #${VERIFIED_RUN_ID} for commit ${TARGET_SHA}."
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Extract release metadata from BuildConfig
+        id: version_info
+        env:
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          CONFIG_FILE="buildSrc/src/main/kotlin/com/imeanttobe/wol/config/BuildConfig.kt"
+          APP_ID=$(tr -d '\r' < "${CONFIG_FILE}" | sed -nE 's/^[[:space:]]*const val APPLICATION_ID = "([^"]+)"[[:space:]]*(\/\/.*)?$/\1/p' | head -n 1)
+          VERSION_CODE=$(tr -d '\r' < "${CONFIG_FILE}" | sed -nE 's/^[[:space:]]*const val APPLICATION_VERSION_CODE = ([0-9]+)[[:space:]]*(\/\/.*)?$/\1/p' | head -n 1)
+          VERSION_NAME=$(tr -d '\r' < "${CONFIG_FILE}" | sed -nE 's/^[[:space:]]*const val APPLICATION_VERSION_NAME = "([^"]+)"[[:space:]]*(\/\/.*)?$/\1/p' | head -n 1)
+
+          if [ -z "${APP_ID}" ] || [ -z "${VERSION_CODE}" ] || [ -z "${VERSION_NAME}" ]; then
+            echo "::error::Failed to extract applicationId/versionCode/versionName from ${CONFIG_FILE}."
+            exit 1
+          fi
+
+          if [[ ! "${VERSION_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid APPLICATION_VERSION_CODE: ${VERSION_CODE}"
+            exit 1
+          fi
+
+          {
+            echo "application_id=${APP_ID}"
+            echo "version_code=${VERSION_CODE}"
+            echo "version_name=${VERSION_NAME}"
+            echo "commit_sha=${TARGET_SHA}"
+          } >> "${GITHUB_OUTPUT}"
+
+          {
+            echo "## Release Build Metadata"
+            echo ""
+            echo "- **Application ID**: \`${APP_ID}\`"
+            echo "- **Commit**: \`${TARGET_SHA}\`"
+            echo "- **Version**: \`${VERSION_NAME}\` (\`versionCode = ${VERSION_CODE}\`)"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      - name: Ensure Android SDK 37.1 platform
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.1" ]; then
+            (set +o pipefail; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1")
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build unsigned release AAB
+        run: ./gradlew --stacktrace :app:bundleRelease
+
+      - name: Upload unsigned release AAB artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  sign_release:
+    name: Sign release AAB with Play upload key
+    needs: build_release
+    if: github.ref == 'refs/heads/main'
+    environment: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout signing script only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "25"
+          distribution: "temurin"
+
+      - name: Download unsigned release AAB
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-release-aab
+          path: unsigned-aab
+
+      - name: Sign and verify release AAB
+        env:
+          UNSIGNED_AAB_PATH: unsigned-aab/app-release.aab
+          OUTPUT_DIR: signed-output
+          PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
+          PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+          PLAY_UPLOAD_KEY_ALIAS: ${{ vars.PLAY_UPLOAD_KEY_ALIAS }}
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+          RELEASE_APPLICATION_ID: ${{ needs.build_release.outputs.application_id }}
+          RELEASE_COMMIT_SHA: ${{ needs.build_release.outputs.commit_sha }}
+          RELEASE_VERSION_CODE: ${{ needs.build_release.outputs.version_code }}
+          RELEASE_VERSION_NAME: ${{ needs.build_release.outputs.version_name }}
+        run: bash .github/scripts/sign-release-aab.sh
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/upload-keystore.jks"
+
+      - name: Upload signed release AAB artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release-aab
+          path: signed-output
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release metadata artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-metadata
+          path: signed-output/release-metadata.json
+          if-no-files-found: error
+          retention-days: 14
+
+  # Isolated from sign_release so contents:write is never granted to the job holding signing secrets.
+  publish_draft_release:
+    name: Create Git tag and draft GitHub Release
+    needs:
+      - build_release
+      - sign_release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release metadata only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-metadata
+          path: signed-output
+
+      - name: Create annotated Git tag and draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
+          EXPECTED_APPLICATION_ID: ${{ needs.build_release.outputs.application_id }}
+          EXPECTED_COMMIT: ${{ needs.build_release.outputs.commit_sha }}
+          EXPECTED_VERSION_CODE: ${{ needs.build_release.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ needs.build_release.outputs.version_name }}
+        run: |
+          METADATA_PATH="signed-output/release-metadata.json"
+          if [ ! -s "${METADATA_PATH}" ]; then
+            echo "::error::Missing ${METADATA_PATH}."
+            exit 1
+          fi
+
+          APP_ID=$(jq -er '.applicationId | strings | select(length > 0)' "${METADATA_PATH}")
+          ARTIFACT_FILE=$(jq -er '.artifactFile | strings | select(length > 0)' "${METADATA_PATH}")
+          COMMIT_SHA=$(jq -er '.commitSha | strings | select(length > 0)' "${METADATA_PATH}")
+          VERSION_CODE=$(jq -er '.versionCode | numbers | tostring' "${METADATA_PATH}")
+          VERSION_NAME=$(jq -er '.versionName | strings | select(length > 0)' "${METADATA_PATH}")
+          CERT_SHA256=$(jq -er '.uploadCertSha256 | strings | select(length > 0)' "${METADATA_PATH}")
+          AAB_SHA256=$(jq -er '.aabSha256 | strings | select(length > 0)' "${METADATA_PATH}")
+          SIGNED_AT=$(jq -er '.signedAtUtc | strings | select(length > 0)' "${METADATA_PATH}")
+          RUN_URL=$(jq -er '.workflowRunUrl | strings' "${METADATA_PATH}")
+
+          if [ "${APP_ID}" != "${EXPECTED_APPLICATION_ID}" ] || \
+             [ "${COMMIT_SHA}" != "${EXPECTED_COMMIT}" ] || \
+             [ "${VERSION_CODE}" != "${EXPECTED_VERSION_CODE}" ] || \
+             [ "${VERSION_NAME}" != "${EXPECTED_VERSION_NAME}" ]; then
+            echo "::error::Metadata mismatch with build_release outputs."
+            exit 1
+          fi
+
+          if [[ ! "${VERSION_NAME}" =~ ^[0-9A-Za-z._-]+$ ]]; then
+            echo "::error::Invalid VERSION_NAME for Git tag: '${VERSION_NAME}'."
+            exit 1
+          fi
+          if [[ ! "${VERSION_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid VERSION_CODE for Git tag: '${VERSION_CODE}'."
+            exit 1
+          fi
+
+          TAG="v${VERSION_NAME}-${VERSION_CODE}"
+          TAG_ERR="${RUNNER_TEMP}/tag-check.err"
+          if gh api "repos/${REPO}/git/ref/tags/${TAG}" >/dev/null 2>"${TAG_ERR}"; then
+            echo "::error::Tag '${TAG}' already exists. Bump APPLICATION_VERSION_CODE/NAME before releasing."
+            exit 1
+          fi
+          if ! grep -q 'HTTP 404' "${TAG_ERR}"; then
+            cat "${TAG_ERR}" >&2
+            echo "::error::Failed to verify whether tag '${TAG}' already exists."
+            exit 1
+          fi
+
+          TAG_OBJECT_SHA=$(gh api --method POST "repos/${REPO}/git/tags" \
+            -f tag="${TAG}" \
+            -f message="Release ${TAG} (${COMMIT_SHA})" \
+            -f object="${COMMIT_SHA}" \
+            -f type="commit" \
+            --jq '.sha')
+
+          gh api --method POST "repos/${REPO}/git/refs" \
+            -f ref="refs/tags/${TAG}" \
+            -f sha="${TAG_OBJECT_SHA}" >/dev/null
+
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+          cat > "${NOTES_FILE}" <<EOF
+          ## Release Metadata
+
+          - **Application ID**: \`${APP_ID}\`
+          - **Version**: \`${VERSION_NAME}\` (\`versionCode = ${VERSION_CODE}\`)
+          - **Commit**: \`${COMMIT_SHA}\`
+          - **Artifact**: \`${ARTIFACT_FILE}\` (Actions \`signed-release-aab\`, 14-day retention)
+          - **Upload Cert SHA-256**: \`${CERT_SHA256}\`
+          - **AAB SHA-256**: \`${AAB_SHA256}\`
+          - **Signed At (UTC)**: \`${SIGNED_AT}\`
+          - **Workflow Run**: ${RUN_URL}
+
+          ## Next Steps
+
+          1. Download \`signed-release-aab\` from the workflow run above.
+          2. Upload the signed AAB manually to the Google Play Console internal testing track.
+          3. Publish this draft release after verifying the upload and real-device install.
+          EOF
+
+          gh release create "${TAG}" "${METADATA_PATH}" \
+            --repo "${REPO}" \
+            --draft \
+            --verify-tag \
+            --title "imtwol ${TAG}" \
+            --notes-file "${NOTES_FILE}"
+
+          echo "Created tag '${TAG}' and draft GitHub Release with release-metadata.json."
