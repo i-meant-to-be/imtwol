@@ -44,6 +44,7 @@
 - 코드 변경 전에 [wiki.md](docs/wiki.md), 관련 `docs/screens/*.md`, [ARCHITECTURE.md](docs/ARCHITECTURE.md)의 작업별 세부 문서, 적용 대상 `docs/conventions/*.md`를 먼저 확인함.
 - 문서·템플릿·스킬을 작성하거나 수정할 때는 [docs.md](docs/conventions/docs.md)를, Git·커밋·PR 작업 시에는 [git.md](docs/conventions/git.md)와 해당 스킬 워크플로를 따름.
 - 기능 정책 변경은 [wiki.md](docs/wiki.md)에, 화면 구성·UX 변경은 `docs/screens/*.md`에, 모듈·상태 관리 계약 변경은 [ARCHITECTURE.md](docs/ARCHITECTURE.md) 및 `docs/architecture/*.md`에 즉시 반영함.
+- 앱 정책이나 기능이 변경·추가·삭제되어 스토어 안내 문구와 달라지면 [listing.md](store/google-play/listing.md)도 함께 갱신함.
 - 정책·아키텍처 경계가 모호하거나 상위 계약과 충돌하면 임의로 추측해 구현하지 않고 중단 후 사용자에게 확인함.
 
 ## 검증 기준
