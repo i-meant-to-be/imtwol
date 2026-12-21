@@ -9,12 +9,15 @@
 
 ## GitHub 환경 및 브랜치 보호 계약
 업로드 키 접근과 `main` 병합 경로를 환경·규칙·워크플로로 다중 격리함.
-- **GitHub Environment (`Release`)**: 배포 대상 브랜치를 `main`으로 제한하고 아래 시크릿과 변수만 등록함(실제 키·암호 값은 저장소와 문서에 기재하지 않음).
+- **GitHub Environment (`Release`)**: 배포 대상 브랜치를 `main`으로 제한하고 Play 업로드 서명용 시크릿과 변수만 등록함(실제 키·암호 값은 저장소와 문서에 기재하지 않음).
   - Environment Secrets: `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_STORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD`
   - Environment Variables: `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_CERT_SHA256`
+- **GitHub Environment (`Play Internal`)**: 배포 대상 브랜치를 `main`으로 제한하고 Google Play 내부 테스트 업로드용 OIDC 변수만 별도 격리해 등록함(업로드 키와 같은 잡에 공존시키지 않으며 장기 JSON 키는 사용하지 않음).
+  - Environment Variables: `GCP_WIF_PROVIDER`, `GCP_PLAY_SERVICE_ACCOUNT`
+  - GCP·Play Console 권한: `androidpublisher.googleapis.com` 및 `iamcredentials.googleapis.com`을 활성화하고 Workload Identity Federation 속성 조건을 `i-meant-to-be/imtwol`·`refs/heads/main`·`Play Internal`로 제한하며, Play Console `사용자 및 권한`에서는 `imtwol` 앱의 읽기 전용 앱 정보 조회와 테스트 트랙 출시 권한만 부여함.
 - **브랜치 규칙 (`Rule (develop)`, `Rule (main)`)**: `DELETION`·`NON_FAST_FORWARD` 차단, PR 필수, `Build and test`·`Instrumented test` 필수 상태 검사를 유지하며 `Rule (main)`은 머지 전 최신 브랜치 갱신과 `MERGE` 방식을 사용함.
 - **`main` PR 소스·버전 검증**: [.github/workflows/main-pr-source-check.yml](../../.github/workflows/main-pr-source-check.yml)의 `Verify develop source branch` 체크가 동일 저장소의 `develop` 브랜치에서 열린 `main` 대상 PR인지 확인하고, `main`의 `BuildConfig.kt` 대비 `APPLICATION_VERSION_CODE`가 증가했는지 검증함(릴리스 태그 `v<versionName>-<versionCode>`가 아직 없는 첫 배포 및 기준 파일 최초 도입에 한해 예외 허용). `Rule (main)`의 필수 상태 검사에 등록해 병합을 차단함.
-- **요금제 한계 보완**: 비공개 Free 저장소에서는 Rulesets 강제가 제한될 수 있으므로 `release.yml` 자체에서도 `refs/heads/main` 분기 확인, `Release` 환경 격리, 대상 커밋의 `Android CI` 통과 API 검증을 수행함.
+- **요금제 한계 보완**: 비공개 Free 저장소에서는 Rulesets 강제가 제한될 수 있으므로 `release.yml`과 `play-internal-upload.yml` 자체에서도 `refs/heads/main` 분기 확인, 환경 격리, 선행 워크플로 통과 API 검증을 수행함.
 
 ## 릴리스 실행 및 서명 흐름
 서명 작업은 Gradle 빌드와 완전히 분리된 잡에서 수행함.
@@ -26,13 +29,20 @@
 - **서명·검증 및 정리**: `$RUNNER_TEMP`에 임시 복원한 키스토어의 SHA-256 지문을 `PLAY_UPLOAD_CERT_SHA256`과 사전 대조한 뒤 `jarsigner`(`-storepass:env`, `-keypass:env`)로 서명하고, `jarsigner -verify`(`jar verified.`, 미서명 항목·만료 인증서 부재 확인)와 `keytool -printcert -jarfile`(단일 서명자 및 사후 지문 대조)를 통과하면 `signed-release-aab`(서명 AAB + `release-metadata.json`, 보관 14일)를 업로드함. 임시 키스토어는 `EXIT` 트랩과 `if: always()` 단계에서 즉시 삭제함.
 - **3단계 (`publish_draft_release`)**: `sign_release`와 권한이 분리된 별도 후속 잡(`permissions: contents: write`, `environment` 미지정)에서 별도 `release-metadata` 아티팩트(`release-metadata.json` 단일 파일)만 내려받아 `applicationId`·커밋·버전 일치 및 태그 문자·중복 여부를 확인한 뒤 `v<versionName>-<versionCode>` Annotated Git 태그와 Draft GitHub Release(`release-metadata.json` 영구 첨부)를 생성함. 서명 AAB 바이너리는 14일 보관 아티팩트(`signed-release-aab`)에서만 제공함.
 
+## Google Play 내부 테스트 업로드 흐름
+`release.yml`에서 서명·검증된 `signed-release-aab` 아티팩트를 별도 워크플로에서 내려받아 Google Play Developer API v3로 `internal` 트랙에 자동 업로드함.
+- **수동 실행 및 동시성 제어**: `Android Release AAB` 성공 후 GitHub Actions에서 `Google Play Internal Upload`([play-internal-upload.yml](../../.github/workflows/play-internal-upload.yml))을 `main` 브랜치 기준으로 `workflow_dispatch` 실행함. 선택 입력 `release_run_id`를 비우면 해당 `main` 커밋의 최신 성공 `release.yml` 실행을 자동 조회하며, `concurrency` 그룹(`play-internal-upload-${{ github.ref }}`, `cancel-in-progress: false`)으로 동시 업로드를 직렬화함.
+- **아티팩트 무결성 검증 및 OIDC 인증**: `environment: Play Internal`이 지정된 격리 잡(`permissions: contents: read, actions: read, id-token: write`)에서 `.github/scripts`만 최소 체크아웃하고 검증된 `release.yml` 실행의 `signed-release-aab`를 내려받음. OIDC 토큰 발급 전에 [.github/scripts/upload-play-internal.sh](../../.github/scripts/upload-play-internal.sh) `--validate-only`로 `applicationId`(`com.imeanttobe.wol`), `commitSha`, `aabSha256` 일치를 확인한 뒤 `google-github-actions/auth`로 `androidpublisher` 스코프의 단기 `access_token`을 발급받음.
+- **중복 `versionCode` 멱등성 및 업로드 정리**: `edits.insert` 후 `edits.tracks.get(internal)`로 동일 `versionCode`가 이미 반영됐는지 확인해 이미 존재하면 기존 릴리스 상태를 요약에 기록하고 `edits.delete` 후 정상 종료(중복 출시 방지)함. 타 트랙이나 번들 라이브러리에 동일 `versionCode`가 존재하면 오류로 중단하며, 신규 버전은 `edits.bundles.upload`(응답 `versionCode`·`sha256` 대조) → `edits.tracks.update`(`internal`, `completed`) → `edits.commit` 순서로 반영하고 미커밋 편집 세션과 임시 인증 헤더 파일은 `EXIT` 트랩에서 즉시 삭제함.
+
 ## 출시 체크리스트 및 보안 불변조건
-키 유출을 차단하고 배포 PR부터 Play Console 업로드까지 누락 항목을 점검함.
-- **보안 원칙**: 업로드 키스토어(`.jks`)와 암호는 저장소 외부에 암호화 백업하며, PR 워크플로·로그·Gradle 캐시·아티팩트에 포함되지 않도록 유지함. 시크릿 누락이나 인증서 SHA-256 불일치 시 배포 잡은 즉시 실패해야 함.
+키 유출과 과도한 권한 부여를 차단하고 배포 PR부터 내부 테스트 검증·정식 승격까지 누락 항목을 점검함.
+- **보안 원칙**: 업로드 키스토어(`.jks`)와 암호는 저장소 외부에 암호화 백업하며, PR 워크플로·로그·Gradle 캐시·아티팩트에 포함되지 않도록 유지함. Play Developer API는 장기 JSON 키 없이 OIDC 단기 인증만 사용하며 `Release`·`Play Internal` 환경을 분리함. 시크릿·변수 누락, 인증서 SHA-256 불일치, AAB 해시 불일치 시 배포 잡은 즉시 실패해야 함.
 - **Play Console 출시 점검**:
-  - `signed-release-aab`의 `release-metadata.json` 및 Draft GitHub Release(`v<versionName>-<versionCode>`)의 커밋 SHA·`versionCode`·`versionName`·`uploadCertSha256` 일치 확인
+  - `signed-release-aab`의 `release-metadata.json`, Draft GitHub Release(`v<versionName>-<versionCode>`), `Google Play Internal Upload` 요약의 커밋 SHA·`versionCode`·`versionName`·`aabSha256`·`uploadCertSha256` 일치 확인
   - `ko` / `en` 출시 노트 작성 및 앱 표시 문구와 정합성 확인
   - 앱 정책·기능 변경 사항을 [listing.md](../../store/google-play/listing.md)에 반영하고 Play Console(또는 Play API) 등록정보와 일치 여부 확인
   - `AndroidManifest.xml` 권한 선언 변동 여부와 Play Console 권한·데이터 보안 선언 일치 확인
   - 개인정보처리방침 문서 및 스토어 등록 URL 최신성 확인
-  - 내부 테스트 트랙 수동 업로드 후 `com.imeanttobe.wol`, Google 관리 Play App Signing, 등록된 업로드 인증서 SHA-256 지문 및 실기기 설치를 확인하고 Draft Release를 발행함
+  - `Google Play Internal Upload` 완료 후 내부 테스트 트랙 표시 및 `com.imeanttobe.wol` 실기기 설치를 확인하고 실제 LAN WoL 송신, 즐겨찾기 저장·재전송, 기존 설치 버전 업데이트 후 데이터 유지를 검증한 뒤 Draft Release를 발행함
+  - 정식 출시(프로덕션)는 내부 테스트에서 검증한 동일 번들을 Play Console에서 승격해 운영함
