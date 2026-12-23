@@ -1,10 +1,25 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
     android:autoMirrored="true">
   <path
-      android:fillColor="#FF000000"
-      android:pathData="M160,720Q143,720 131.5,708.5Q120,697 120,680Q120,663 131.5,651.5Q143,640 160,640L320,640Q337,640 348.5,651.5Q360,663 360,680Q360,697 348.5,708.5Q337,720 320,720L160,720ZM160,520Q143,520 131.5,508.5Q120,497 120,480Q120,463 131.5,451.5Q143,440 160,440L560,440Q577,440 588.5,451.5Q600,463 600,480Q600,497 588.5,508.5Q577,520 560,520L160,520ZM160,320Q143,320 131.5,308.5Q120,297 120,280Q120,263 131.5,251.5Q143,240 160,240L800,240Q817,240 828.5,251.5Q840,263 840,280Q840,297 828.5,308.5Q817,320 800,320L160,320Z"/>
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2.1"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M3.77805 7.02199C3.75105 6.99599 3.65605 6.99599 3.62105 7.02799C3.45705 7.17599 4.21405 7.06099 4.60905 6.99699C5.02805 6.92899 6.14905 6.93199 7.99105 6.86299C8.94105 6.82599 9.91505 6.70399 10.959 6.65199C12.003 6.59999 13.086 6.59999 14.613 6.54299C16.139 6.48599 18.076 6.37099 19.128 6.32499C20.18 6.27899 20.288 6.30499 20.4 6.33099"/>
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2.1"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M3.60899 12.284C3.57899 12.15 3.54899 12.017 4.74699 11.848C5.94399 11.679 8.36899 11.478 10.184 11.575C11.999 11.673 13.13 12.073 13.913 12.246C14.696 12.419 15.098 12.352 15.26 12.218C15.423 12.083 15.333 11.883 15.241 11.677"/>
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2.1"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M3.59998 17.275C3.73398 16.951 4.58098 16.948 7.61998 17.149C8.58398 16.918 9.01398 16.734 9.25498 16.823C9.36198 16.912 9.43898 17.091 9.74998 17.6"/>
 </vector>
