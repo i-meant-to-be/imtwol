@@ -1,7 +1,11 @@
 package com.imeanttobe.wol
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.view.animation.AccelerateInterpolator
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,7 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.animation.doOnCancel
+import androidx.core.animation.doOnEnd
 import androidx.core.os.LocaleListCompat
+import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.feature.common.UiText
@@ -30,6 +37,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val splashViewModel: SplashViewModel by viewModels()
+    private var splashExitAnimator: ObjectAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -39,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         splashScreen.setKeepOnScreenCondition {
             splashUiStateFlow.value.isLoading
         }
+        configureSplashExitAnimation(splashScreen)
         viewModel.syncAppLanguage()
         setContent {
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -104,7 +113,42 @@ class MainActivity : AppCompatActivity() {
         viewModel.syncAppLanguage()
     }
 
+    override fun onDestroy() {
+        splashExitAnimator?.cancel()
+        splashExitAnimator = null
+        super.onDestroy()
+    }
+
+    private fun configureSplashExitAnimation(splashScreen: SplashScreen) {
+        splashScreen.setOnExitAnimationListener { splashScreenView ->
+            if (!ValueAnimator.areAnimatorsEnabled()) {
+                splashScreenView.remove()
+                return@setOnExitAnimationListener
+            }
+            var isRemoved = false
+            val removeOnce = {
+                if (!isRemoved) {
+                    isRemoved = true
+                    splashExitAnimator = null
+                    splashScreenView.remove()
+                }
+            }
+            splashExitAnimator?.cancel()
+            splashExitAnimator =
+                ObjectAnimator
+                    .ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)
+                    .apply {
+                        duration = SPLASH_EXIT_FADE_DURATION_MILLIS
+                        interpolator = AccelerateInterpolator()
+                        doOnEnd { removeOnce() }
+                        doOnCancel { removeOnce() }
+                        start()
+                    }
+        }
+    }
+
     private companion object {
+        const val SPLASH_EXIT_FADE_DURATION_MILLIS = 220L
         val DEFAULT_LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         val DEFAULT_DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
