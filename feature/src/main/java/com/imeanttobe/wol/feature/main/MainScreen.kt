@@ -1,5 +1,8 @@
 package com.imeanttobe.wol.feature.main
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,15 +30,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.domain.model.AppLanguage
 import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolTarget
+import com.imeanttobe.wol.feature.common.FavoriteBackupFileContract
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.asString
 import com.imeanttobe.wol.feature.component.ImtwolSnackbarHost
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
@@ -46,13 +54,60 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     shouldFocusHistoryFavorites: Boolean = false,
     onFocusHistoryFavoritesConsumed: () -> Unit = {},
+    favoriteTransferViewModel: FavoriteTransferViewModel = hiltViewModel(),
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.CONNECT) }
     var focusFavoritesRequestId by rememberSaveable { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val transferUiState by favoriteTransferViewModel.uiState.collectAsStateWithLifecycle()
     val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
     val currentOnFocusHistoryFavoritesConsumed by rememberUpdatedState(onFocusHistoryFavoritesConsumed)
+
+    val exportLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument(FavoriteBackupFileContract.EXPORT_MIME_TYPE),
+        ) { uri ->
+            uri?.let { favoriteTransferViewModel.onIntent(FavoriteTransferIntent.ExportToUri(it.toString())) }
+        }
+    val importLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            uri?.let { favoriteTransferViewModel.onIntent(FavoriteTransferIntent.ImportFromUri(it.toString())) }
+        }
+
+    LaunchedEffect(favoriteTransferViewModel) {
+        var snackbarJob: Job? = null
+        favoriteTransferViewModel.effect.collect { effect ->
+            when (effect) {
+                is FavoriteTransferEffect.ShowSnackbar -> {
+                    snackbarJob?.cancel()
+                    snackbarJob =
+                        launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar(effect.message.asString(context))
+                        }
+                }
+
+                is FavoriteTransferEffect.LaunchExportPicker -> {
+                    try {
+                        exportLauncher.launch(effect.suggestedFileName)
+                    } catch (_: ActivityNotFoundException) {
+                        favoriteTransferViewModel.onIntent(FavoriteTransferIntent.OnPickerUnavailable)
+                    }
+                }
+
+                FavoriteTransferEffect.LaunchImportPicker -> {
+                    try {
+                        importLauncher.launch(FavoriteBackupFileContract.IMPORT_MIME_TYPES)
+                    } catch (_: ActivityNotFoundException) {
+                        favoriteTransferViewModel.onIntent(FavoriteTransferIntent.OnPickerUnavailable)
+                    }
+                }
+            }
+        }
+    }
 
     LaunchedEffect(shouldFocusHistoryFavorites) {
         if (shouldFocusHistoryFavorites) {
@@ -111,6 +166,11 @@ fun MainScreen(
                 onNavigateToFavoriteAdd = onNavigateToFavoriteAdd,
                 focusFavoritesRequestId = focusFavoritesRequestId,
                 onFocusFavoritesConsumed = { focusFavoritesRequestId = 0 },
+                isImportingFavorites = transferUiState.isImporting,
+                isTransferringFavorites = transferUiState.isTransferring,
+                onClickImportFavorites = {
+                    favoriteTransferViewModel.onIntent(FavoriteTransferIntent.ClickImport)
+                },
             )
         },
         settingsContent = {
@@ -119,6 +179,14 @@ fun MainScreen(
                 onShowSnackbar = { message ->
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(message.asString(context))
+                },
+                isExportingFavorites = transferUiState.isExporting,
+                isImportingFavorites = transferUiState.isImporting,
+                onClickExportFavorites = {
+                    favoriteTransferViewModel.onIntent(FavoriteTransferIntent.ClickExport)
+                },
+                onClickImportFavorites = {
+                    favoriteTransferViewModel.onIntent(FavoriteTransferIntent.ClickImport)
                 },
             )
         },
