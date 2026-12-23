@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,6 +28,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -86,6 +89,9 @@ fun HistoryTab(
     modifier: Modifier = Modifier,
     focusFavoritesRequestId: Int = 0,
     onFocusFavoritesConsumed: () -> Unit = {},
+    isImportingFavorites: Boolean = false,
+    isTransferringFavorites: Boolean = false,
+    onClickImportFavorites: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,6 +99,7 @@ fun HistoryTab(
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
     val currentOnFocusFavoritesConsumed by rememberUpdatedState(onFocusFavoritesConsumed)
+    val currentOnClickImportFavorites by rememberUpdatedState(onClickImportFavorites)
     val permissionLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
@@ -146,8 +153,17 @@ fun HistoryTab(
     }
 
     HistoryContent(
-        uiState = uiState,
-        onIntent = viewModel::onIntent,
+        uiState =
+            uiState.copy(
+                isImportingFavorites = isImportingFavorites,
+                isTransferringFavorites = isTransferringFavorites,
+            ),
+        onIntent = { intent ->
+            when (intent) {
+                HistoryIntent.ClickImportFavorites -> currentOnClickImportFavorites()
+                else -> viewModel.onIntent(intent)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -292,6 +308,44 @@ private fun FavoritesSection(
                             R.string.favorite_empty_description
                         },
                 ),
+            action =
+                if (uiState.canModifyStorage) {
+                    {
+                        OutlinedButton(
+                            onClick = { onIntent(HistoryIntent.ClickImportFavorites) },
+                            enabled = uiState.canImportFavorites,
+                            border = BorderStroke(CARD_BORDER_WIDTH, ImtwolTheme.colors.border),
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    contentColor = ImtwolTheme.colors.onBackground,
+                                ),
+                        ) {
+                            if (uiState.isImportingFavorites) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(CARD_ACTION_PROGRESS_SIZE),
+                                    strokeWidth = 2.dp,
+                                    color = ImtwolTheme.colors.onBackgroundMuted,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(id = R.string.settings_import_favorites_in_progress),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(id = R.string.favorite_empty_import_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
             modifier = modifier.fillMaxWidth(),
         )
         return
@@ -715,6 +769,7 @@ private fun HistoryEmptyState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -742,6 +797,10 @@ private fun HistoryEmptyState(
             color = ImtwolTheme.colors.onBackgroundMuted,
             textAlign = TextAlign.Center,
         )
+        if (action != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            action()
+        }
     }
 }
 
@@ -831,6 +890,7 @@ private fun HistoryRecentDarkPreview() {
     }
 }
 
+@Preview(name = "Favorites Empty Light (EN)", locale = "en", showBackground = true)
 @Preview(name = "Favorites Empty Light (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun HistoryEmptyLightPreview() {

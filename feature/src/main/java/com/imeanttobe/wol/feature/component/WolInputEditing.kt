@@ -3,7 +3,7 @@ package com.imeanttobe.wol.feature.component
 import com.imeanttobe.wol.domain.model.WolTarget
 
 private const val MAX_MAC_DIGITS = 12
-private const val MAX_ALIAS_LENGTH = 30
+private const val MAX_ALIAS_LENGTH = WolTarget.MAX_ALIAS_LENGTH
 internal val MAX_PORT_INPUT_LENGTH = WolTarget.MAX_PORT.toString().length
 
 internal data class MacInputEdit(

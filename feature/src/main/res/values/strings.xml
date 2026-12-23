@@ -83,6 +83,7 @@
     <string name="favorite_empty_title">No saved favorites yet</string>
     <string name="favorite_empty_description">Add a device you wake often to send packets with one tap.</string>
     <string name="favorite_empty_temporary_description">Favorites are unavailable while running in temporary mode.</string>
+    <string name="favorite_empty_import_action">Import from file</string>
     <string name="favorite_deleted_message">Removed %1$s from favorites.</string>
     <string name="favorite_send_cd">Send magic packet to %1$s</string>
     <string name="favorite_more_cd">More options for %1$s</string>
@@ -105,6 +106,7 @@
     <string name="favorite_edit_missing_action">Go back</string>
 
     <string name="settings_section_general">General</string>
+    <string name="settings_section_data">Data</string>
     <string name="settings_section_help">Help</string>
     <string name="settings_section_about">About</string>
 
@@ -113,6 +115,31 @@
     <string name="settings_language_title">Language</string>
     <string name="settings_language_dialog_title">Choose language</string>
     <string name="settings_temporary_mode_unavailable">Unavailable in temporary mode.</string>
+
+    <string name="settings_export_favorites_title">Export favorites</string>
+    <string name="settings_export_favorites_count" tools:ignore="PluralsCandidate">Export favorites to a JSON file (saved: %1$d)</string>
+    <string name="settings_export_favorites_empty">No favorites to export.</string>
+    <string name="settings_export_favorites_in_progress">Exporting favorites…</string>
+    <string name="settings_import_favorites_title">Import favorites</string>
+    <string name="settings_import_favorites_subtitle" tools:ignore="PluralsCandidate">Merge favorites from a JSON file (up to %1$d total)</string>
+    <string name="settings_import_favorites_in_progress">Importing favorites…</string>
+
+    <string name="favorite_export_success" tools:ignore="PluralsCandidate">Exported favorites to a file (%1$d).</string>
+    <string name="favorite_import_success" tools:ignore="PluralsCandidate">Imported favorites (%1$d).</string>
+    <string name="favorite_import_partial_success" tools:ignore="PluralsCandidate">Imported favorites (%1$d). Skipped duplicate, invalid, or over-limit entries (%2$d).</string>
+    <string name="favorite_import_empty_file">No favorites found in the selected file.</string>
+    <string name="favorite_import_limit_reached" tools:ignore="PluralsCandidate">Favorites are already at the %1$d-item limit.</string>
+    <string name="favorite_import_all_duplicates">All favorites in the file are already saved.</string>
+    <string name="favorite_import_no_valid_entries">No valid favorites found to import. Check the file contents.</string>
+    <string name="favorite_import_none_added" tools:ignore="PluralsCandidate">No new favorites added. Skipped duplicate, invalid, or over-limit entries (%1$d). Check the file contents.</string>
+
+    <string name="error_favorite_backup_no_favorites">There are no saved favorites to export.</string>
+    <string name="error_favorite_backup_picker_unavailable">Could not open the file picker. Check your device\'s Files app and try again.</string>
+    <string name="error_favorite_backup_read_failed">Could not read the selected file. Check the file and try again.</string>
+    <string name="error_favorite_backup_write_failed">Could not save the export file. Choose another location and try again.</string>
+    <string name="error_favorite_backup_invalid_format">Invalid favorites backup file. Select a JSON file exported by imtwol.</string>
+    <string name="error_favorite_backup_unsupported_version">This backup file version is not supported. Update the app and try again.</string>
+    <string name="error_favorite_backup_file_too_large">The selected file is too large to import. Select a valid favorites backup file.</string>
 
     <string name="settings_clear_histories_title">Clear recent history</string>
     <string name="settings_clear_histories_count">Saved history: %1$d</string>

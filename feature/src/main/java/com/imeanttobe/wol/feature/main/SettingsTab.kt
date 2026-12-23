@@ -47,6 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.domain.model.AppLanguage
+import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
@@ -66,10 +67,16 @@ fun SettingsTab(
     appVersionName: String,
     onShowSnackbar: suspend (UiText) -> Unit,
     modifier: Modifier = Modifier,
+    isExportingFavorites: Boolean = false,
+    isImportingFavorites: Boolean = false,
+    onClickExportFavorites: () -> Unit = {},
+    onClickImportFavorites: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
+    val currentOnClickExportFavorites by rememberUpdatedState(onClickExportFavorites)
+    val currentOnClickImportFavorites by rememberUpdatedState(onClickImportFavorites)
 
     LaunchedEffect(viewModel) {
         var snackbarJob: Job? = null
@@ -87,9 +94,19 @@ fun SettingsTab(
     }
 
     SettingsContent(
-        uiState = uiState,
+        uiState =
+            uiState.copy(
+                isExportingFavorites = isExportingFavorites,
+                isImportingFavorites = isImportingFavorites,
+            ),
         appVersionName = appVersionName,
-        onIntent = viewModel::onIntent,
+        onIntent = { intent ->
+            when (intent) {
+                SettingsIntent.ClickExportFavorites -> currentOnClickExportFavorites()
+                SettingsIntent.ClickImportFavorites -> currentOnClickImportFavorites()
+                else -> viewModel.onIntent(intent)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -108,12 +125,6 @@ fun SettingsContent(
             WolMessageMapper.toLabel(uiState.themeMode).asString()
         }
     val languageSubtitle = WolMessageMapper.toLabel(uiState.appLanguage).asString()
-    val clearHistoriesSubtitle =
-        when {
-            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
-            uiState.historyCount <= 0 -> stringResource(R.string.settings_clear_histories_empty)
-            else -> stringResource(R.string.settings_clear_histories_count, uiState.historyCount)
-        }
 
     Column(
         modifier =
@@ -142,15 +153,12 @@ fun SettingsContent(
                 enabled = true,
                 onClick = { onIntent(SettingsIntent.ClickLanguageSetting) },
             )
-            HorizontalDivider(color = ImtwolTheme.colors.divider)
-            SettingsActionRow(
-                title = stringResource(R.string.settings_clear_histories_title),
-                subtitle = clearHistoriesSubtitle,
-                enabled = uiState.canClearHistories,
-                isDestructive = true,
-                onClick = { onIntent(SettingsIntent.ClickClearHistories) },
-            )
         }
+
+        SettingsDataSection(
+            uiState = uiState,
+            onIntent = onIntent,
+        )
 
         SettingsSection(title = stringResource(R.string.settings_section_help)) {
             SettingsActionRow(
@@ -183,6 +191,67 @@ fun SettingsContent(
         }
     }
 
+    SettingsActiveDialog(
+        uiState = uiState,
+        onIntent = onIntent,
+    )
+}
+
+@Composable
+private fun SettingsDataSection(
+    uiState: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+) {
+    val exportFavoritesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.isExportingFavorites -> stringResource(R.string.settings_export_favorites_in_progress)
+            uiState.favoriteCount <= 0 -> stringResource(R.string.settings_export_favorites_empty)
+            else -> stringResource(R.string.settings_export_favorites_count, uiState.favoriteCount)
+        }
+    val importFavoritesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.isImportingFavorites -> stringResource(R.string.settings_import_favorites_in_progress)
+            else -> stringResource(R.string.settings_import_favorites_subtitle, AppSnapshot.MAX_FAVORITES)
+        }
+    val clearHistoriesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.historyCount <= 0 -> stringResource(R.string.settings_clear_histories_empty)
+            else -> stringResource(R.string.settings_clear_histories_count, uiState.historyCount)
+        }
+
+    SettingsSection(title = stringResource(R.string.settings_section_data)) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_export_favorites_title),
+            subtitle = exportFavoritesSubtitle,
+            enabled = uiState.canExportFavorites,
+            onClick = { onIntent(SettingsIntent.ClickExportFavorites) },
+        )
+        HorizontalDivider(color = ImtwolTheme.colors.divider)
+        SettingsActionRow(
+            title = stringResource(R.string.settings_import_favorites_title),
+            subtitle = importFavoritesSubtitle,
+            enabled = uiState.canImportFavorites,
+            onClick = { onIntent(SettingsIntent.ClickImportFavorites) },
+        )
+        HorizontalDivider(color = ImtwolTheme.colors.divider)
+        SettingsActionRow(
+            title = stringResource(R.string.settings_clear_histories_title),
+            subtitle = clearHistoriesSubtitle,
+            enabled = uiState.canClearHistories,
+            isDestructive = true,
+            onClick = { onIntent(SettingsIntent.ClickClearHistories) },
+        )
+    }
+}
+
+@Composable
+private fun SettingsActiveDialog(
+    uiState: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+) {
     when (uiState.activeDialog) {
         SettingsDialog.ThemeSelection -> {
             SingleChoiceSettingsDialog(
@@ -663,6 +732,7 @@ private fun SettingsContentLightPreview() {
                 SettingsUiState(
                     themeMode = ThemeMode.SYSTEM,
                     appLanguage = AppLanguage.SYSTEM,
+                    favoriteCount = 4,
                     historyCount = 12,
                 ),
             appVersionName = "1.0",
