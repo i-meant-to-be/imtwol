@@ -51,6 +51,15 @@ class WolTargetValidator
 
         fun normalizeAlias(raw: String): String = raw.trim()
 
+        fun normalizeImportedAlias(raw: String): String {
+            val trimmed = raw.trim()
+            if (trimmed.codePointCount(0, trimmed.length) <= WolTarget.MAX_ALIAS_LENGTH) {
+                return trimmed
+            }
+            val endIndex = trimmed.offsetByCodePoints(0, WolTarget.MAX_ALIAS_LENGTH)
+            return trimmed.substring(0, endIndex).trimEnd()
+        }
+
         private fun validateMac(raw: String): MacResult {
             val trimmed = raw.trim()
             if (trimmed.isEmpty()) {
