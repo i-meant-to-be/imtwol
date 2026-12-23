@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -104,32 +105,31 @@ class MainScreenNavigationAndBackExitTest {
     fun doubleBackPressShowsPromptResetsAfterThreeSecondsAndExitsOnSecondPress() {
         setMainContent(initialTab = MainTab.SETTINGS)
 
-        compose.mainClock.autoAdvance = false
-        try {
-            // First back press on non-default tab arms exit and displays prompt snackbar.
-            compose.runOnUiThread { backDispatcher.onBackPressed() }
-            compose.mainClock.advanceTimeBy(100L)
-            assertEquals(0, outerBackCount)
-            compose.onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG).assertIsDisplayed()
+        // First back press on non-default tab arms exit and displays prompt snackbar.
+        compose.runOnUiThread { backDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(0, outerBackCount)
+        compose.onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG).assertIsDisplayed()
 
-            // After 3 seconds, armed state resets and prompt snackbar disappears.
-            compose.mainClock.advanceTimeBy(BACK_EXIT_RESET_DELAY_MILLIS)
-            compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG).assertDoesNotExist()
-
-            // Next back press arms exit again instead of exiting immediately.
-            compose.runOnUiThread { backDispatcher.onBackPressed() }
-            compose.mainClock.advanceTimeBy(100L)
-            assertEquals(0, outerBackCount)
-            compose.onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG).assertIsDisplayed()
-
-            // Second back press within 3 seconds passes through to system exit.
-            compose.mainClock.advanceTimeBy(500L)
-            compose.runOnUiThread { backDispatcher.onBackPressed() }
-            compose.mainClock.advanceTimeBy(100L)
-            assertEquals(1, outerBackCount)
-        } finally {
-            compose.mainClock.autoAdvance = true
+        // After 3 seconds (real coroutine delay), armed state resets and prompt snackbar disappears.
+        compose.waitUntil(timeoutMillis = BACK_EXIT_RESET_DELAY_MILLIS + 3_000L) {
+            compose
+                .onAllNodesWithTag(IMTWOL_SNACKBAR_SURFACE_TAG)
+                .fetchSemanticsNodes()
+                .isEmpty()
         }
+        compose.onNodeWithTag(IMTWOL_SNACKBAR_SURFACE_TAG).assertDoesNotExist()
+
+        // Next back press arms exit again instead of exiting immediately.
+        compose.runOnUiThread { backDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(0, outerBackCount)
+        compose.onNodeWithTag(IMTWOL_SNACKBAR_MESSAGE_TAG).assertIsDisplayed()
+
+        // Second back press within 3 seconds passes through to system exit.
+        compose.runOnUiThread { backDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(1, outerBackCount)
     }
 
     @Test
