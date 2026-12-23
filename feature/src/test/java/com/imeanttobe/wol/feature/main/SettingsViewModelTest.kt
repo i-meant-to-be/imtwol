@@ -409,6 +409,27 @@ class SettingsViewModelTest {
         )
     }
 
+    @Test
+    fun observesFavoriteCountForExportEnablement() =
+        runTest(mainDispatcher) {
+            val emptyViewModel = createViewModel(FakeWolStorageRepository())
+            advanceUntilIdle()
+            assertEquals(0, emptyViewModel.uiState.value.favoriteCount)
+            assertFalse(emptyViewModel.uiState.value.canExportFavorites)
+            assertTrue(emptyViewModel.uiState.value.canImportFavorites)
+
+            val loadedViewModel =
+                createViewModel(
+                    FakeWolStorageRepository(
+                        initialSnapshot = AppSnapshot(favorites = listOf(createFavorite("fav-1"))),
+                    ),
+                )
+            advanceUntilIdle()
+            assertEquals(1, loadedViewModel.uiState.value.favoriteCount)
+            assertTrue(loadedViewModel.uiState.value.canExportFavorites)
+            assertTrue(loadedViewModel.uiState.value.canImportFavorites)
+        }
+
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository = FakeWolStorageRepository(),
         languageRepository: FakeAppLanguageRepository = FakeAppLanguageRepository(),

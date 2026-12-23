@@ -22,12 +22,17 @@ data class HistoryUiState(
     val sendingItemKey: String? = null,
     val pendingMutationKeys: Set<String> = emptySet(),
     val isTemporaryMode: Boolean = false,
+    val isImportingFavorites: Boolean = false,
+    val isTransferringFavorites: Boolean = false,
 ) {
     val isSending: Boolean
         get() = sendingItemKey != null
 
     val canModifyStorage: Boolean
         get() = !isTemporaryMode
+
+    val canImportFavorites: Boolean
+        get() = !isTemporaryMode && !isImportingFavorites && !isTransferringFavorites
 
     fun isMutatingFavorite(favoriteId: String): Boolean = favoriteMutationKey(favoriteId) in pendingMutationKeys
 
@@ -54,6 +59,8 @@ sealed interface HistoryIntent {
     ) : HistoryIntent
 
     data object ClickAddFavorite : HistoryIntent
+
+    data object ClickImportFavorites : HistoryIntent
 
     data class ClickEditFavorite(
         val favoriteId: String,

@@ -53,14 +53,27 @@ class SettingsViewModel
         fun onIntent(intent: SettingsIntent) {
             when (intent) {
                 SettingsIntent.ClickThemeSetting -> openThemeSelection()
+
                 is SettingsIntent.SelectThemeMode -> selectThemeMode(intent.themeMode)
+
                 SettingsIntent.ClickLanguageSetting -> openDialog(SettingsDialog.LanguageSelection)
+
                 is SettingsIntent.SelectAppLanguage -> selectAppLanguage(intent.language)
+
+                SettingsIntent.ClickExportFavorites,
+                SettingsIntent.ClickImportFavorites,
+                -> Unit
+
                 SettingsIntent.ClickClearHistories -> openClearHistoriesConfirm()
+
                 SettingsIntent.ConfirmClearHistories -> confirmClearHistories()
+
                 SettingsIntent.ClickWolGuide -> openDialog(SettingsDialog.WolGuide)
+
                 SettingsIntent.ClickPrivacyPolicy -> openDialog(SettingsDialog.PrivacyPolicy)
+
                 SettingsIntent.ClickOpenSourceLicenses -> openDialog(SettingsDialog.OpenSourceLicenses)
+
                 SettingsIntent.DismissDialog -> dismissDialog()
             }
         }
@@ -75,6 +88,7 @@ class SettingsViewModel
                     Triple(snapshot, storageMode, appLanguage)
                 }.collect { (snapshot, storageMode, appLanguage) ->
                     val isTemporaryMode = storageMode == StorageMode.TEMPORARY
+                    val favoriteCount = if (isTemporaryMode) 0 else snapshot.favorites.size
                     val historyCount = if (isTemporaryMode) 0 else snapshot.histories.size
 
                     _uiState.update { current ->
@@ -87,6 +101,7 @@ class SettingsViewModel
                         current.copy(
                             themeMode = snapshot.themeMode,
                             appLanguage = appLanguage,
+                            favoriteCount = favoriteCount,
                             historyCount = historyCount,
                             isTemporaryMode = isTemporaryMode,
                             activeDialog = nextDialog,
