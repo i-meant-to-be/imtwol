@@ -1,5 +1,6 @@
 package com.imeanttobe.wol.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -18,6 +20,7 @@ import com.imeanttobe.wol.BuildConfig
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.favoriteadd.FavoriteAddScreen
 import com.imeanttobe.wol.feature.main.MainScreen
+import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 @Composable
 fun ImtwolNavDisplay(
@@ -33,6 +36,7 @@ fun ImtwolNavDisplay(
     var pendingMainSnackbarMessage by remember { mutableStateOf(initialSnackbarMessage) }
     var pendingFocusHistoryFavorites by remember { mutableStateOf(false) }
     val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
+    val layoutDirection = LocalLayoutDirection.current
 
     LaunchedEffect(initialSnackbarMessage) {
         if (initialSnackbarMessage != null) {
@@ -43,8 +47,14 @@ fun ImtwolNavDisplay(
 
     NavDisplay(
         backStack = backStack,
-        modifier = modifier.fillMaxSize(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(ImtwolTheme.colors.background),
         onBack = { backStack.navigateBack() },
+        transitionSpec = { sharedAxisXPushTransition(layoutDirection) },
+        popTransitionSpec = { sharedAxisXPopTransition(layoutDirection) },
+        predictivePopTransitionSpec = { sharedAxisXPredictivePopTransition(layoutDirection) },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
