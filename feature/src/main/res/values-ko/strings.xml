@@ -79,6 +79,7 @@
     <string name="favorite_empty_title">등록된 즐겨찾기가 없습니다</string>
     <string name="favorite_empty_description">자주 깨우는 장비를 추가해 원탭으로 깨워 보세요.</string>
     <string name="favorite_empty_temporary_description">임시 모드에서는 즐겨찾기를 저장하거나 불러올 수 없습니다.</string>
+    <string name="favorite_empty_import_action">파일에서 불러오기</string>
     <string name="favorite_deleted_message">%1$s 즐겨찾기를 삭제했습니다.</string>
     <string name="favorite_send_cd">%1$s에 매직 패킷 전송</string>
     <string name="favorite_more_cd">%1$s 더보기 메뉴</string>
@@ -101,6 +102,7 @@
     <string name="favorite_edit_missing_action">이전 화면으로 돌아가기</string>
 
     <string name="settings_section_general">일반</string>
+    <string name="settings_section_data">데이터</string>
     <string name="settings_section_help">도움말</string>
     <string name="settings_section_about">정보</string>
 
@@ -109,6 +111,31 @@
     <string name="settings_language_title">앱 언어</string>
     <string name="settings_language_dialog_title">앱 언어 선택</string>
     <string name="settings_temporary_mode_unavailable">임시 모드에서는 사용할 수 없습니다.</string>
+
+    <string name="settings_export_favorites_title">즐겨찾기 내보내기</string>
+    <string name="settings_export_favorites_count">저장된 즐겨찾기 %1$d개를 JSON 파일로 저장</string>
+    <string name="settings_export_favorites_empty">내보낼 즐겨찾기가 없습니다.</string>
+    <string name="settings_export_favorites_in_progress">즐겨찾기를 내보내는 중…</string>
+    <string name="settings_import_favorites_title">즐겨찾기 불러오기</string>
+    <string name="settings_import_favorites_subtitle">JSON 파일에서 즐겨찾기 병합 (최대 %1$d개)</string>
+    <string name="settings_import_favorites_in_progress">즐겨찾기를 불러오는 중…</string>
+
+    <string name="favorite_export_success">즐겨찾기 %1$d개를 파일로 내보냈습니다.</string>
+    <string name="favorite_import_success">즐겨찾기 %1$d개를 불러왔습니다.</string>
+    <string name="favorite_import_partial_success">즐겨찾기 %1$d개를 불러왔습니다. 중복·오류·한도 초과 항목 %2$d개는 건너뛰었습니다.</string>
+    <string name="favorite_import_empty_file">선택한 파일에 불러올 즐겨찾기가 없습니다.</string>
+    <string name="favorite_import_limit_reached">즐겨찾기가 이미 최대 %1$d개까지 등록되어 불러올 수 없습니다.</string>
+    <string name="favorite_import_all_duplicates">파일의 모든 즐겨찾기가 이미 등록되어 있습니다.</string>
+    <string name="favorite_import_no_valid_entries">불러올 수 있는 유효한 즐겨찾기가 없습니다. 파일 내용을 확인해 주세요.</string>
+    <string name="favorite_import_none_added">추가할 새 즐겨찾기가 없습니다. 중복·오류·한도 초과 항목 %1$d개를 건너뛰었습니다. 파일 내용을 확인해 주세요.</string>
+
+    <string name="error_favorite_backup_no_favorites">내보낼 즐겨찾기가 없습니다.</string>
+    <string name="error_favorite_backup_picker_unavailable">파일 선택기를 열 수 없습니다. 기기의 파일 앱 상태를 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="error_favorite_backup_read_failed">선택한 파일을 읽지 못했습니다. 파일을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="error_favorite_backup_write_failed">파일을 저장하지 못했습니다. 다른 저장 위치를 선택해 다시 시도해 주세요.</string>
+    <string name="error_favorite_backup_invalid_format">올바른 즐겨찾기 백업 파일이 아닙니다. imtwol에서 내보낸 JSON 파일을 선택해 주세요.</string>
+    <string name="error_favorite_backup_unsupported_version">지원하지 않는 백업 파일 버전입니다. 앱을 최신 버전으로 업데이트한 뒤 다시 시도해 주세요.</string>
+    <string name="error_favorite_backup_file_too_large">파일 크기가 너무 커서 불러올 수 없습니다. 올바른 즐겨찾기 백업 파일을 선택해 주세요.</string>
 
     <string name="settings_clear_histories_title">최근 기록 전체 삭제</string>
     <string name="settings_clear_histories_count">저장된 기록 %1$d개</string>

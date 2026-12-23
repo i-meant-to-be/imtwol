@@ -1,5 +1,5 @@
 ## Local-only storage
-imtwol stores favorites, recent history, sort preferences, and theme settings only on your device. No account is required, and no personal or device data is sent to external servers.
+imtwol stores favorites, recent history, sort preferences, and theme settings only on your device. When you export or import favorites, the app only reads or writes the JSON file at the location you choose through the system file picker. No account is required, and no personal or device data is sent to external servers.
 
 ## Minimal permissions
 The app uses only INTERNET to transmit magic packets, ACCESS_NETWORK_STATE to check local network availability before sending, and ACCESS_LOCAL_NETWORK (on Android 17 and later) to send Wake-on-LAN packets to devices on your local network. No network information is collected or sent externally.
