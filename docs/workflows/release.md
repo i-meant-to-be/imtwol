@@ -3,9 +3,24 @@
 
 ## 버전 관리 규칙
 애플리케이션 ID, SDK, JVM, `versionCode`, `versionName`은 [BuildConfig.kt](../../buildSrc/src/main/kotlin/com/imeanttobe/wol/config/BuildConfig.kt)를 단일 기준점으로 관리함.
-- **단조 증가 원칙**: Google Play에 업로드하는 새 번들마다 `APPLICATION_VERSION_CODE`를 1씩 증가시키며 한 번 업로드한 값은 재사용하지 않음.
-- **버전 이름 갱신**: `APPLICATION_VERSION_NAME`은 릴리스 목적에 맞춰 `develop`에서 수동 갱신한 뒤 `deploy` PR로 `main`에 반영함.
+- 앱에 표시되는 `APPLICATION_VERSION_NAME`은 `MAJOR.MINOR.PATCH` 형식으로 관리함. Git 태그는 `v<versionName>-<versionCode>` 형식을 사용함.
+- `APPLICATION_VERSION_CODE`는 새 Play 업로드용 번들을 준비할 때마다 마지막으로 사용한 코드에서 1씩 증가시키며, 한 번 업로드한 값은 재사용하지 않음. 배포 전에 `main`과 Play Console의 최신 사용 코드를 확인함.
+- 배포용 버전 값은 `develop`에서 갱신하고 `deploy` PR로 `main`에 반영함.
 - **메타데이터 추적**: [.github/workflows/release.yml](../../.github/workflows/release.yml)은 [BuildConfig.kt](../../buildSrc/src/main/kotlin/com/imeanttobe/wol/config/BuildConfig.kt)에서 버전 정보를 읽어 서명 산출물 파일명(`imtwol-v<versionName>-<versionCode>-<shortSha>.aab`), `release-metadata.json`, 워크플로 요약에 커밋 SHA와 함께 기록함.
+
+### 버전 이름 증가 기준
+직전 정식 출시 버전부터 누적된 변경을 사용자 영향과 호환성에 따라 분류함.
+- **주 버전(`MAJOR`)**은 기존 즐겨찾기나 백업을 사용할 수 없게 되거나 핵심 기능을 제거하는 등 호환성이 깨지는 경우에 올림.
+- **부 버전(`MINOR`)**은 호환성을 유지하면서 즐겨찾기 내보내기 같은 기능을 추가·확장하거나 주요 사용 흐름을 개선할 때 올림.
+- **수정 버전(`PATCH`)**은 브로드캐스트 WoL 송신 오류 수정처럼 기존 동작을 복구하거나 호환성을 유지하면서 소규모 품질 개선을 배포할 때 올림.
+- 여러 변경이 포함되면 가장 높은 자리만 한 번 올리고 하위 자리는 `0`으로 초기화함. `1.4.2` 이후 기능 추가와 버그 수정을 함께 배포하면 `1.5.0`으로 정함.
+- 버전은 배포 단위로 결정함. 문서 수정처럼 앱 배포가 필요 없는 변경에서는 버전을 유지함.
+
+### 첫 정식 출시와 내부 테스트
+기존 사전 릴리스 태그 `v1.0-1`을 보존하고 이후 새 번들부터 세 자리 형식을 적용함.
+- `1.0`이 내부 테스트에만 사용됐고 마지막 사용 코드가 `1`이면 첫 정식 출시용 새 번들은 `1.0.0`과 코드 `2`로 준비함. 이때 Git 태그는 `v1.0.0-2`임. 이미 `1.0`을 정식 출시했다면 `1.0.0`에 해당하는 기준 버전으로 보고 누적 변경에 따라 다음 버전을 결정함.
+- 같은 출시 후보를 위한 새 번들은 버전 이름을 유지하고 코드만 올림. `1.0.0` 후보의 오류를 수정해 다시 올리면 코드 `3`과 태그 `v1.0.0-3`을 사용함. 후보의 배포 범위가 바뀌면 증가 기준을 다시 적용함.
+- 검증한 동일 번들을 내부 테스트에서 정식 트랙으로 승격할 때는 버전 이름, 코드, 기존 태그를 유지함. 출시 단계는 Play 트랙과 GitHub 사전 릴리스 상태로 구분함.
 
 ## GitHub 환경 및 브랜치 보호 계약
 업로드 키 접근과 `main` 병합 경로를 환경·규칙·워크플로로 다중 격리함.
