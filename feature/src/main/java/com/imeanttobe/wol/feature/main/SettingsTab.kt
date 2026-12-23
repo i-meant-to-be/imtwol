@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -71,6 +72,7 @@ fun SettingsTab(
     isImportingFavorites: Boolean = false,
     onClickExportFavorites: () -> Unit = {},
     onClickImportFavorites: () -> Unit = {},
+    bottomOverlayPadding: Dp = 0.dp,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,6 +110,7 @@ fun SettingsTab(
             }
         },
         modifier = modifier,
+        bottomOverlayPadding = bottomOverlayPadding,
     )
 }
 
@@ -117,6 +120,7 @@ fun SettingsContent(
     appVersionName: String,
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
 ) {
     val themeSubtitle =
         if (uiState.isTemporaryMode) {
@@ -132,7 +136,7 @@ fun SettingsContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 16.dp),
+                .padding(top = 8.dp, bottom = 16.dp + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (uiState.isTemporaryMode) {

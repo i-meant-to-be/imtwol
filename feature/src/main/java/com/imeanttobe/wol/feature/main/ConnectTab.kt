@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +94,7 @@ private val CONNECT_BUTTON_DISABLED_ELEVATION = 4.dp
 fun ConnectTab(
     onShowSnackbar: suspend (message: UiText, actionLabel: UiText?) -> SnackbarResult,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
     viewModel: ConnectViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,6 +137,7 @@ fun ConnectTab(
         uiState = uiState,
         onIntent = viewModel::onIntent,
         modifier = modifier,
+        bottomOverlayPadding = bottomOverlayPadding,
     )
 }
 
@@ -143,6 +146,7 @@ fun ConnectContent(
     uiState: ConnectUiState,
     onIntent: (ConnectIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -157,7 +161,7 @@ fun ConnectContent(
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = CONNECT_BUTTON_BOTTOM_CLEARANCE),
+                    .padding(top = 12.dp, bottom = CONNECT_BUTTON_BOTTOM_CLEARANCE + bottomOverlayPadding),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

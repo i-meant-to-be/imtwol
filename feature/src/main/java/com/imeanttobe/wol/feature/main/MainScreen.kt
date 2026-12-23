@@ -6,10 +6,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -38,11 +43,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -164,8 +171,9 @@ fun MainScreen(
             }
         },
         snackbarHostState = snackbarHostState,
-        connectContent = {
+        connectContent = { bottomOverlayPadding ->
             ConnectTab(
+                bottomOverlayPadding = bottomOverlayPadding,
                 onShowSnackbar = { message, actionLabel ->
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(
@@ -181,8 +189,9 @@ fun MainScreen(
                 },
             )
         },
-        historyContent = {
+        historyContent = { bottomOverlayPadding ->
             HistoryTab(
+                bottomOverlayPadding = bottomOverlayPadding,
                 onShowSnackbar = { message, actionLabel ->
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(
@@ -206,8 +215,9 @@ fun MainScreen(
                 },
             )
         },
-        settingsContent = {
+        settingsContent = { bottomOverlayPadding ->
             SettingsTab(
+                bottomOverlayPadding = bottomOverlayPadding,
                 appVersionName = appVersionName,
                 onShowSnackbar = { message ->
                     snackbarHostState.currentSnackbarData?.dismiss()
@@ -233,9 +243,9 @@ fun MainContent(
     pagerState: PagerState,
     onSelectTab: (MainTab) -> Unit,
     snackbarHostState: SnackbarHostState,
-    connectContent: @Composable () -> Unit,
-    historyContent: @Composable () -> Unit,
-    settingsContent: @Composable () -> Unit,
+    connectContent: @Composable (bottomOverlayPadding: Dp) -> Unit,
+    historyContent: @Composable (bottomOverlayPadding: Dp) -> Unit,
+    settingsContent: @Composable (bottomOverlayPadding: Dp) -> Unit,
     modifier: Modifier = Modifier,
     enableDoubleBackExit: Boolean = true,
     backExitResetDelayMillis: Long = BACK_EXIT_RESET_DELAY_MILLIS,
@@ -283,14 +293,25 @@ fun MainContent(
             )
         },
     ) { innerPadding ->
+        val layoutDirection = LocalLayoutDirection.current
+        val pagerPadding =
+            PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            )
+        // 스크롤 영역을 바 뒤까지 확장하고, 키보드가 가리는 부분은 하단 여백에서 제외함.
+        val bottomOverlayPadding =
+            (innerPadding.calculateBottomPadding() - WindowInsets.ime.asPaddingValues().calculateBottomPadding())
+                .coerceAtLeast(0.dp)
         HorizontalPager(
             state = pagerState,
             key = { page -> MainTab.entries[page].name },
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding)
+                    .padding(pagerPadding)
+                    .consumeWindowInsets(pagerPadding)
                     .testTag(MAIN_PAGER_TEST_TAG),
         ) { page ->
             val tab = MainTab.entries[page]
@@ -323,9 +344,9 @@ fun MainContent(
                             .imePadding(),
                 ) {
                     when (tab) {
-                        MainTab.CONNECT -> connectContent()
-                        MainTab.HISTORY -> historyContent()
-                        MainTab.SETTINGS -> settingsContent()
+                        MainTab.CONNECT -> connectContent(bottomOverlayPadding)
+                        MainTab.HISTORY -> historyContent(bottomOverlayPadding)
+                        MainTab.SETTINGS -> settingsContent(bottomOverlayPadding)
                     }
                 }
             }
@@ -411,8 +432,9 @@ private fun MainContentConnectLightPreview() {
                 },
             onSelectTab = {},
             snackbarHostState = remember { SnackbarHostState() },
-            connectContent = {
+            connectContent = { bottomOverlayPadding ->
                 ConnectContent(
+                    bottomOverlayPadding = bottomOverlayPadding,
                     uiState =
                         ConnectUiState(
                             mode = ConnectInputMode.FAVORITE,
@@ -440,8 +462,9 @@ private fun MainContentConnectDarkPreview() {
                 },
             onSelectTab = {},
             snackbarHostState = remember { SnackbarHostState() },
-            connectContent = {
+            connectContent = { bottomOverlayPadding ->
                 ConnectContent(
+                    bottomOverlayPadding = bottomOverlayPadding,
                     uiState =
                         ConnectUiState(
                             mode = ConnectInputMode.DIRECT_INPUT,
@@ -469,8 +492,9 @@ private fun MainContentHistoryLightPreview() {
             onSelectTab = {},
             snackbarHostState = remember { SnackbarHostState() },
             connectContent = {},
-            historyContent = {
+            historyContent = { bottomOverlayPadding ->
                 HistoryContent(
+                    bottomOverlayPadding = bottomOverlayPadding,
                     uiState =
                         HistoryUiState(
                             selectedSegment = HistorySegment.FAVORITES,
@@ -499,8 +523,9 @@ private fun MainContentSettingsLightPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             connectContent = {},
             historyContent = {},
-            settingsContent = {
+            settingsContent = { bottomOverlayPadding ->
                 SettingsContent(
+                    bottomOverlayPadding = bottomOverlayPadding,
                     uiState =
                         SettingsUiState(
                             themeMode = ThemeMode.SYSTEM,

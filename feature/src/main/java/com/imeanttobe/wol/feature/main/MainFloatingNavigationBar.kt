@@ -3,17 +3,21 @@ package com.imeanttobe.wol.feature.main
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -24,10 +28,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -38,7 +46,11 @@ import kotlin.math.abs
 private val FLOATING_BAR_MARGIN = 20.dp
 private val FLOATING_BAR_INNER_PADDING = 6.dp
 private val FLOATING_BAR_ITEM_SPACING = 6.dp
-private val FLOATING_BAR_ITEM_HEIGHT = 48.dp
+private val FLOATING_BAR_MIN_ITEM_WIDTH = 80.dp
+private val FLOATING_BAR_MIN_ITEM_HEIGHT = 48.dp
+private val FLOATING_BAR_ITEM_HORIZONTAL_PADDING = 12.dp
+private val FLOATING_BAR_ITEM_VERTICAL_PADDING = 6.dp
+private val FLOATING_BAR_ICON_LABEL_SPACING = 2.dp
 private val FLOATING_BAR_ICON_SIZE = 24.dp
 private val FLOATING_BAR_ELEVATION = 6.dp
 private val FLOATING_BAR_BORDER_WIDTH = 1.dp
@@ -54,6 +66,27 @@ fun MainFloatingNavigationBar(
     val activeContentColor = ImtwolTheme.colors.onBackground
     val inactiveContentColor = ImtwolTheme.colors.onBackgroundMuted
     val layoutDirection = LocalLayoutDirection.current
+    val labelStyle = MaterialTheme.typography.labelMedium
+    val labels = MainTab.entries.map { stringResource(id = it.labelResId) }
+    val textMeasurer = rememberTextMeasurer()
+    val widestLabelPx =
+        labels.maxOf { label ->
+            textMeasurer
+                .measure(
+                    text = label,
+                    style = labelStyle,
+                    softWrap = false,
+                    maxLines = 1,
+                ).size.width
+        }
+    val barWidth =
+        with(LocalDensity.current) {
+            val labelWidthPx = widestLabelPx + 2 * FLOATING_BAR_ITEM_HORIZONTAL_PADDING.roundToPx()
+            val itemWidthPx = maxOf(FLOATING_BAR_MIN_ITEM_WIDTH.roundToPx(), labelWidthPx)
+            val innerPaddingPx = 2 * FLOATING_BAR_INNER_PADDING.roundToPx()
+            val spacingPx = (labels.size - 1) * FLOATING_BAR_ITEM_SPACING.roundToPx()
+            (itemWidthPx * labels.size + innerPaddingPx + spacingPx).toDp()
+        }
 
     Box(
         modifier =
@@ -68,7 +101,7 @@ fun MainFloatingNavigationBar(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.width(barWidth),
             shape = CircleShape,
             color = ImtwolTheme.colors.surface,
             shadowElevation = FLOATING_BAR_ELEVATION,
@@ -87,7 +120,7 @@ fun MainFloatingNavigationBar(
                         .padding(FLOATING_BAR_INNER_PADDING)
                         .drawBehind {
                             val tabCount = MainTab.entries.size
-                            val spacingPx = FLOATING_BAR_ITEM_SPACING.toPx()
+                            val spacingPx = FLOATING_BAR_ITEM_SPACING.roundToPx().toFloat()
                             val slotWidthPx =
                                 calculateFloatingNavItemWidthPx(
                                     totalWidthPx = size.width,
@@ -131,24 +164,41 @@ fun MainFloatingNavigationBar(
                                 fraction = selectionFraction,
                             )
 
-                        Box(
+                        Column(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .height(FLOATING_BAR_ITEM_HEIGHT)
+                                    .heightIn(min = FLOATING_BAR_MIN_ITEM_HEIGHT)
                                     .clip(CircleShape)
                                     .selectable(
                                         selected = selected,
                                         onClick = { onSelectTab(tab) },
                                         role = Role.Tab,
+                                    ).padding(
+                                        horizontal = FLOATING_BAR_ITEM_HORIZONTAL_PADDING,
+                                        vertical = FLOATING_BAR_ITEM_VERTICAL_PADDING,
                                     ),
-                            contentAlignment = Alignment.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement =
+                                Arrangement.spacedBy(
+                                    FLOATING_BAR_ICON_LABEL_SPACING,
+                                    Alignment.CenterVertically,
+                                ),
                         ) {
                             Icon(
                                 painter = painterResource(id = tab.iconResId),
-                                contentDescription = stringResource(id = tab.labelResId),
+                                contentDescription = null,
                                 tint = contentColor,
                                 modifier = Modifier.size(FLOATING_BAR_ICON_SIZE),
+                            )
+                            Text(
+                                text = labels[index],
+                                color = contentColor,
+                                style = labelStyle,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -192,7 +242,15 @@ internal fun calculateTabSelectionFraction(
     tabIndex: Int,
 ): Float = (1f - abs(indicatorPosition - tabIndex.toFloat())).coerceIn(0f, 1f)
 
-@Preview(name = "Light - Connect", showBackground = true)
+@Preview(name = "Light - Connect (EN)", locale = "en", showBackground = true)
+@Preview(name = "Light - Connect (KO)", locale = "ko", showBackground = true)
+@Preview(
+    name = "Light - Narrow with large text (EN)",
+    locale = "en",
+    widthDp = 240,
+    fontScale = 2f,
+    showBackground = true,
+)
 @Composable
 private fun MainFloatingNavigationBarLightPreview() {
     ImtwolTheme(themeMode = ThemeMode.LIGHT) {

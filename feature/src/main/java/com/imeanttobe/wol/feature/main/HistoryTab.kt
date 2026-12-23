@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,6 +104,7 @@ fun HistoryTab(
     isImportingFavorites: Boolean = false,
     isTransferringFavorites: Boolean = false,
     onClickImportFavorites: () -> Unit = {},
+    bottomOverlayPadding: Dp = 0.dp,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -176,6 +178,7 @@ fun HistoryTab(
             }
         },
         modifier = modifier,
+        bottomOverlayPadding = bottomOverlayPadding,
     )
 }
 
@@ -184,6 +187,7 @@ fun HistoryContent(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -218,6 +222,7 @@ fun HistoryContent(
                         FavoritesSection(
                             uiState = uiState,
                             onIntent = onIntent,
+                            bottomOverlayPadding = bottomOverlayPadding,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -226,6 +231,7 @@ fun HistoryContent(
                         RecentHistoriesSection(
                             uiState = uiState,
                             onIntent = onIntent,
+                            bottomOverlayPadding = bottomOverlayPadding,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -238,7 +244,7 @@ fun HistoryContent(
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp),
+                    .padding(end = 16.dp, bottom = 16.dp + bottomOverlayPadding),
             enter =
                 fadeIn(animationSpec = tween(durationMillis = HISTORY_FAB_ENTER_MILLIS)) +
                     scaleIn(
@@ -325,6 +331,7 @@ private fun HistorySegmentSelector(
 private fun FavoritesSection(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
+    bottomOverlayPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.favorites.isEmpty()) {
@@ -378,7 +385,7 @@ private fun FavoritesSection(
                 } else {
                     null
                 },
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().padding(bottom = bottomOverlayPadding),
         )
         return
     }
@@ -400,7 +407,7 @@ private fun FavoritesSection(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f),
-            contentPadding = PaddingValues(bottom = FAVORITE_LIST_BOTTOM_PADDING),
+            contentPadding = PaddingValues(bottom = FAVORITE_LIST_BOTTOM_PADDING + bottomOverlayPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(
@@ -634,6 +641,7 @@ private fun FavoriteItemCard(
 private fun RecentHistoriesSection(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
+    bottomOverlayPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.histories.isEmpty()) {
@@ -649,14 +657,14 @@ private fun RecentHistoriesSection(
                             R.string.history_empty_description
                         },
                 ),
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().padding(bottom = bottomOverlayPadding),
         )
         return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = HISTORY_LIST_BOTTOM_PADDING),
+        contentPadding = PaddingValues(bottom = HISTORY_LIST_BOTTOM_PADDING + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(
