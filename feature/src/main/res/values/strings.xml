@@ -55,6 +55,8 @@
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
+    <string name="main_back_exit_prompt">Press back again to exit.</string>
+
     <string name="action_connect">Connect</string>
     <string name="action_save">Save</string>
     <string name="action_edit">Edit</string>

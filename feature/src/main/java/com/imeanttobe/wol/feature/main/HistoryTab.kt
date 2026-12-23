@@ -5,6 +5,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +88,10 @@ private val HISTORY_LIST_BOTTOM_PADDING = 16.dp
 private val EMPTY_ICON_SIZE = 40.dp
 private val SORT_ICON_SIZE = 18.dp
 private val MENU_ICON_SIZE = 20.dp
+private const val HISTORY_SEGMENT_TRANSITION_MILLIS = 180
+private const val HISTORY_FAB_ENTER_MILLIS = 180
+private const val HISTORY_FAB_EXIT_MILLIS = 140
+private const val HISTORY_FAB_SCALE_FACTOR = 0.92f
 
 @Composable
 fun HistoryTab(
@@ -196,32 +207,53 @@ fun HistoryContent(
                 },
             )
 
-            when (uiState.selectedSegment) {
-                HistorySegment.FAVORITES -> {
-                    FavoritesSection(
-                        uiState = uiState,
-                        onIntent = onIntent,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            Crossfade(
+                targetState = uiState.selectedSegment,
+                animationSpec = tween(durationMillis = HISTORY_SEGMENT_TRANSITION_MILLIS),
+                label = "historySegmentTransition",
+                modifier = Modifier.weight(1f),
+            ) { segment ->
+                when (segment) {
+                    HistorySegment.FAVORITES -> {
+                        FavoritesSection(
+                            uiState = uiState,
+                            onIntent = onIntent,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
 
-                HistorySegment.RECENT_HISTORIES -> {
-                    RecentHistoriesSection(
-                        uiState = uiState,
-                        onIntent = onIntent,
-                        modifier = Modifier.weight(1f),
-                    )
+                    HistorySegment.RECENT_HISTORIES -> {
+                        RecentHistoriesSection(
+                            uiState = uiState,
+                            onIntent = onIntent,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
 
-        if (uiState.selectedSegment == HistorySegment.FAVORITES && uiState.canModifyStorage) {
+        AnimatedVisibility(
+            visible = uiState.selectedSegment == HistorySegment.FAVORITES && uiState.canModifyStorage,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp),
+            enter =
+                fadeIn(animationSpec = tween(durationMillis = HISTORY_FAB_ENTER_MILLIS)) +
+                    scaleIn(
+                        animationSpec = tween(durationMillis = HISTORY_FAB_ENTER_MILLIS),
+                        initialScale = HISTORY_FAB_SCALE_FACTOR,
+                    ),
+            exit =
+                fadeOut(animationSpec = tween(durationMillis = HISTORY_FAB_EXIT_MILLIS)) +
+                    scaleOut(
+                        animationSpec = tween(durationMillis = HISTORY_FAB_EXIT_MILLIS),
+                        targetScale = HISTORY_FAB_SCALE_FACTOR,
+                    ),
+        ) {
             ExtendedFloatingActionButton(
                 onClick = { onIntent(HistoryIntent.ClickAddFavorite) },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 16.dp),
                 containerColor = ImtwolTheme.colors.brand,
                 contentColor = ImtwolTheme.colors.onBrand,
                 icon = {

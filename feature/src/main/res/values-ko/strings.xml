@@ -51,6 +51,8 @@
     <string name="nav_history">기록</string>
     <string name="nav_settings">설정</string>
 
+    <string name="main_back_exit_prompt">한번 더 뒤로 가면 앱이 종료됩니다.</string>
+
     <string name="action_connect">연결</string>
     <string name="action_save">저장</string>
     <string name="action_edit">수정</string>
