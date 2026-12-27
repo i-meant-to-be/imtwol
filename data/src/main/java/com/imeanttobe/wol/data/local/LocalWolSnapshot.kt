@@ -1,5 +1,6 @@
 package com.imeanttobe.wol.data.local
 
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.WolTarget
 import kotlinx.serialization.Serializable
 
@@ -33,6 +34,37 @@ data class LocalWolTarget(
 )
 
 @Serializable
+enum class LocalScheduleDayOfWeek {
+    MONDAY,
+    TUESDAY,
+    WEDNESDAY,
+    THURSDAY,
+    FRIDAY,
+    SATURDAY,
+    SUNDAY,
+}
+
+@Serializable
+data class LocalFavoriteSchedule(
+    val enabled: Boolean = false,
+    val hour: Int = FavoriteSchedule.DEFAULT_HOUR,
+    val minute: Int = FavoriteSchedule.DEFAULT_MINUTE,
+    val daysOfWeek: List<LocalScheduleDayOfWeek> = emptyList(),
+) {
+    init {
+        require(hour in FavoriteSchedule.MIN_HOUR..FavoriteSchedule.MAX_HOUR) {
+            "hour must be in ${FavoriteSchedule.MIN_HOUR}..${FavoriteSchedule.MAX_HOUR}, was $hour"
+        }
+        require(minute in FavoriteSchedule.MIN_MINUTE..FavoriteSchedule.MAX_MINUTE) {
+            "minute must be in ${FavoriteSchedule.MIN_MINUTE}..${FavoriteSchedule.MAX_MINUTE}, was $minute"
+        }
+        require(!enabled || daysOfWeek.isNotEmpty()) {
+            "daysOfWeek must not be empty when schedule is enabled"
+        }
+    }
+}
+
+@Serializable
 data class LocalFavorite(
     val id: String = "",
     val target: LocalWolTarget = LocalWolTarget(),
@@ -40,6 +72,7 @@ data class LocalFavorite(
     val createdAtEpochMillis: Long = 0L,
     val updatedAtEpochMillis: Long = 0L,
     val lastUsedAtEpochMillis: Long? = null,
+    val schedule: LocalFavoriteSchedule? = null,
 )
 
 @Serializable

@@ -1,8 +1,11 @@
 package com.imeanttobe.wol.data.repository
 
 import com.imeanttobe.wol.data.local.WolSnapshotLocalDataSource
+import com.imeanttobe.wol.data.schedule.NoOpFavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
+import com.imeanttobe.wol.domain.model.FavoriteScheduleInput
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SnapshotMutation
 import com.imeanttobe.wol.domain.model.StorageMode
@@ -14,6 +17,7 @@ import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
+import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.usecase.AddFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.DeleteFavoriteUseCase
@@ -23,6 +27,7 @@ import com.imeanttobe.wol.domain.usecase.SendWakeOnLanResult
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateFavoriteSortOrderUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateThemeModeUseCase
+import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.DayOfWeek
 
 class WolStorageRepositoryImplTest {
     @get:Rule
@@ -49,7 +55,13 @@ class WolStorageRepositoryImplTest {
             val firstJob = SupervisorJob()
             val firstRepo = createRepository(snapshotFile, CoroutineScope(firstJob + Dispatchers.IO))
             val validator = WolTargetValidator()
-            val addFavorite = AddFavoriteUseCase(firstRepo, validator)
+            val addFavorite =
+                AddFavoriteUseCase(
+                    storageRepository = firstRepo,
+                    validator = validator,
+                    scheduleValidator = FavoriteScheduleValidator(),
+                    scheduleScheduler = AllowExactAlarmScheduler,
+                )
             val updateTheme = UpdateThemeModeUseCase(firstRepo)
             val updateSortOrder = UpdateFavoriteSortOrderUseCase(firstRepo)
             val packetRepository =
@@ -73,6 +85,17 @@ class WolStorageRepositoryImplTest {
                             port = "9",
                             alias = "PC-$index",
                         ),
+                        scheduleInput =
+                            if (index == 0) {
+                                FavoriteScheduleInput(
+                                    enabled = true,
+                                    hour = 8,
+                                    minute = 30,
+                                    daysOfWeek = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
+                                )
+                            } else {
+                                null
+                            },
                     )
                 assertTrue(
                     "Expected Saved at index $index but got $saveResult",
@@ -135,8 +158,8 @@ class WolStorageRepositoryImplTest {
             val job = SupervisorJob()
             try {
                 val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
-                val deleteFavorite = DeleteFavoriteUseCase(repo)
-                val restoreFavorite = RestoreFavoriteUseCase(repo)
+                val deleteFavorite = DeleteFavoriteUseCase(repo, NoOpFavoriteScheduleScheduler())
+                val restoreFavorite = RestoreFavoriteUseCase(repo, NoOpFavoriteScheduleScheduler())
 
                 val originalFavorite =
                     Favorite(
@@ -151,6 +174,7 @@ class WolStorageRepositoryImplTest {
                         createdAtEpochMillis = 1_111L,
                         updatedAtEpochMillis = 2_222L,
                         lastUsedAtEpochMillis = 3_333L,
+                        schedule = FavoriteSchedule.defaultEnabled(),
                     )
                 val secondFavorite =
                     Favorite(
@@ -318,6 +342,18 @@ class WolStorageRepositoryImplTest {
                 job.cancelAndJoin()
             }
         }
+
+    private object AllowExactAlarmScheduler : FavoriteScheduleScheduler {
+        override fun canScheduleExactAlarms(): Boolean = true
+
+        override suspend fun schedule(favorite: Favorite) = Unit
+
+        override suspend fun cancel(favoriteId: String) = Unit
+
+        override suspend fun syncAll(favorites: List<Favorite>) = Unit
+
+        override suspend fun cancelAll() = Unit
+    }
 
     private fun createRepository(
         snapshotFile: File,
