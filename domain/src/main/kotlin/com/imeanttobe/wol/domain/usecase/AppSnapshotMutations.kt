@@ -4,6 +4,7 @@ import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.DeletedFavorite
 import com.imeanttobe.wol.domain.model.DeletedHistory
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
 import com.imeanttobe.wol.domain.model.SnapshotMutation
@@ -21,6 +22,14 @@ internal data class SnapshotMutationContext(
     val nowEpochMillis: Long,
     val generateId: () -> String,
 )
+
+internal sealed interface FavoriteScheduleUpsertPolicy {
+    data object PreserveExisting : FavoriteScheduleUpsertPolicy
+
+    data class Overwrite(
+        val schedule: FavoriteSchedule?,
+    ) : FavoriteScheduleUpsertPolicy
+}
 
 private data class SendFavoriteResolution(
     val favorites: List<Favorite>,
@@ -191,35 +200,62 @@ internal object AppSnapshotMutations {
         )
     }
 
+    private fun resolveUpsertSchedule(
+        existingSchedule: FavoriteSchedule?,
+        schedulePolicy: FavoriteScheduleUpsertPolicy,
+    ): FavoriteSchedule? =
+        when (schedulePolicy) {
+            FavoriteScheduleUpsertPolicy.PreserveExisting -> existingSchedule
+            is FavoriteScheduleUpsertPolicy.Overwrite -> schedulePolicy.schedule
+        }
+
+    private fun updateExistingFavoriteOnUpsert(
+        current: AppSnapshot,
+        existing: Favorite,
+        alias: String,
+        nowEpochMillis: Long,
+        schedulePolicy: FavoriteScheduleUpsertPolicy,
+    ): SnapshotMutation.Commit<Favorite> {
+        val updated =
+            existing.copy(
+                alias = alias,
+                updatedAtEpochMillis = nowEpochMillis,
+                schedule = resolveUpsertSchedule(existing.schedule, schedulePolicy),
+            )
+        val nextFavorites = current.favorites.map { if (it.id == existing.id) updated else it }
+        val nextSelectedId =
+            resolveSelectedFavoriteId(
+                favorites = nextFavorites,
+                preferredId = current.selectedFavoriteId,
+                sortOrder = current.favoriteSortOrder,
+            )
+        return SnapshotMutation.Commit(
+            newSnapshot =
+                current.copy(
+                    favorites = nextFavorites,
+                    selectedFavoriteId = nextSelectedId,
+                ),
+            result = updated,
+        )
+    }
+
     fun upsertFavorite(
         current: AppSnapshot,
         target: WolTarget,
         alias: String,
         keepExistingAliasWhenBlank: Boolean,
         context: SnapshotMutationContext,
+        schedulePolicy: FavoriteScheduleUpsertPolicy = FavoriteScheduleUpsertPolicy.PreserveExisting,
     ): SnapshotMutation<Favorite> {
         val existing = current.favorites.firstOrNull { it.target == target }
         if (existing != null) {
             val nextAlias = if (keepExistingAliasWhenBlank) alias.ifBlank { existing.alias } else alias
-            val updated =
-                existing.copy(
-                    alias = nextAlias,
-                    updatedAtEpochMillis = context.nowEpochMillis,
-                )
-            val nextFavorites = current.favorites.map { if (it.id == existing.id) updated else it }
-            val nextSelectedId =
-                resolveSelectedFavoriteId(
-                    favorites = nextFavorites,
-                    preferredId = current.selectedFavoriteId,
-                    sortOrder = current.favoriteSortOrder,
-                )
-            return SnapshotMutation.Commit(
-                newSnapshot =
-                    current.copy(
-                        favorites = nextFavorites,
-                        selectedFavoriteId = nextSelectedId,
-                    ),
-                result = updated,
+            return updateExistingFavoriteOnUpsert(
+                current = current,
+                existing = existing,
+                alias = nextAlias,
+                nowEpochMillis = context.nowEpochMillis,
+                schedulePolicy = schedulePolicy,
             )
         }
 
@@ -235,6 +271,7 @@ internal object AppSnapshotMutations {
                 createdAtEpochMillis = context.nowEpochMillis,
                 updatedAtEpochMillis = context.nowEpochMillis,
                 lastUsedAtEpochMillis = null,
+                schedule = resolveUpsertSchedule(existingSchedule = null, schedulePolicy = schedulePolicy),
             )
         val nextFavorites = current.favorites + added
         val nextSelectedId =
@@ -263,6 +300,7 @@ internal object AppSnapshotMutations {
         target: WolTarget,
         alias: String,
         nowEpochMillis: Long,
+        schedulePolicy: FavoriteScheduleUpsertPolicy = FavoriteScheduleUpsertPolicy.PreserveExisting,
     ): SnapshotMutation<Favorite> {
         val existing =
             current.favorites.firstOrNull { it.id == favoriteId }
@@ -276,6 +314,7 @@ internal object AppSnapshotMutations {
                 target = target,
                 alias = alias,
                 updatedAtEpochMillis = nowEpochMillis,
+                schedule = resolveUpsertSchedule(existing.schedule, schedulePolicy),
             )
         val nextFavorites = current.favorites.map { if (it.id == favoriteId) updated else it }
         val nextSelectedId =
