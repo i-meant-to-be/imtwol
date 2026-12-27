@@ -14,6 +14,7 @@ import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolTarget
+import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import com.imeanttobe.wol.domain.usecase.DeleteFavoriteUseCase
@@ -691,12 +692,24 @@ class HistoryViewModelTest {
                     validator = WolTargetValidator(),
                 ),
             updateFavoriteSortOrderUseCase = UpdateFavoriteSortOrderUseCase(storageRepository),
-            deleteFavoriteUseCase = DeleteFavoriteUseCase(storageRepository),
-            restoreFavoriteUseCase = RestoreFavoriteUseCase(storageRepository),
+            deleteFavoriteUseCase = DeleteFavoriteUseCase(storageRepository, NoOpFavoriteScheduleScheduler),
+            restoreFavoriteUseCase = RestoreFavoriteUseCase(storageRepository, NoOpFavoriteScheduleScheduler),
             promoteHistoryToFavoriteUseCase = PromoteHistoryToFavoriteUseCase(storageRepository),
             deleteHistoryUseCase = DeleteHistoryUseCase(storageRepository),
             restoreHistoryUseCase = RestoreHistoryUseCase(storageRepository),
         )
+
+    private object NoOpFavoriteScheduleScheduler : FavoriteScheduleScheduler {
+        override fun canScheduleExactAlarms(): Boolean = false
+
+        override suspend fun schedule(favorite: Favorite) = Unit
+
+        override suspend fun cancel(favoriteId: String) = Unit
+
+        override suspend fun syncAll(favorites: List<Favorite>) = Unit
+
+        override suspend fun cancelAll() = Unit
+    }
 
     private fun createFavorite(
         id: String,

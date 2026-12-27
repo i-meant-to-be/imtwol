@@ -12,11 +12,13 @@ import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolTarget
+import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import com.imeanttobe.wol.domain.usecase.AddFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveStorageModeUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateFavoriteUseCase
+import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
@@ -417,13 +419,39 @@ class FavoriteAddViewModelTest {
         storageRepository: FakeWolStorageRepository,
     ): FavoriteAddViewModel {
         val validator = WolTargetValidator()
+        val scheduleValidator = FavoriteScheduleValidator()
+        val scheduleScheduler = NoOpFavoriteScheduleScheduler
         return FavoriteAddViewModel(
             favoriteId = favoriteId,
             observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
             observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
-            addFavoriteUseCase = AddFavoriteUseCase(storageRepository, validator),
-            updateFavoriteUseCase = UpdateFavoriteUseCase(storageRepository, validator),
+            addFavoriteUseCase =
+                AddFavoriteUseCase(
+                    storageRepository = storageRepository,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduleScheduler,
+                ),
+            updateFavoriteUseCase =
+                UpdateFavoriteUseCase(
+                    storageRepository = storageRepository,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduleScheduler,
+                ),
         )
+    }
+
+    private object NoOpFavoriteScheduleScheduler : FavoriteScheduleScheduler {
+        override fun canScheduleExactAlarms(): Boolean = false
+
+        override suspend fun schedule(favorite: Favorite) = Unit
+
+        override suspend fun cancel(favoriteId: String) = Unit
+
+        override suspend fun syncAll(favorites: List<Favorite>) = Unit
+
+        override suspend fun cancelAll() = Unit
     }
 
     private fun createFavorite(
