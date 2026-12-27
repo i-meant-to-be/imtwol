@@ -88,8 +88,9 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
 - 표에 없는 타이포그래피 역할은 기본값을 유지하며, 필요 시 `feature/src/main/java/com/imeanttobe/wol/feature/theme/Type.kt`에 단일 원본으로 추가함.
 
 ## 아이콘
-경량 APK 유지와 시각적 일관성을 위해 외부 아이콘 라이브러리(`material-icons-extended`)를 도입하지 않고 Google 공식 Material Symbols의 `Rounded` 스타일 Vector Drawable을 직접 관리함.
-- **출처 및 라이선스**: Google Fonts [Material Symbols & Icons](https://fonts.google.com/icons) 및 공식 `google/material-design-icons` 저장소(Apache License 2.0) 에셋을 사용함.
+앱 UI 아이콘은 직접 그린 벡터와 Google Material Symbols를 Android Vector Drawable로 관리함.
+- **손그림**: [imtwol 아이콘 테이블](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/imtwol?node-id=1027-110)의 편집 가능한 24 × 24 컴포넌트를 기준으로 [아이콘 워크플로](../workflows/icon.md)를 적용함.
+- **Material Symbols 출처 및 라이선스**: Google Fonts [Material Symbols & Icons](https://fonts.google.com/icons) 및 공식 `google/material-design-icons` 저장소(Apache License 2.0) 에셋을 사용함.
 - **스타일 기준**: **`Rounded`** (`Material Symbols Rounded`, `24dp`, `Weight 400`, `Grade 0`, `Optical size 24`)을 기본 스타일로 통일함. 기본 상태는 비채움(`Fill 0`)을 사용하고, 채움이 필요한 아이콘(`ic_star` 등)에 한해 채움(`Fill 1`)을 적용함.
 - **저장 위치 및 작성 규칙**: 모든 앱 UI 아이콘은 `feature/src/main/res/drawable/ic_*.xml`에 단일 관리하며, 단색 패스(`#FF000000`)와 Compose `Icon(..., tint = ...)` 조합으로 테마 색상을 적용함. 방향성이 있는 아이콘(`ic_arrow_back`, `ic_chevron_right` 등)에는 `android:autoMirrored="true"`를 선언함.
 - **취득 방법**:
@@ -98,10 +99,9 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
   - **Android Studio**: `:feature` 모듈의 `res/drawable`에서 `New > Vector Asset`을 실행해 공식 SVG를 Vector Drawable XML로 가져올 수 있음.
 
 ### 런처·스플래시 및 스토어 아이콘
-런처, OS 스플래시, 연결 탭 대형 연결 버튼, Google Play 등록정보는 같은 Cat 디자인을 사용함. [Figma 원본](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/Cat?node-id=1001-2&m=dev)
+런처, OS 스플래시, Google Play 등록정보는 같은 Cat 디자인을 사용함. [Figma 원본](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/Cat?node-id=1001-2&m=dev)
 - 일반·원형 런처 아이콘은 `:app`의 `mipmap-anydpi`에서 같은 108dp 전경·배경을 참조하며, 전경을 Android 13 이상 테마 아이콘의 단색 레이어로도 사용함.
 - OS 스플래시 아이콘(`app/src/main/res/drawable/ic_splash_icon.xml`)은 원형 배경 없이 108dp 벡터 캔버스의 중앙 2/3 안전 영역(OS 스플래시 288dp 영역 내 192dp 원형 마스크 비율과 동일)에 Cat 전경을 배치하고 `@color/imtwol_splash_icon`(라이트 `#1A1A1A`, 다크 `#FAFAF3`) tint를 적용함.
-- 연결 탭 대형 연결 버튼 아이콘(`feature/src/main/res/drawable/ic_imtwol_cat.xml`)은 같은 Cat·전원 심볼을 여백 없이 중앙 정렬해 배치하고 Compose `Icon`의 `onBrand` tint를 적용함.
 - 런처에서 전원 심볼과 고양이 눈·귀는 원형 마스크 안에 배치하고, 얼굴 윤곽과 수염은 마스크 가장자리까지 이어지게 함.
 - [Google Play 등록용 PNG](../../store/google-play/app-icon.png)는 원본 정사각형 구도로 512 × 512px로 출력함.
 

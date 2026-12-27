@@ -32,7 +32,8 @@
 - [ux-writing-i18n.md](docs/conventions/ux-writing-i18n.md): UX 라이팅·국제화 컨벤션 (UX 라이팅 카피 작성 원칙·어투·CTA·오류 안내 기준과 언어별 단일 `strings.xml` 분리 배치·신규 언어 확장, 하드코딩 금지, `translatable="false"`, 포맷 지정자, 접근성·로케일·레이아웃 확장 기준)
 
 ### 에이전트 워크플로 및 스킬
-`docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`는 반복 실행하는 계획·리뷰·커밋·PR·릴리스 절차를 소유함.
+`docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`는 반복 실행하는 계획·아이콘 등록·리뷰·커밋·PR·릴리스 절차를 소유함.
+- `imtwol-icon` ([icon.md](docs/workflows/icon.md)): 손그림 Figma 노드를 아이콘 테이블에 등록하고 Android Vector Drawable XML로 저장
 - `imtwol-plan` ([plan.md](docs/workflows/plan.md)): 계획 모드 확인, `develop` 동기화·기능 브랜치 분기 및 배치 기반 구현 계획 수립
 - `imtwol-code-review` ([code-review.md](docs/workflows/code-review.md)): PR·브랜치·작업 트리 diff 검토 및 로컬 리뷰 보고서 작성
 - `imtwol-commit` ([commit.md](docs/workflows/commit.md)): 변경 분할, 파일 수 상한 점검 및 컨벤션 기반 커밋

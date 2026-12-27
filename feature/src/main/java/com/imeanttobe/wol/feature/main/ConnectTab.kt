@@ -447,7 +447,7 @@ private fun ConnectActionButton(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_imtwol_cat),
+                    painter = painterResource(id = R.drawable.ic_power_settings_new),
                     contentDescription = null,
                     modifier = Modifier.size(CONNECT_BUTTON_ICON_SIZE),
                 )
