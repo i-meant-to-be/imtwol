@@ -1,11 +1,16 @@
 package com.imeanttobe.wol.domain.usecase
 
+import com.imeanttobe.wol.domain.fake.FakeFavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.fake.FakeWolStorageRepository
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.DeletedFavorite
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
+import com.imeanttobe.wol.domain.model.FavoriteScheduleInput
+import com.imeanttobe.wol.domain.model.FavoriteScheduleUpdate
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.MacValidationError
+import com.imeanttobe.wol.domain.model.ScheduleValidationError
 import com.imeanttobe.wol.domain.model.StorageMode
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.StorageWriteResult
@@ -13,16 +18,19 @@ import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolInputErrors
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
+import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.util.Locale
 
 class FavoriteUseCasesTest {
     private val validator = WolTargetValidator()
+    private val scheduleValidator = FavoriteScheduleValidator()
 
     @Test
     fun `addFavorite returns ValidationFailed when input is invalid`() =
@@ -32,6 +40,8 @@ class FavoriteUseCasesTest {
                 AddFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 1_000L },
                     generateId = { "fav-1" },
                 )
@@ -56,6 +66,8 @@ class FavoriteUseCasesTest {
                 AddFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 1_000L },
                     generateId = { "fav-1" },
                 )
@@ -105,6 +117,8 @@ class FavoriteUseCasesTest {
                 AddFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 2_000L },
                     generateId = { "fav-2" },
                 )
@@ -141,6 +155,8 @@ class FavoriteUseCasesTest {
                 AddFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 5_000L },
                     generateId = { "fav-31" },
                 )
@@ -186,6 +202,8 @@ class FavoriteUseCasesTest {
                 AddFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 9_999L },
                     generateId = { "unused-id" },
                 )
@@ -227,6 +245,8 @@ class FavoriteUseCasesTest {
                 UpdateFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 2_000L },
                 )
 
@@ -269,6 +289,8 @@ class FavoriteUseCasesTest {
                 UpdateFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 5_555L },
                 )
 
@@ -314,10 +336,13 @@ class FavoriteUseCasesTest {
                     selectedFavoriteId = first.id,
                 )
             val repository = FakeWolStorageRepository(initialSnapshot = initialSnapshot)
+            val scheduler = FakeFavoriteScheduleScheduler()
             val useCase =
                 UpdateFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduler,
                     nowEpochMillis = { 2_000L },
                 )
 
@@ -336,6 +361,7 @@ class FavoriteUseCasesTest {
                 result,
             )
             assertEquals(initialSnapshot, repository.currentPersistentSnapshot)
+            assertTrue(scheduler.events.isEmpty())
         }
 
     @Test
@@ -352,6 +378,8 @@ class FavoriteUseCasesTest {
                 UpdateFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = FakeFavoriteScheduleScheduler(),
                     nowEpochMillis = { 2_000L },
                 )
 
@@ -383,7 +411,7 @@ class FavoriteUseCasesTest {
                             favoriteSortOrder = FavoriteSortOrder.ALIAS,
                         ),
                 )
-            val useCase = DeleteFavoriteUseCase(repository)
+            val useCase = DeleteFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val result = useCase(selected.id)
 
@@ -412,7 +440,7 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = onlyFavorite.id,
                         ),
                 )
-            val useCase = DeleteFavoriteUseCase(repository)
+            val useCase = DeleteFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val result = useCase(onlyFavorite.id)
 
@@ -442,7 +470,7 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = selected.id,
                         ),
                 )
-            val useCase = DeleteFavoriteUseCase(repository)
+            val useCase = DeleteFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val result = useCase(other.id)
 
@@ -471,7 +499,7 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = existing.id,
                         ),
                 )
-            val useCase = DeleteFavoriteUseCase(repository)
+            val useCase = DeleteFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val result = useCase("unknown-id")
 
@@ -505,8 +533,8 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = original.id,
                         ),
                 )
-            val deleteUseCase = DeleteFavoriteUseCase(repository)
-            val restoreUseCase = RestoreFavoriteUseCase(repository)
+            val deleteUseCase = DeleteFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
+            val restoreUseCase = RestoreFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val deleted = (deleteUseCase(original.id) as StorageWriteResult.Success).value
             assertEquals(other.id, repository.currentPersistentSnapshot.selectedFavoriteId)
@@ -531,8 +559,8 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = lastFavorite.id,
                         ),
                 )
-            val deleteUseCase = DeleteFavoriteUseCase(repository)
-            val restoreUseCase = RestoreFavoriteUseCase(repository)
+            val deleteUseCase = DeleteFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
+            val restoreUseCase = RestoreFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val deleted = (deleteUseCase(lastFavorite.id) as StorageWriteResult.Success).value
             assertNull(repository.currentPersistentSnapshot.selectedFavoriteId)
@@ -562,7 +590,7 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = thirtyFavorites.first().id,
                         ),
                 )
-            val restoreUseCase = RestoreFavoriteUseCase(repository)
+            val restoreUseCase = RestoreFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
             val deleted =
                 DeletedFavorite(
                     favorite = favorite(index = 99),
@@ -593,7 +621,7 @@ class FavoriteUseCasesTest {
                             selectedFavoriteId = replacementFavorite.id,
                         ),
                 )
-            val restoreUseCase = RestoreFavoriteUseCase(repository)
+            val restoreUseCase = RestoreFavoriteUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val result =
                 restoreUseCase(
@@ -665,10 +693,13 @@ class FavoriteUseCasesTest {
                     initialMode = StorageMode.TEMPORARY,
                 )
 
+            val scheduler = FakeFavoriteScheduleScheduler()
             val addUseCase =
                 AddFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduler,
                     nowEpochMillis = { 10_000L },
                     generateId = { "fav-new" },
                 )
@@ -676,10 +707,12 @@ class FavoriteUseCasesTest {
                 UpdateFavoriteUseCase(
                     storageRepository = repository,
                     validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduler,
                     nowEpochMillis = { 10_000L },
                 )
-            val deleteUseCase = DeleteFavoriteUseCase(repository)
-            val restoreUseCase = RestoreFavoriteUseCase(repository)
+            val deleteUseCase = DeleteFavoriteUseCase(repository, scheduler)
+            val restoreUseCase = RestoreFavoriteUseCase(repository, scheduler)
             val selectUseCase = SelectFavoriteUseCase(repository)
             val updateSortOrderUseCase = UpdateFavoriteSortOrderUseCase(repository)
 
@@ -709,6 +742,307 @@ class FavoriteUseCasesTest {
             )
 
             assertEquals(initialSnapshot, repository.currentPersistentSnapshot)
+            assertTrue(scheduler.events.isEmpty())
+            assertEquals(0, scheduler.cancelAllCount)
+        }
+
+    @Test
+    fun `addFavorite syncs enabled schedule and blocks saving when exact alarm permission denied`() =
+        runTest {
+            val enabledInput =
+                FavoriteScheduleInput(
+                    enabled = true,
+                    hour = 8,
+                    minute = 30,
+                    daysOfWeek = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
+                )
+            val permittedRepo = FakeWolStorageRepository()
+            val permittedScheduler = FakeFavoriteScheduleScheduler(canScheduleExactAlarmsValue = true)
+            val addPermitted =
+                AddFavoriteUseCase(
+                    storageRepository = permittedRepo,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = permittedScheduler,
+                    nowEpochMillis = { 1_000L },
+                    generateId = { "fav-sched" },
+                )
+
+            val saved =
+                (
+                    addPermitted(
+                        input = WolTargetInput(macAddress = "AA:BB:CC:DD:EE:01", alias = "Morning PC"),
+                        scheduleInput = enabledInput,
+                    ) as SaveFavoriteResult.Saved
+                ).favorite
+
+            assertEquals(listOf(saved), permittedScheduler.scheduledFavorites)
+            assertTrue(permittedScheduler.cancelledFavoriteIds.isEmpty())
+
+            val deniedRepo = FakeWolStorageRepository()
+            val deniedScheduler = FakeFavoriteScheduleScheduler(canScheduleExactAlarmsValue = false)
+            val addDenied =
+                AddFavoriteUseCase(
+                    storageRepository = deniedRepo,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = deniedScheduler,
+                    nowEpochMillis = { 1_000L },
+                    generateId = { "fav-sched" },
+                )
+
+            val deniedResult =
+                addDenied(
+                    input = WolTargetInput(macAddress = "AA:BB:CC:DD:EE:01", alias = "Morning PC"),
+                    scheduleInput = enabledInput,
+                )
+
+            assertEquals(SaveFavoriteResult.ExactAlarmPermissionRequired, deniedResult)
+            assertEquals(0, deniedRepo.updateCount)
+            assertTrue(deniedRepo.currentPersistentSnapshot.favorites.isEmpty())
+            assertTrue(deniedScheduler.events.isEmpty())
+        }
+
+    @Test
+    fun `addFavorite overwrites existing schedule and cancels alarm when saved disabled or null`() =
+        runTest {
+            val existing =
+                favorite(index = 1).copy(
+                    schedule = FavoriteSchedule.defaultEnabled(),
+                )
+            val repository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existing), selectedFavoriteId = existing.id),
+                )
+            val scheduler = FakeFavoriteScheduleScheduler()
+            val useCase =
+                AddFavoriteUseCase(
+                    storageRepository = repository,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduler,
+                    nowEpochMillis = { 2_000L },
+                    generateId = { "unused" },
+                )
+
+            val disabledInput =
+                FavoriteScheduleInput(
+                    enabled = false,
+                    hour = 10,
+                    minute = 15,
+                    daysOfWeek = setOf(DayOfWeek.TUESDAY),
+                )
+            val updated =
+                (
+                    useCase(
+                        input = WolTargetInput(macAddress = existing.target.macAddress, alias = "Updated"),
+                        scheduleInput = disabledInput,
+                    ) as SaveFavoriteResult.Saved
+                ).favorite
+
+            assertEquals(
+                FavoriteSchedule(enabled = false, hour = 10, minute = 15, daysOfWeek = setOf(DayOfWeek.TUESDAY)),
+                updated.schedule,
+            )
+            assertEquals(listOf(existing.id), scheduler.cancelledFavoriteIds)
+            assertTrue(scheduler.scheduledFavorites.isEmpty())
+
+            useCase(
+                input = WolTargetInput(macAddress = existing.target.macAddress, alias = "Cleared"),
+                scheduleInput = null,
+            )
+            assertNull(
+                repository.currentPersistentSnapshot.favorites
+                    .first()
+                    .schedule,
+            )
+            assertEquals(listOf(existing.id, existing.id), scheduler.cancelledFavoriteIds)
+        }
+
+    @Test
+    fun `addFavorite merges target and schedule validation errors without calling scheduler`() =
+        runTest {
+            val repository = FakeWolStorageRepository()
+            val scheduler = FakeFavoriteScheduleScheduler()
+            val useCase =
+                AddFavoriteUseCase(
+                    storageRepository = repository,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduler,
+                )
+
+            val result =
+                useCase(
+                    input = WolTargetInput(macAddress = ""),
+                    scheduleInput =
+                        FavoriteScheduleInput(
+                            enabled = true,
+                            hour = 9,
+                            minute = 0,
+                            daysOfWeek = emptySet(),
+                        ),
+                )
+
+            assertEquals(
+                SaveFavoriteResult.ValidationFailed(
+                    WolInputErrors(
+                        macError = MacValidationError.BLANK,
+                        scheduleError = ScheduleValidationError.EMPTY_DAYS_OF_WEEK,
+                    ),
+                ),
+                result,
+            )
+            assertEquals(0, repository.updateCount)
+            assertTrue(scheduler.events.isEmpty())
+        }
+
+    @Test
+    fun `updateFavorite preserves existing schedule by default and syncs explicit overwrite`() =
+        runTest {
+            val initialSchedule = FavoriteSchedule.defaultEnabled()
+            val existing = favorite(index = 1).copy(schedule = initialSchedule)
+            val repository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existing), selectedFavoriteId = existing.id),
+                )
+            val scheduler = FakeFavoriteScheduleScheduler()
+            val useCase =
+                UpdateFavoriteUseCase(
+                    storageRepository = repository,
+                    validator = validator,
+                    scheduleValidator = scheduleValidator,
+                    scheduleScheduler = scheduler,
+                    nowEpochMillis = { 3_000L },
+                )
+
+            val preserved =
+                (
+                    useCase(
+                        favoriteId = existing.id,
+                        input = WolTargetInput(macAddress = existing.target.macAddress, alias = "Renamed PC"),
+                    ) as SaveFavoriteResult.Saved
+                ).favorite
+            assertEquals(initialSchedule, preserved.schedule)
+            assertTrue(scheduler.events.isEmpty())
+
+            val enabled =
+                (
+                    useCase(
+                        favoriteId = existing.id,
+                        input = WolTargetInput(macAddress = existing.target.macAddress, alias = "PC"),
+                        scheduleUpdate =
+                            FavoriteScheduleUpdate.Overwrite(
+                                FavoriteScheduleInput(
+                                    enabled = true,
+                                    hour = 7,
+                                    minute = 45,
+                                    daysOfWeek = setOf(DayOfWeek.MONDAY),
+                                ),
+                            ),
+                    ) as SaveFavoriteResult.Saved
+                ).favorite
+            assertEquals(listOf(enabled), scheduler.scheduledFavorites)
+
+            val disabled =
+                (
+                    useCase(
+                        favoriteId = existing.id,
+                        input = WolTargetInput(macAddress = existing.target.macAddress, alias = "PC"),
+                        scheduleUpdate =
+                            FavoriteScheduleUpdate.Overwrite(
+                                FavoriteScheduleInput(
+                                    enabled = false,
+                                    hour = 7,
+                                    minute = 45,
+                                    daysOfWeek = setOf(DayOfWeek.MONDAY),
+                                ),
+                            ),
+                    ) as SaveFavoriteResult.Saved
+                ).favorite
+            assertEquals(
+                FavoriteSchedule(enabled = false, hour = 7, minute = 45, daysOfWeek = setOf(DayOfWeek.MONDAY)),
+                disabled.schedule,
+            )
+            assertEquals(listOf(existing.id), scheduler.cancelledFavoriteIds)
+
+            val cleared =
+                (
+                    useCase(
+                        favoriteId = existing.id,
+                        input = WolTargetInput(macAddress = existing.target.macAddress, alias = "PC"),
+                        scheduleUpdate = FavoriteScheduleUpdate.Overwrite(null),
+                    ) as SaveFavoriteResult.Saved
+                ).favorite
+            assertNull(cleared.schedule)
+            assertEquals(listOf(existing.id, existing.id), scheduler.cancelledFavoriteIds)
+
+            scheduler.canScheduleExactAlarmsValue = false
+            val deniedResult =
+                useCase(
+                    favoriteId = existing.id,
+                    input = WolTargetInput(macAddress = existing.target.macAddress, alias = "PC"),
+                    scheduleUpdate =
+                        FavoriteScheduleUpdate.Overwrite(
+                            FavoriteScheduleInput(
+                                enabled = true,
+                                hour = 8,
+                                minute = 0,
+                                daysOfWeek = setOf(DayOfWeek.TUESDAY),
+                            ),
+                        ),
+                )
+            assertEquals(SaveFavoriteResult.ExactAlarmPermissionRequired, deniedResult)
+            assertNull(
+                repository.currentPersistentSnapshot.favorites
+                    .first()
+                    .schedule,
+            )
+        }
+
+    @Test
+    fun `deleteFavorite cancels alarm only on success`() =
+        runTest {
+            val existing = favorite(index = 1).copy(schedule = FavoriteSchedule.defaultEnabled())
+            val repository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existing), selectedFavoriteId = existing.id),
+                )
+            val scheduler = FakeFavoriteScheduleScheduler()
+            val useCase = DeleteFavoriteUseCase(repository, scheduler)
+
+            useCase("missing-id")
+            assertTrue(scheduler.cancelledFavoriteIds.isEmpty())
+
+            useCase(existing.id)
+            assertEquals(listOf(existing.id), scheduler.cancelledFavoriteIds)
+        }
+
+    @Test
+    fun `restoreFavorite reschedules only when restored schedule is enabled and permitted`() =
+        runTest {
+            val enabledFav = favorite(index = 1).copy(schedule = FavoriteSchedule.defaultEnabled())
+            val disabledFav =
+                favorite(index = 2).copy(
+                    schedule =
+                        FavoriteSchedule(
+                            enabled = false,
+                            hour = 9,
+                            minute = 0,
+                            daysOfWeek = FavoriteSchedule.ALL_DAYS,
+                        ),
+                )
+            val repository = FakeWolStorageRepository()
+
+            val permittedScheduler = FakeFavoriteScheduleScheduler(canScheduleExactAlarmsValue = true)
+            RestoreFavoriteUseCase(repository, permittedScheduler)(DeletedFavorite(enabledFav, null))
+            RestoreFavoriteUseCase(repository, permittedScheduler)(DeletedFavorite(disabledFav, null))
+            assertEquals(listOf(enabledFav), permittedScheduler.scheduledFavorites)
+
+            val deniedRepo = FakeWolStorageRepository()
+            val deniedScheduler = FakeFavoriteScheduleScheduler(canScheduleExactAlarmsValue = false)
+            RestoreFavoriteUseCase(deniedRepo, deniedScheduler)(DeletedFavorite(enabledFav, null))
+            assertTrue(deniedScheduler.scheduledFavorites.isEmpty())
         }
 
     private fun favorite(

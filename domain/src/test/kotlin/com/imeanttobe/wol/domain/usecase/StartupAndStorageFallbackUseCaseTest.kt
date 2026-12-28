@@ -1,5 +1,6 @@
 package com.imeanttobe.wol.domain.usecase
 
+import com.imeanttobe.wol.domain.fake.FakeFavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.fake.FakeWolStorageRepository
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.Favorite
@@ -250,12 +251,14 @@ class StartupAndStorageFallbackUseCaseTest {
                     initialSnapshot = snapshot,
                     initialMode = StorageMode.TEMPORARY,
                 )
-            val useCase = ResetStorageUseCase(repository)
+            val scheduler = FakeFavoriteScheduleScheduler()
+            val useCase = ResetStorageUseCase(repository, scheduler)
 
             val result = useCase()
 
             assertEquals(StorageWriteResult.Success(AppSnapshot()), result)
             assertEquals(1, repository.resetCount)
+            assertEquals(1, scheduler.cancelAllCount)
             assertEquals(StorageMode.PERSISTENT, repository.storageMode.value)
             assertEquals(AppSnapshot(), repository.currentPersistentSnapshot)
             assertEquals(AppSnapshot(), repository.currentActiveSnapshot)
@@ -273,12 +276,14 @@ class StartupAndStorageFallbackUseCaseTest {
                 ).apply {
                     nextResetFailure = error
                 }
-            val useCase = ResetStorageUseCase(repository)
+            val scheduler = FakeFavoriteScheduleScheduler()
+            val useCase = ResetStorageUseCase(repository, scheduler)
 
             val result = useCase()
 
             assertEquals(StorageWriteResult.Failure(error), result)
             assertEquals(1, repository.resetCount)
+            assertEquals(0, scheduler.cancelAllCount)
             assertEquals(StorageMode.TEMPORARY, repository.storageMode.value)
             assertEquals(snapshot, repository.currentPersistentSnapshot)
         }
@@ -311,7 +316,7 @@ class StartupAndStorageFallbackUseCaseTest {
             val observeAppSnapshot = ObserveAppSnapshotUseCase(repository)
             val updateThemeMode = UpdateThemeModeUseCase(repository)
             val enterTemporaryMode = EnterTemporaryModeUseCase(repository)
-            val resetStorage = ResetStorageUseCase(repository)
+            val resetStorage = ResetStorageUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val emitted = mutableListOf<AppSnapshot>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -340,7 +345,7 @@ class StartupAndStorageFallbackUseCaseTest {
             val repository = FakeWolStorageRepository(initialMode = StorageMode.PERSISTENT)
             val observeStorageMode = ObserveStorageModeUseCase(repository)
             val enterTemporaryMode = EnterTemporaryModeUseCase(repository)
-            val resetStorage = ResetStorageUseCase(repository)
+            val resetStorage = ResetStorageUseCase(repository, FakeFavoriteScheduleScheduler())
 
             val emitted = mutableListOf<StorageMode>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {

@@ -4,6 +4,7 @@ import com.imeanttobe.wol.domain.fake.FakeWolPacketRepository
 import com.imeanttobe.wol.domain.fake.FakeWolStorageRepository
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.HostValidationError
 import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
@@ -751,6 +752,50 @@ class SendWakeOnLanUseCaseTest {
             )
             assertEquals(1, storageRepository.updateCount)
             assertEquals(initialSnapshot, storageRepository.currentPersistentSnapshot)
+        }
+
+    @Test
+    fun `direct send with saveToFavorite preserves existing favorite schedule`() =
+        runTest {
+            val schedule = FavoriteSchedule.defaultEnabled()
+            val existingTarget = target(mac = "AA:BB:CC:DD:EE:01")
+            val existingFavorite =
+                favorite(
+                    id = "fav-1",
+                    target = existingTarget,
+                    alias = "Old",
+                ).copy(schedule = schedule)
+            val storageRepository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existingFavorite), selectedFavoriteId = "fav-1"),
+                )
+            val packetRepository = FakeWolPacketRepository(nextResult = WolSendResult.Success)
+            val useCase =
+                createUseCase(
+                    packetRepository = packetRepository,
+                    storageRepository = storageRepository,
+                    nowEpochMillis = { 5_000L },
+                )
+
+            val result =
+                useCase(
+                    input = WolTargetInput(macAddress = existingTarget.macAddress, alias = "Updated"),
+                    saveToFavorite = true,
+                )
+
+            assertTrue(result is SendWakeOnLanResult.Sent)
+            assertEquals(
+                schedule,
+                storageRepository.currentPersistentSnapshot.favorites
+                    .first()
+                    .schedule,
+            )
+            assertEquals(
+                "Updated",
+                storageRepository.currentPersistentSnapshot.favorites
+                    .first()
+                    .alias,
+            )
         }
 
     private fun createUseCase(

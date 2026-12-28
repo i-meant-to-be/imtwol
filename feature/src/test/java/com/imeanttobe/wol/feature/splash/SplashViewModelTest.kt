@@ -1,11 +1,13 @@
 package com.imeanttobe.wol.feature.splash
 
 import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.SnapshotMutation
 import com.imeanttobe.wol.domain.model.StorageMode
 import com.imeanttobe.wol.domain.model.StorageReadResult
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.StorageWriteResult
+import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import com.imeanttobe.wol.domain.usecase.EnterTemporaryModeUseCase
 import com.imeanttobe.wol.domain.usecase.PreloadAppSnapshotUseCase
@@ -367,9 +369,21 @@ class SplashViewModelTest {
     private fun createViewModel(repository: WolStorageRepository): SplashViewModel =
         SplashViewModel(
             preloadAppSnapshotUseCase = PreloadAppSnapshotUseCase(repository),
-            resetStorageUseCase = ResetStorageUseCase(repository),
+            resetStorageUseCase = ResetStorageUseCase(repository, NoOpFavoriteScheduleScheduler),
             enterTemporaryModeUseCase = EnterTemporaryModeUseCase(repository),
         )
+
+    private object NoOpFavoriteScheduleScheduler : FavoriteScheduleScheduler {
+        override fun canScheduleExactAlarms(): Boolean = false
+
+        override suspend fun schedule(favorite: Favorite) = Unit
+
+        override suspend fun cancel(favoriteId: String) = Unit
+
+        override suspend fun syncAll(favorites: List<Favorite>) = Unit
+
+        override suspend fun cancelAll() = Unit
+    }
 
     private class FakeWolStorageRepository(
         private val readHandler: suspend (attempt: Int) -> StorageReadResult = {

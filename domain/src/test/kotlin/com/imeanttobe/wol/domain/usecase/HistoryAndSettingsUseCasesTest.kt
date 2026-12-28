@@ -4,6 +4,7 @@ import com.imeanttobe.wol.domain.fake.FakeWolStorageRepository
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.DeletedHistory
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
 import com.imeanttobe.wol.domain.model.StorageMode
@@ -468,6 +469,43 @@ class HistoryAndSettingsUseCasesTest {
             assertEquals(persistentSnapshot, repository.currentPersistentSnapshot)
             assertNull(repository.currentActiveSnapshot.selectedFavoriteId)
             assertTrue(repository.currentActiveSnapshot.histories.isEmpty())
+        }
+
+    @Test
+    fun `promote history preserves existing favorite schedule`() =
+        runTest {
+            val schedule = FavoriteSchedule.defaultEnabled()
+            val existing = sampleFavorite(1, alias = "Old").copy(schedule = schedule)
+            val history =
+                SendHistory(
+                    id = "hist-1",
+                    target = existing.target,
+                    alias = "Promoted",
+                    sentAtEpochMillis = 9_000L,
+                )
+            val repository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existing), histories = listOf(history)),
+                )
+            val useCase =
+                PromoteHistoryToFavoriteUseCase(
+                    storageRepository = repository,
+                    nowEpochMillis = { 10_000L },
+                    generateId = { "unused" },
+                )
+
+            val result = useCase(history)
+
+            assertEquals(
+                StorageWriteResult.Success(existing.copy(alias = "Promoted", updatedAtEpochMillis = 10_000L)),
+                result,
+            )
+            assertEquals(
+                schedule,
+                repository.currentPersistentSnapshot.favorites
+                    .first()
+                    .schedule,
+            )
         }
 
     private fun sampleTarget(index: Int): WolTarget {
