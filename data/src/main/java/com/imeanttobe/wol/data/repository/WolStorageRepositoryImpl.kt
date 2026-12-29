@@ -57,7 +57,7 @@ class WolStorageRepositoryImpl
                             .map { it.toDomain() }
                             .catch { throwable ->
                                 if (throwable is IOException) {
-                                    emit(AppSnapshot())
+                                    emit(AppSnapshot(isAdEnabled = false))
                                 } else {
                                     throw throwable
                                 }

@@ -273,7 +273,8 @@ class WolStorageRepositoryImplTest {
                 val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
 
                 assertTrue(repo.readSnapshot() is StorageReadResult.Corrupted)
-                assertEquals(AppSnapshot(), repo.appSnapshot.first())
+                assertEquals(AppSnapshot(isAdEnabled = false), repo.appSnapshot.first())
+                assertEquals("{corrupted-json", snapshotFile.readText())
 
                 val resetResult = repo.resetStorage()
                 assertEquals(StorageWriteResult.Success(AppSnapshot()), resetResult)
@@ -337,6 +338,8 @@ class WolStorageRepositoryImplTest {
 
                 val readResult = repo.readSnapshot()
                 assertTrue("Expected IoFailure but got $readResult", readResult is StorageReadResult.IoFailure)
+                assertEquals(AppSnapshot(isAdEnabled = false), repo.appSnapshot.first())
+                assertEquals("keep-directory-non-empty", File(snapshotDirectory, "child.txt").readText())
 
                 val resetResult = repo.resetStorage()
                 assertTrue(

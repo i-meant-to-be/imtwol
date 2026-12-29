@@ -33,7 +33,7 @@ class ConnectAdBannerTest {
         var slotStarts = 0
         var slotDisposals = 0
         var keyboard: SoftwareKeyboardController? = null
-        val state = mutableStateOf(ConnectUiState())
+        val state = mutableStateOf(ConnectUiState(isAdEnabled = true))
 
         compose.activityRule.scenario.onActivity { activity ->
             activity.enableEdgeToEdge()
@@ -71,7 +71,7 @@ class ConnectAdBannerTest {
         banner.assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, slotDisposals)
-            state.value = ConnectUiState(isTemporaryMode = true)
+            state.value = ConnectUiState(isTemporaryMode = true, isAdEnabled = true)
         }
         banner.assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, slotStarts) }
