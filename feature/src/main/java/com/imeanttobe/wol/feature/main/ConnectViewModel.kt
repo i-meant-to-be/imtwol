@@ -159,6 +159,7 @@ class ConnectViewModel
                                     current.inputErrors
                                 },
                             isTemporaryMode = isTemporaryMode,
+                            isAdEnabled = snapshot.isAdEnabled,
                         )
                     }
 

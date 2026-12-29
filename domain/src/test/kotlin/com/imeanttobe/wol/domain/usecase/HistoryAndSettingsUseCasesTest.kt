@@ -8,6 +8,7 @@ import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
 import com.imeanttobe.wol.domain.model.StorageMode
+import com.imeanttobe.wol.domain.model.StorageReadResult
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.TargetHost
@@ -506,6 +507,21 @@ class HistoryAndSettingsUseCasesTest {
                     .first()
                     .schedule,
             )
+        }
+
+    @Test
+    fun adSettingDefaultsOnAndUpdatesOnlyItsOwnField() =
+        runTest {
+            val snapshot =
+                AppSnapshot(themeMode = ThemeMode.DARK, histories = listOf(sampleHistory(1, sentAtEpochMillis = 100L)))
+            val repository = FakeWolStorageRepository(initialSnapshot = snapshot)
+            val update = UpdateAdEnabledUseCase(repository)
+
+            assertTrue(snapshot.isAdEnabled)
+            assertEquals(StorageWriteResult.Success(false), update(false))
+            assertEquals(StorageReadResult.Success(snapshot.copy(isAdEnabled = false)), repository.readSnapshot())
+            assertEquals(StorageWriteResult.Success(true), update(true))
+            assertEquals(StorageReadResult.Success(snapshot), repository.readSnapshot())
         }
 
     private fun sampleTarget(index: Int): WolTarget {

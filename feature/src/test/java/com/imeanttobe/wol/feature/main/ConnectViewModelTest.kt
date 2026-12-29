@@ -704,6 +704,28 @@ class ConnectViewModelTest {
             collectJob.cancel()
         }
 
+    @Test
+    fun bannerFollowsObservedAdsSettingAndStorageMode() =
+        runTest(mainDispatcher) {
+            val storage = FakeWolStorageRepository(initialSnapshot = AppSnapshot())
+            val viewModel = createViewModel(storage)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.shouldShowAdBanner)
+
+            storage.emitSnapshot(AppSnapshot(isAdEnabled = false))
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.shouldShowAdBanner)
+
+            storage.enterTemporaryMode()
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.shouldShowAdBanner)
+            assertFalse(
+                viewModel.uiState.value
+                    .copy(isAdEnabled = false)
+                    .shouldShowAdBanner,
+            )
+        }
+
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository,
         packetRepository: FakeWolPacketRepository = FakeWolPacketRepository(),

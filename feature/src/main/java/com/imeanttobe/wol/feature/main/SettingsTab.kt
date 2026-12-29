@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -73,6 +75,8 @@ fun SettingsTab(
     onClickExportFavorites: () -> Unit = {},
     onClickImportFavorites: () -> Unit = {},
     bottomOverlayPadding: Dp = 0.dp,
+    isAdPrivacyOptionsRequired: Boolean = false,
+    onClickAdPrivacyOptions: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,6 +115,8 @@ fun SettingsTab(
         },
         modifier = modifier,
         bottomOverlayPadding = bottomOverlayPadding,
+        isAdPrivacyOptionsRequired = isAdPrivacyOptionsRequired,
+        onClickAdPrivacyOptions = onClickAdPrivacyOptions,
     )
 }
 
@@ -121,6 +127,8 @@ fun SettingsContent(
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
     bottomOverlayPadding: Dp = 0.dp,
+    isAdPrivacyOptionsRequired: Boolean = false,
+    onClickAdPrivacyOptions: () -> Unit = {},
 ) {
     val themeSubtitle =
         if (uiState.isTemporaryMode) {
@@ -157,6 +165,17 @@ fun SettingsContent(
                 enabled = true,
                 onClick = { onIntent(SettingsIntent.ClickLanguageSetting) },
             )
+            HorizontalDivider(color = ImtwolTheme.colors.divider)
+            SettingsAdToggle(uiState = uiState, onIntent = onIntent)
+            if (isAdPrivacyOptionsRequired && uiState.isAdEnabled && uiState.canModifyStorage) {
+                HorizontalDivider(color = ImtwolTheme.colors.divider)
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_ads_privacy_title),
+                    subtitle = stringResource(R.string.settings_ads_privacy_subtitle),
+                    enabled = true,
+                    onClick = onClickAdPrivacyOptions,
+                )
+            }
         }
 
         SettingsDataSection(
@@ -199,6 +218,53 @@ fun SettingsContent(
         uiState = uiState,
         onIntent = onIntent,
     )
+}
+
+@Composable
+private fun SettingsAdToggle(
+    uiState: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+) {
+    val enabled = uiState.canModifyStorage
+    val contentAlpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA
+    val subtitle =
+        when {
+            !enabled -> R.string.settings_temporary_mode_unavailable
+            uiState.isAdEnabled -> R.string.settings_ads_on
+            else -> R.string.settings_ads_off
+        }
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = uiState.isAdEnabled,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = { onIntent(SettingsIntent.ToggleAdEnabled(it)) },
+                ).padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_ads_title),
+                style = MaterialTheme.typography.bodyLarge,
+                color = ImtwolTheme.colors.onBackground.copy(alpha = contentAlpha),
+            )
+            Text(
+                text = stringResource(subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = ImtwolTheme.colors.onBackgroundMuted.copy(alpha = contentAlpha),
+            )
+        }
+        Switch(
+            checked = uiState.isAdEnabled,
+            enabled = enabled,
+            onCheckedChange = null,
+        )
+    }
 }
 
 @Composable
@@ -275,6 +341,13 @@ private fun SettingsActiveDialog(
                 selectedOption = uiState.appLanguage,
                 optionLabel = { WolMessageMapper.toLabel(it).asString() },
                 onSelectOption = { onIntent(SettingsIntent.SelectAppLanguage(it)) },
+                onDismiss = { onIntent(SettingsIntent.DismissDialog) },
+            )
+        }
+
+        SettingsDialog.DisableAdsConfirm -> {
+            DisableAdsConfirmDialog(
+                onConfirm = { onIntent(SettingsIntent.ConfirmDisableAds) },
                 onDismiss = { onIntent(SettingsIntent.DismissDialog) },
             )
         }
@@ -525,6 +598,31 @@ private fun <T> SingleChoiceSettingsDialog(
 }
 
 @Composable
+private fun DisableAdsConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_ads_disable_title)) },
+        text = { Text(stringResource(R.string.settings_ads_disable_description)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.settings_ads_disable))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_ads_keep))
+            }
+        },
+        containerColor = ImtwolTheme.colors.surface,
+        titleContentColor = ImtwolTheme.colors.onBackground,
+        textContentColor = ImtwolTheme.colors.onBackgroundMuted,
+    )
+}
+
+@Composable
 private fun ClearHistoriesConfirmDialog(
     isClearing: Boolean,
     onConfirm: () -> Unit,
@@ -741,10 +839,12 @@ private fun SettingsContentLightPreview() {
                 ),
             appVersionName = "1.0",
             onIntent = {},
+            isAdPrivacyOptionsRequired = true,
         )
     }
 }
 
+@Preview(name = "Settings Dark (EN)", locale = "en", showBackground = true)
 @Preview(name = "Settings Dark (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun SettingsContentDarkPreview() {

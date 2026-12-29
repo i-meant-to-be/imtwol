@@ -16,6 +16,13 @@ import java.time.DayOfWeek
 
 class WolSnapshotMapperTest {
     @Test
+    fun snapshotMapperPreservesDisabledAdsInBothDirections() {
+        val snapshot = AppSnapshot(isAdEnabled = false)
+        assertEquals(false, snapshot.toLocal().isAdEnabled)
+        assertEquals(snapshot, snapshot.toLocal().toDomain())
+    }
+
+    @Test
     fun scheduleRoundTripSortsDaysDeterministicallyInIsoOrder() {
         val domainSchedule =
             FavoriteSchedule(

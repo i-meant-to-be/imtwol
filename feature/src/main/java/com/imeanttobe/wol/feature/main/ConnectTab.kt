@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,6 +98,7 @@ fun ConnectTab(
     onShowSnackbar: suspend (message: UiText, actionLabel: UiText?) -> SnackbarResult,
     modifier: Modifier = Modifier,
     bottomOverlayPadding: Dp = 0.dp,
+    adBannerContent: @Composable (isImeVisible: Boolean) -> Unit = {},
     viewModel: ConnectViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -138,11 +142,34 @@ fun ConnectTab(
         onIntent = viewModel::onIntent,
         modifier = modifier,
         bottomOverlayPadding = bottomOverlayPadding,
+        adBannerContent = adBannerContent,
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectContent(
+    uiState: ConnectUiState,
+    onIntent: (ConnectIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
+    adBannerContent: @Composable (isImeVisible: Boolean) -> Unit = {},
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        if (uiState.shouldShowAdBanner) {
+            adBannerContent(WindowInsets.isImeVisible)
+        }
+        ConnectForm(
+            uiState = uiState,
+            onIntent = onIntent,
+            modifier = Modifier.weight(1f),
+            bottomOverlayPadding = bottomOverlayPadding,
+        )
+    }
+}
+
+@Composable
+private fun ConnectForm(
     uiState: ConnectUiState,
     onIntent: (ConnectIntent) -> Unit,
     modifier: Modifier = Modifier,
@@ -489,11 +516,13 @@ private fun ConnectContentFavoriteLightPreview() {
                         selectedFavoriteId = PreviewFavorite.id,
                     ),
                 onIntent = {},
+                adBannerContent = { SampleAdBanner(it) },
             )
         }
     }
 }
 
+@Preview(name = "Favorite Mode Dark (EN)", locale = "en", showBackground = true)
 @Preview(name = "Favorite Mode Dark (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun ConnectContentFavoriteDarkPreview() {
@@ -507,6 +536,7 @@ private fun ConnectContentFavoriteDarkPreview() {
                         selectedFavoriteId = PreviewFavorite.id,
                     ),
                 onIntent = {},
+                adBannerContent = { SampleAdBanner(it) },
             )
         }
     }
