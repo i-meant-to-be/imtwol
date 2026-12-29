@@ -28,6 +28,8 @@ fun ImtwolNavDisplay(
     initialSnackbarMessage: UiText? = null,
     onInitialSnackbarConsumed: () -> Unit = {},
     adBannerContent: @Composable (Boolean) -> Unit = {},
+    isAdPrivacyOptionsRequired: Boolean = false,
+    onClickAdPrivacyOptions: () -> Unit = {},
 ) {
     val backStack =
         rememberNavBackStack(
@@ -69,6 +71,8 @@ fun ImtwolNavDisplay(
                         onInitialSnackbarConsumed = { pendingMainSnackbarMessage = null },
                         appVersionName = BuildConfig.VERSION_NAME,
                         adBannerContent = adBannerContent,
+                        isAdPrivacyOptionsRequired = isAdPrivacyOptionsRequired,
+                        onClickAdPrivacyOptions = onClickAdPrivacyOptions,
                         shouldFocusHistoryFavorites = pendingFocusHistoryFavorites,
                         onFocusHistoryFavoritesConsumed = { pendingFocusHistoryFavorites = false },
                         onNavigateToFavoriteAdd = { favoriteId ->
