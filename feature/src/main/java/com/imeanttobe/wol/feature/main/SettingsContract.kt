@@ -9,6 +9,8 @@ sealed interface SettingsDialog {
 
     data object LanguageSelection : SettingsDialog
 
+    data object DisableAdsConfirm : SettingsDialog
+
     data object ClearHistoriesConfirm : SettingsDialog
 
     data object WolGuide : SettingsDialog
@@ -28,6 +30,7 @@ data class SettingsUiState(
     val isExportingFavorites: Boolean = false,
     val isImportingFavorites: Boolean = false,
     val activeDialog: SettingsDialog? = null,
+    val isAdEnabled: Boolean = true,
 ) {
     val canModifyStorage: Boolean
         get() = !isTemporaryMode
@@ -57,6 +60,12 @@ sealed interface SettingsIntent {
     data class SelectAppLanguage(
         val language: AppLanguage,
     ) : SettingsIntent
+
+    data class ToggleAdEnabled(
+        val enabled: Boolean,
+    ) : SettingsIntent
+
+    data object ConfirmDisableAds : SettingsIntent
 
     sealed interface FavoriteBackup : SettingsIntent
 

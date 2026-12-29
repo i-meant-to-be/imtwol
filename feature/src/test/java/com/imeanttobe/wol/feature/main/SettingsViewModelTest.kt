@@ -18,6 +18,7 @@ import com.imeanttobe.wol.domain.usecase.ClearHistoriesUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppLanguageUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveStorageModeUseCase
+import com.imeanttobe.wol.domain.usecase.UpdateAdEnabledUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateAppLanguageUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateThemeModeUseCase
 import com.imeanttobe.wol.feature.R
@@ -430,6 +431,82 @@ class SettingsViewModelTest {
             assertTrue(loadedViewModel.uiState.value.canImportFavorites)
         }
 
+    @Test
+    fun disablingAdsRequiresConfirmationAndEnablingWritesImmediately() =
+        runTest(mainDispatcher) {
+            val storage = FakeWolStorageRepository()
+            val viewModel = createViewModel(storage)
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ToggleAdEnabled(false))
+            assertEquals(SettingsDialog.DisableAdsConfirm, viewModel.uiState.value.activeDialog)
+            assertTrue(viewModel.uiState.value.isAdEnabled)
+
+            viewModel.onIntent(SettingsIntent.DismissDialog)
+            viewModel.onIntent(SettingsIntent.ConfirmDisableAds)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertTrue(viewModel.uiState.value.isAdEnabled)
+            assertEquals(0, storage.updateCallCount)
+
+            viewModel.onIntent(SettingsIntent.ToggleAdEnabled(false))
+            viewModel.onIntent(SettingsIntent.ConfirmDisableAds)
+            viewModel.onIntent(SettingsIntent.ConfirmDisableAds)
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertFalse(viewModel.uiState.value.isAdEnabled)
+            assertFalse(storage.currentSnapshot.isAdEnabled)
+            assertEquals(1, storage.updateCallCount)
+
+            viewModel.onIntent(SettingsIntent.ToggleAdEnabled(true))
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertTrue(viewModel.uiState.value.isAdEnabled)
+            assertEquals(2, storage.updateCallCount)
+        }
+
+    @Test
+    fun enteringTemporaryModeClosesAdsConfirmationAndBlocksWrites() =
+        runTest(mainDispatcher) {
+            val storage = FakeWolStorageRepository()
+            val viewModel = createViewModel(storage)
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ToggleAdEnabled(false))
+            storage.enterTemporaryMode()
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertFalse(viewModel.uiState.value.canModifyStorage)
+
+            viewModel.onIntent(SettingsIntent.ToggleAdEnabled(false))
+            viewModel.onIntent(SettingsIntent.ConfirmDisableAds)
+            advanceUntilIdle()
+            assertEquals(0, storage.updateCallCount)
+        }
+
+    @Test
+    fun failedAdsWriteRetainsObservedValueAndShowsError() =
+        runTest(mainDispatcher) {
+            val storage = FakeWolStorageRepository(forcedWriteError = StorageWriteError.StorageIoFailure("disk error"))
+            val viewModel = createViewModel(storage)
+            val effects = mutableListOf<SettingsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.effect.collect { effects.add(it) }
+            }
+            advanceUntilIdle()
+
+            viewModel.onIntent(SettingsIntent.ToggleAdEnabled(false))
+            viewModel.onIntent(SettingsIntent.ConfirmDisableAds)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.isAdEnabled)
+            assertNull(viewModel.uiState.value.activeDialog)
+            assertEquals(
+                listOf(SettingsEffect.ShowSnackbar(UiText.StringResource(R.string.error_storage_io_failure))),
+                effects,
+            )
+        }
+
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository = FakeWolStorageRepository(),
         languageRepository: FakeAppLanguageRepository = FakeAppLanguageRepository(),
@@ -439,6 +516,7 @@ class SettingsViewModelTest {
             observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
             observeAppLanguageUseCase = ObserveAppLanguageUseCase(languageRepository),
             updateThemeModeUseCase = UpdateThemeModeUseCase(storageRepository),
+            updateAdEnabledUseCase = UpdateAdEnabledUseCase(storageRepository),
             updateAppLanguageUseCase = UpdateAppLanguageUseCase(languageRepository),
             clearHistoriesUseCase = ClearHistoriesUseCase(storageRepository),
         )

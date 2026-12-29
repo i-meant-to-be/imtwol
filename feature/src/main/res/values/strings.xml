@@ -143,6 +143,17 @@
     <string name="error_favorite_backup_unsupported_version">This backup file version is not supported. Update the app and try again.</string>
     <string name="error_favorite_backup_file_too_large">The selected file is too large to import. Select a valid favorites backup file.</string>
 
+    <string name="settings_ads_title">Show ads</string>
+    <string name="settings_ads_on">On</string>
+    <string name="settings_ads_off">Off</string>
+    <string name="settings_ads_disable_title">Hide ads</string>
+    <string name="settings_ads_disable_description">Keeping ads on helps buy the developer a cup of coffee. Turn off ads now?</string>
+    <string name="settings_ads_keep">Keep ads</string>
+    <string name="settings_ads_disable">Turn off ads</string>
+    <string name="settings_ads_privacy_title">Ad privacy options</string>
+    <string name="settings_ads_privacy_subtitle">Manage your ad privacy choices</string>
+    <string name="connect_sample_ad_banner">Sample ad banner</string>
+
     <string name="settings_clear_histories_title">Clear recent history</string>
     <string name="settings_clear_histories_count">Saved history: %1$d</string>
     <string name="settings_clear_histories_empty">No recent history to clear.</string>

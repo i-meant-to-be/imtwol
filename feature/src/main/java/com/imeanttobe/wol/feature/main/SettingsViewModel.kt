@@ -11,6 +11,7 @@ import com.imeanttobe.wol.domain.usecase.ClearHistoriesUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppLanguageUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveStorageModeUseCase
+import com.imeanttobe.wol.domain.usecase.UpdateAdEnabledUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateAppLanguageUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateThemeModeUseCase
 import com.imeanttobe.wol.feature.R
@@ -37,6 +38,7 @@ class SettingsViewModel
         private val observeStorageModeUseCase: ObserveStorageModeUseCase,
         private val observeAppLanguageUseCase: ObserveAppLanguageUseCase,
         private val updateThemeModeUseCase: UpdateThemeModeUseCase,
+        private val updateAdEnabledUseCase: UpdateAdEnabledUseCase,
         private val updateAppLanguageUseCase: UpdateAppLanguageUseCase,
         private val clearHistoriesUseCase: ClearHistoriesUseCase,
     ) : ViewModel() {
@@ -59,6 +61,10 @@ class SettingsViewModel
                 SettingsIntent.ClickLanguageSetting -> openDialog(SettingsDialog.LanguageSelection)
 
                 is SettingsIntent.SelectAppLanguage -> selectAppLanguage(intent.language)
+
+                is SettingsIntent.ToggleAdEnabled -> toggleAdEnabled(intent.enabled)
+
+                SettingsIntent.ConfirmDisableAds -> confirmDisableAds()
 
                 SettingsIntent.ClickExportFavorites,
                 SettingsIntent.ClickImportFavorites,
@@ -100,6 +106,7 @@ class SettingsViewModel
                             }
                         current.copy(
                             themeMode = snapshot.themeMode,
+                            isAdEnabled = snapshot.isAdEnabled,
                             appLanguage = appLanguage,
                             favoriteCount = favoriteCount,
                             historyCount = historyCount,
@@ -138,6 +145,36 @@ class SettingsViewModel
                     is StorageWriteResult.Failure -> {
                         _effect.send(SettingsEffect.ShowSnackbar(WolMessageMapper.toMessage(result.error)))
                     }
+                }
+            }
+        }
+
+        private fun toggleAdEnabled(enabled: Boolean) {
+            if (rejectIfTemporaryMode() || _uiState.value.isAdEnabled == enabled) {
+                return
+            }
+            if (enabled) {
+                updateAdEnabled(true)
+            } else {
+                openDialog(SettingsDialog.DisableAdsConfirm)
+            }
+        }
+
+        private fun confirmDisableAds() {
+            if (_uiState.value.activeDialog != SettingsDialog.DisableAdsConfirm) {
+                return
+            }
+            dismissDialog()
+            if (!rejectIfTemporaryMode()) {
+                updateAdEnabled(false)
+            }
+        }
+
+        private fun updateAdEnabled(enabled: Boolean) {
+            viewModelScope.launch {
+                val result = updateAdEnabledUseCase(enabled)
+                if (result is StorageWriteResult.Failure) {
+                    _effect.send(SettingsEffect.ShowSnackbar(WolMessageMapper.toMessage(result.error)))
                 }
             }
         }
@@ -236,5 +273,6 @@ class SettingsViewModel
         }
 
         private fun SettingsDialog?.requiresPersistentStorage(): Boolean =
-            this == SettingsDialog.ThemeSelection || this == SettingsDialog.ClearHistoriesConfirm
+            this == SettingsDialog.ThemeSelection || this == SettingsDialog.ClearHistoriesConfirm ||
+                this == SettingsDialog.DisableAdsConfirm
     }
