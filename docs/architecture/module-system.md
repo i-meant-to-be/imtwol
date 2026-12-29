@@ -3,8 +3,8 @@
 
 ## 모듈 구성 및 책임
 앱의 기능 범위가 명확하고 추가 화면 확장 가능성이 낮으므로 기능 계층을 여러 모듈로 쪼개지 않고 단일 `:feature` 모듈로 운영하는 실용적 멀티 모듈 구조를 `목표`로 함.
-- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션 연결을 소유함. (`목표`: 예약 권한·리시버 매니페스트 등록, 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결, Google AdMob·UMP SDK 소유 및 매니페스트 `APPLICATION_ID`·`AD_ID` 권한·`debug`/`release` 광고 ID 분리·조건부 지연 초기화·`:feature` 배너 슬롯 및 UMP 상태/콜백 주입.)
-- **`:feature`**: 단일 기능 모듈로 [스플래시](../screens/splash.md), [메인](../screens/main.md), [즐겨찾기 추가](../screens/favorite-add.md) 등 모든 화면의 MVI(`Contract`, `ViewModel`), Compose `Screen`·`Content`, 전용 UI 컴포넌트와 테마를 소유함. (`목표`: Google AdMob·UMP SDK에 절대 의존하지 않고 `:app`이 주입하는 컴포저블 슬롯(`adBannerContent`)과 선택형 UMP 상태·콜백만 받아 화면을 구성함.)
+- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션 연결을 소유함. (`목표`: 예약 권한·리시버 매니페스트 등록, 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결, Google AdMob·UMP SDK 소유 및 매니페스트 `APPLICATION_ID`·`AD_ID` 권한·`debug`/`release` 광고 ID 분리·조건부 지연 초기화 및 UMP 상태/콜백 주입.)
+- **`:feature`**: 단일 기능 모듈로 [스플래시](../screens/splash.md), [메인](../screens/main.md), [즐겨찾기 추가](../screens/favorite-add.md) 등 모든 화면의 MVI(`Contract`, `ViewModel`), Compose `Screen`·`Content`, 전용 UI 컴포넌트와 테마를 소유함. 광고 영역과 옵션은 `:app`이 전달하는 슬롯과 콜백으로 구성함.
 - **`:domain`**: 순수 Kotlin(JVM) 모듈임. 도메인 모델, MAC 정규화·포트 및 주소 검증 규칙, Repository 인터페이스, UseCase, UI와 무관한 도메인 결과·오류 모델을 소유함. (`목표`: 즐겨찾기 예약 모델·다음 실행 시각 계산기·스케줄러/알림 포트 인터페이스·예약 실행 및 재동기화 UseCase.)
 - **`:data`**: 외부 통신 및 로컬 데이터 접근 구현을 소유함. UDP 매직 패킷 송신 데이터 소스, 네트워크 연결 상태 조회, Typed `DataStore<T>`(JSON `Serializer`) 로컬 저장소 및 `:domain`의 Repository 구현체를 담당함. (`목표`: `AlarmManager` 기반 스케줄러 구현, 알람·재동기화 리시버, 스냅샷·JSON 백업 v2 예약 필드.)
 - **`:common` (선택 사항)**: 둘 이상의 모듈에서 실제로 함께 사용하는 플랫폼 독립 공통 유틸리티나 기반 모델이 생길 때만 추가함. 단일 모듈에서만 쓰는 코드를 모아두는 용도로 미리 생성하지 않음.
@@ -99,14 +99,14 @@ imtwol/
 
 ## 로컬 영속 저장소 계약
 `:data` 모듈은 Protobuf와 SQLite 없이 Jetpack DataStore의 커스텀 `Serializer<T>`와 `kotlinx.serialization` JSON을 조합해 영속 데이터를 관리함.
-- **단일 루트 스냅샷 모델**: `favorites`(최대 30개), `histories`(최대 100개), `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`(`목표`: `isAdEnabled: Boolean = true` 포함)를 하나의 `@Serializable` 데이터 모델로 저장함. 개수 상한·중복 병합·FIFO 정리 규칙은 [기능 정책서](../wiki.md)를 따름.
+- **단일 루트 스냅샷 모델**: `favorites`(최대 30개), `histories`(최대 100개), `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`, `isAdEnabled: Boolean = true`를 하나의 `@Serializable` 데이터 모델로 저장함. 개수 상한·중복 병합·FIFO 정리 규칙은 [기능 정책서](../wiki.md)를 따름.
 - **원자적 갱신**: 즐겨찾기 추가·삭제와 `selectedFavoriteId`·`histories` 동시 변경은 `dataStore.updateData { ... }` 단일 블록 안에서 원자적으로 처리해 상태 불일치를 방지함.
 - **하위 호환성**: JSON 설정에 `ignoreUnknownKeys = true`를 적용하고 신규 필드는 항상 기본값을 부여해 별도 마이그레이션 없이 스키마 확장을 지원함.
 - **손상 감지 및 폴백 연계**: JSON 역직렬화 실패 시 `Serializer.readFrom()`에서 `CorruptionException`을 전파하여 [스플래시 화면](../screens/splash.md)의 초기화 복구 및 인메모리 임시 모드 분기와 연결함.
 - **의존성 경계**: 직렬화 모델(`@Serializable`), `DataStore`·SAF `ContentResolver` 접근 및 직렬화용 R8 consumer 규칙(`data/consumer-rules.pro`, `local/` 및 `backup/` 패키지)은 `:data` 내부에만 격리하며 `:domain`, `:feature`, `:app`의 규칙 파일로 유출하지 않음.
 - **앱 언어 설정 분리**: `AppLanguage`(`SYSTEM`, `KOREAN`, `ENGLISH`)는 OS 앱별 언어 설정과의 이중 원본 충돌을 막고 저장소 손상·임시 모드에서도 독립 동작하도록 `DataStore` 스냅샷에 중복 저장하지 않으며, AndroidX `AppCompatDelegate`와 OS `LocaleManager`(API 33+)를 단일 원본으로 연동하는 `AppLanguageRepository`로 관리함. 세부 문구·문자열·로케일 규칙은 [UX 라이팅·국제화 컨벤션](../conventions/ux-writing-i18n.md)을 따름.
 - **예약 필드 하위 호환 및 저장소 폴백 (`목표`)**: `LocalFavorite`에 기본값이 `null`인 선택적 `schedule`(`LocalFavoriteSchedule? = null`)을 추가하고 `ignoreUnknownKeys = true`를 유지해 별도 마이그레이션 없이 기존 스냅샷과 호환함. 임시 모드 진입 시 기존 기기 등록 알람을 변경·삭제하지 않으며, `초기화 후 시작` 시 등록된 모든 알람을 일괄 해제함(API 34+는 `AlarmManager.cancelAll()`, API 30–33은 메인 스냅샷 밖 경량 레지스트리에 보관된 등록 알람 식별자 집합을 순회해 해제).
-- **광고 설정 필드 하위 호환 (`목표`)**: `LocalWolSnapshot`에 기본값이 `true`인 `isAdEnabled: Boolean = true`를 추가하고 `ignoreUnknownKeys = true`를 유지해 별도 마이그레이션 없이 기존 스냅샷과 호환함.
+- **광고 설정 필드 하위 호환**을 위해 `LocalWolSnapshot`에 기본값이 `true`인 `isAdEnabled: Boolean = true`를 추가하고 `ignoreUnknownKeys = true`를 유지해 별도 마이그레이션 없이 기존 스냅샷과 호환함.
 
 ## 백그라운드 예약·알림 및 백업 계약 (목표)
 정확한 알람 실행, 결과 알림, JSON 백업 v2의 모듈별 기술 계약을 정의함. 도메인 정책은 [기능 정책서](../wiki.md#즐겨찾기-예약-전송-목표)를 따름.
@@ -119,11 +119,12 @@ imtwol/
 - **`:data` JSON 백업 v2**: `FavoriteBackupJsonCodec`은 `CURRENT_SCHEMA_VERSION = 2`, `MIN_SUPPORTED_SCHEMA_VERSION = 1`로 확장해 `v1` 파일을 예약 미설정으로 하위 호환 지원하고 구버전 앱에서는 `v2`를 `UnsupportedSchemaVersion`으로 차단함. `v2`에서 `schedule` 누락 또는 `null`은 예약 미설정(`null`)으로 해석하며, `daysOfWeek`는 ISO `DayOfWeek` 문자열 배열(예: `["MONDAY", "WEDNESDAY"]`)로 직렬화함. `schedule` 필드의 형식·범위 오류(`hour` 0~23 외, `minute` 0~59 외, 미상 요일, 활성 상태 빈 요일 등)는 해당 즐겨찾기 항목 전체를 오류로 건너뜀 처리하고, 정상 파싱된 예약은 `BackupFavoriteEntry.Parsed`의 선택 필드로 전달해 시각·요일을 유지한 채 `enabled = false`로 저장함.
 - **`:app` 매니페스트·알림·딥링크**: `AndroidManifest.xml`에 `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS` 권한과 `WolScheduleAlarmReceiver`(`android:exported="false"`), `WolScheduleResyncReceiver`(`android:exported="false"`, 보호된 시스템 브로드캐스트 인텐트 필터: `android.intent.action.BOOT_COMPLETED`, `android.intent.action.TIME_SET`, `android.intent.action.TIMEZONE_CHANGED`, `android.intent.action.MY_PACKAGE_REPLACED`, `android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)를 선언함. `ScheduleNotificationGateway` 구현체는 앱 시작 또는 알림 발송 전 단일 채널(`wol_schedule_result`, `IMPORTANCE_DEFAULT`)을 멱등 생성하고, `favorite.id`별 충돌 없는 알림 ID와 `:feature` 다국어 문자열 리소스를 사용하며 `POST_NOTIFICATIONS` 미허용 시 무음 생략함. 알림 탭 인텐트는 `MainActivity`(`launchMode="singleTop"`)의 cold-start(`intent`)와 warm-start(`onNewIntent`) 모두에서 처리해 `FavoriteAddScreen` 등 상위 백스택을 정리하고 메인 `기록` 탭(`최근 기록` 뷰)으로 전환함.
 
-## 광고 및 동의 SDK 격리 계약 (목표)
-Google AdMob 소형 적응형 배너 광고와 Google UMP 동의 흐름을 `:app` 경계에 격리하고, `:domain`·`:data`·`:feature`의 독립성을 유지함. 정책과 화면 동작은 [기능 정책서](../wiki.md)와 [메인 화면](../screens/main.md)을 따름.
+## 광고 및 동의 SDK 격리 계약
+광고 설정과 슬롯을 제공함. Google AdMob과 Google UMP 연동은 목표이며 SDK는 `:app`에 격리함. 정책과 화면 동작은 [기능 정책서](../wiki.md)와 [메인 화면](../screens/main.md)을 따름.
 - **`:domain`·`:data` 순수 설정 소유**: `:domain`과 `:data`는 광고·동의 SDK에 의존하지 않고 순수 설정값(`isAdEnabled: Boolean = true`)의 상태 관리와 `LocalWolSnapshot` 영속화만 담당함.
 - **`:feature` 슬롯·콜백 경계**: `:feature`는 AdMob·UMP SDK나 관련 타입을 참조하지 않으며, `:app`이 최상위 조립 지점에서 전달하는 컴포저블 슬롯(`adBannerContent`)과 선택형 UMP 상태·콜백(개인정보 옵션 노출 여부 및 양식 열기 콜백)만 받아 `연결`·`설정` 탭을 렌더링함.
-- **`:app` SDK 소유·빌드 분리·지연 초기화**: `:app`만 `play-services-ads`와 `user-messaging-platform` 의존성, `AndroidManifest.xml`의 `APPLICATION_ID` 및 `com.google.android.gms.permission.AD_ID` 권한, `debug`(테스트 ID)/`release`(실제 ID) 분리를 소유함. `isAdEnabled = true`이고 정상 저장소 상태(임시 모드 `TEMPORARY` 제외)일 때만 UMP 동의 정보 갱신·필요 시 양식 표시를 수행하고 `canRequestAds()`가 참일 때에만 `MobileAds` 지연 초기화와 적응형 배너 요청을 수행함. `광고 개인정보 옵션` 노출 상태도 `isAdEnabled = true` 및 정상 저장소 상태에서 UMP `REQUIRED`일 때만 참으로 전달하고, `isAdEnabled = false`이거나 임시 모드일 때는 비노출로 처리함. `isAdEnabled = false`이면 초기화·`AdView` 생성·요청을 일절 수행하지 않으며, 키보드(IME) 열림 시 배너 일시 숨김은 `AdView` 인스턴스를 매번 파괴·재요청하지 않도록 유지함.
+- **`:app` 디버그 배너 주입**은 모의 배너를 사용함. 배너 슬롯은 IME 가시성을 받으며 배너와 구분선의 높이는 슬롯에서 제어함.
+- **`:app` SDK 소유·빌드 분리·지연 초기화 (`목표`)** 단계에서는 `:app`만 `play-services-ads`와 `user-messaging-platform` 의존성, `AndroidManifest.xml`의 `APPLICATION_ID` 및 `com.google.android.gms.permission.AD_ID` 권한, `debug`(테스트 ID)/`release`(실제 ID) 분리를 소유함. `isAdEnabled = true`이고 정상 저장소 상태(임시 모드 `TEMPORARY` 제외)일 때만 UMP 동의 정보 갱신·필요 시 양식 표시를 수행하고 `canRequestAds()`가 참일 때에만 `MobileAds` 지연 초기화와 적응형 배너 요청을 수행함. `광고 개인정보 옵션` 노출 상태도 `isAdEnabled = true` 및 정상 저장소 상태에서 UMP `REQUIRED`일 때만 참으로 전달하고, `isAdEnabled = false`이거나 임시 모드일 때는 비노출로 처리함. `isAdEnabled = false`이면 초기화·`AdView` 생성·요청을 일절 수행하지 않으며, 키보드(IME) 열림 시 배너 일시 숨김은 `AdView` 인스턴스를 매번 파괴·재요청하지 않도록 유지함.
 
 ## 의존성 관리와 DI 구성
 모듈 간 DI 바인딩과 Gradle 의존성 카탈로그를 일관된 기준으로 관리함.

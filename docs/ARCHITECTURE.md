@@ -20,12 +20,12 @@
 - `:common` 모듈은 둘 이상의 모듈에서 실제로 공유하는 플랫폼 독립 유틸리티가 필요할 때만 선택적으로 도입함.
 - 각 화면의 지속 UI 상태는 단일 불변 `data class UiState` 하나로 소유하고 `copy()`를 통해 통째로 갱신함.
 - `ViewModel`은 Android UI 컴포넌트나 네비게이션 API를 직접 호출하지 않고 일회성 작업은 `Effect`로 발행함.
-- 로컬 영속 데이터(`favorites`, `histories`, `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`, `목표`: `isAdEnabled`)는 단일 Typed `DataStore<T>`(JSON `Serializer`)의 `updateData` 블록으로 원자적으로 갱신하며, SQLite/Room이나 Protobuf 의존성을 도입하지 않음.
+- 로컬 영속 데이터(`favorites`, `histories`, `selectedFavoriteId`, `favoriteSortOrder`, `themeMode`, `isAdEnabled`)는 단일 Typed `DataStore<T>`(JSON `Serializer`)의 `updateData` 블록으로 원자적으로 갱신하며, SQLite/Room이나 Protobuf 의존성을 도입하지 않음.
 - 앱 다국어 리소스는 영어(`values/`)를 기본 폴백으로, 한국어(`values-ko/`)를 번역 리소스로 관리하며, 앱 언어 설정(`AppLanguage`)은 OS 앱별 언어 설정과 충돌을 막기 위해 `AppCompatDelegate`·OS `LocaleManager` 단일 원본으로 연동함.
 - 허용 권한은 직접 선언 기준 현행 최소 범위(`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_LOCAL_NETWORK`)로 제한함. (`목표`: 예약 기능 도입 시 `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`를, 광고 표시 기능 도입 시 `com.google.android.gms.permission.AD_ID`를 추가하며 그 외 권한은 직접 선언하지 않음. `play-services-ads` 등 외부 의존성으로 병합되는 전이 권한은 구현 PR에서 `merged manifest`를 확인해 문서화·점검함.)
 - **백그라운드 예약 실행 불변조건 (`목표`)**: 외부 스케줄링 라이브러리(`WorkManager` 등)를 도입하지 않고 Android `AlarmManager`(`SCHEDULE_EXACT_ALARM`, 부정확 알람 폴백 없음) + `BroadcastReceiver` + `goAsync()`(짧은 타임아웃 코루틴)에서 기존 `SendWakeOnLanUseCase`를 재사용하고 결과 알림 발송 및 다음 회차 알람 재등록을 수행함.
 - **알림 및 딥링크 계층 경계 (`목표`)**: `:domain`은 순수 JVM 예약 모델·계산기·포트 인터페이스만 소유하고, 알림 표시와 `MainActivity` 딥링크 조립은 `:app` 경계에서 연결해 `:data` → `:app`/`:feature` 역의존을 금지함.
-- **광고 및 동의 SDK 격리 불변조건 (`목표`)**: Google AdMob(`play-services-ads`)과 Google UMP(`user-messaging-platform`) 의존성, 매니페스트 `APPLICATION_ID`, `debug`(테스트 ID)/`release`(실제 ID) 분리 및 조건부 지연 초기화는 `:app`만 소유함. `:domain`·`:data`는 순수 설정값(`isAdEnabled: Boolean = true`)과 영속화만 담당하고, `:feature`는 광고·동의 SDK에 절대 의존하지 않으며 컴포저블 슬롯(`adBannerContent`)과 선택형 UMP 상태·콜백만 전달받음. `isAdEnabled = false`이거나 임시 모드(`TEMPORARY`)일 때는 `MobileAds` 초기화·`AdView` 생성 및 광고 요청 자체를 수행하지 않음.
+- **광고 표시 설정과 SDK 격리**는 [광고 및 동의 SDK 격리 계약](architecture/module-system.md#광고-및-동의-sdk-격리-계약)을 따름. `:domain`·`:data`는 `isAdEnabled`를 관리하고 `:feature`는 슬롯과 콜백을 받음. 광고 및 동의 SDK는 `:app`에만 연결할 예정임.
 
 ## 세부 아키텍처 문서
 상세 기술 계약은 `docs/architecture/` 하위 문서가 단일 원본으로 소유함.
