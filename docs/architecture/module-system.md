@@ -3,7 +3,7 @@
 
 ## 모듈 구성 및 책임
 앱의 기능 범위가 명확하고 추가 화면 확장 가능성이 낮으므로 기능 계층을 여러 모듈로 쪼개지 않고 단일 `:feature` 모듈로 운영하는 실용적 멀티 모듈 구조를 `목표`로 함.
-- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션 연결을 소유함. (`목표`: 예약 권한·리시버 매니페스트 등록, 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결, Google AdMob·UMP SDK 소유 및 매니페스트 `APPLICATION_ID`·`AD_ID` 권한·`debug`/`release` 광고 ID 분리·조건부 지연 초기화 및 UMP 상태/콜백 주입.)
+- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션과 예약 권한·리시버의 매니페스트 등록을 소유함. (`목표`: 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결, UMP 상태와 콜백 주입.) AdMob SDK와 광고 초기화·배너를 소유함.
 - **`:feature`**: 단일 기능 모듈로 [스플래시](../screens/splash.md), [메인](../screens/main.md), [즐겨찾기 추가](../screens/favorite-add.md) 등 모든 화면의 MVI(`Contract`, `ViewModel`), Compose `Screen`·`Content`, 전용 UI 컴포넌트와 테마를 소유함. 광고 영역과 옵션은 `:app`이 전달하는 슬롯과 콜백으로 구성함.
 - **`:domain`**: 순수 Kotlin(JVM) 모듈임. 도메인 모델, MAC 정규화·포트 및 주소 검증 규칙, Repository 인터페이스, UseCase, UI와 무관한 도메인 결과·오류 모델을 소유함. (`목표`: 즐겨찾기 예약 모델·다음 실행 시각 계산기·스케줄러/알림 포트 인터페이스·예약 실행 및 재동기화 UseCase.)
 - **`:data`**: 외부 통신 및 로컬 데이터 접근 구현을 소유함. UDP 매직 패킷 송신 데이터 소스, 네트워크 연결 상태 조회, Typed `DataStore<T>`(JSON `Serializer`) 로컬 저장소 및 `:domain`의 Repository 구현체를 담당함. (`목표`: `AlarmManager` 기반 스케줄러 구현, 알람·재동기화 리시버, 스냅샷·JSON 백업 v2 예약 필드.)
@@ -31,7 +31,7 @@ flowchart TD
   - `:feature` → `:data`, `:app` 금지 (UI 계층이 데이터 소스 구현이나 앱 진입점을 직접 참조하지 않음)
   - `:data` → `:feature`, `:app` 금지 (데이터 계층이 UI 상태나 화면 정책을 알지 못함)
   - `:domain` → Android Framework, `:data`, `:feature`, `:app` 금지
-  - `:feature`·`:data`·`:domain` → Google AdMob / UMP SDK 의존 금지 (`목표`: 광고·동의 SDK는 `:app` 단독 소유)
+  - `:feature`·`:data`·`:domain` → Google AdMob / UMP SDK 의존 금지 (`:app` 단독 소유, UMP 연동은 목표)
   - 별도 `:navigation` 전용 모듈이나 `:feature:*` 다중 분할 모듈의 임의 도입 금지
 
 ## 현재 상태와 목표 프로젝트 구조
@@ -58,7 +58,7 @@ imtwol/
 │           ├── MainViewModel.kt
 │           ├── navigation/              # 최상위 화면 라우팅 연결 (ImtwolRoute, ImtwolNavDisplay)
 │           ├── notification/            # 목표: wol_schedule_result 단일 채널·ScheduleNotificationGateway 구현
-│           ├── ads/                     # 목표: AdMob·UMP SDK 조건부 초기화, 적응형 배너 슬롯, debug/release ID 분리
+│           ├── ad/                      # AdMob 지연 초기화와 적응형 배너
 │           └── di/                      # 목표: 모듈 간 의존성 바인딩 조립
 ├── feature/                             # 모든 화면 UI 및 MVI 관리 단일 기능 모듈
 │   └── src/main/
@@ -120,11 +120,15 @@ imtwol/
 - **`:app` 매니페스트·알림·딥링크**: `AndroidManifest.xml`에 `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS` 권한과 `ScheduledWolAlarmReceiver`(`android:exported="false"`), `ScheduleResyncReceiver`(`android:exported="false"`, 보호된 시스템 브로드캐스트 인텐트 필터: `android.intent.action.BOOT_COMPLETED`, `android.intent.action.TIME_SET`, `android.intent.action.TIMEZONE_CHANGED`, `android.intent.action.MY_PACKAGE_REPLACED`, `android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)를 선언함. `ScheduleNotificationGateway` 구현체는 앱 시작 또는 알림 발송 전 단일 채널(`wol_schedule_result`, `IMPORTANCE_DEFAULT`)을 멱등 생성하고, `favorite.id`별 충돌 없는 알림 ID와 `:feature` 다국어 문자열 리소스를 사용하며 `POST_NOTIFICATIONS` 미허용 시 무음 생략함. 알림 탭 인텐트는 `MainActivity`(`launchMode="singleTop"`)의 cold-start(`intent`)와 warm-start(`onNewIntent`) 모두에서 처리해 `FavoriteAddScreen` 등 상위 백스택을 정리하고 메인 `기록` 탭(`최근 기록` 뷰)으로 전환함.
 
 ## 광고 및 동의 SDK 격리 계약
-광고 설정과 슬롯을 제공함. Google AdMob과 Google UMP 연동은 목표이며 SDK는 `:app`에 격리함. 정책과 화면 동작은 [기능 정책서](../wiki.md)와 [메인 화면](../screens/main.md)을 따름.
+광고 설정과 슬롯을 제공하며 Google AdMob SDK를 `:app`에 격리함. Google UMP 연동은 목표임. 정책과 화면 동작은 [기능 정책서](../wiki.md)와 [메인 화면](../screens/main.md)을 따름.
 - **`:domain`·`:data` 순수 설정 소유**: `:domain`과 `:data`는 광고·동의 SDK에 의존하지 않고 순수 설정값(`isAdEnabled: Boolean = true`)의 상태 관리와 `LocalWolSnapshot` 영속화만 담당함.
 - **`:feature` 슬롯·콜백 경계**: `:feature`는 AdMob·UMP SDK나 관련 타입을 참조하지 않으며, `:app`이 최상위 조립 지점에서 전달하는 컴포저블 슬롯(`adBannerContent`)과 선택형 UMP 상태·콜백(개인정보 옵션 노출 여부 및 양식 열기 콜백)만 받아 `연결`·`설정` 탭을 렌더링함.
-- **`:app` 디버그 배너 주입**은 모의 배너를 사용함. 배너 슬롯은 IME 가시성을 받으며 배너와 구분선의 높이는 슬롯에서 제어함.
-- **`:app` SDK 소유·빌드 분리·지연 초기화 (`목표`)** 단계에서는 `:app`만 `play-services-ads`와 `user-messaging-platform` 의존성, `AndroidManifest.xml`의 `APPLICATION_ID` 및 `com.google.android.gms.permission.AD_ID` 권한, `debug`(테스트 ID)/`release`(실제 ID) 분리를 소유함. `isAdEnabled = true`이고 정상 저장소 상태(임시 모드 `TEMPORARY` 제외)일 때만 UMP 동의 정보 갱신·필요 시 양식 표시를 수행하고 `canRequestAds()`가 참일 때에만 `MobileAds` 지연 초기화와 적응형 배너 요청을 수행함. `광고 개인정보 옵션` 노출 상태도 `isAdEnabled = true` 및 정상 저장소 상태에서 UMP `REQUIRED`일 때만 참으로 전달하고, `isAdEnabled = false`이거나 임시 모드일 때는 비노출로 처리함. `isAdEnabled = false`이면 초기화·`AdView` 생성·요청을 일절 수행하지 않으며, 키보드(IME) 열림 시 배너 일시 숨김은 `AdView` 인스턴스를 매번 파괴·재요청하지 않도록 유지함.
+- **광고 설정 관찰**은 영구 저장소 읽기에 실패하면 메모리상의 광고 값을 꺼짐으로 전달함. 연결 화면은 첫 스냅샷과 저장 모드가 도착하기 전에도 슬롯을 닫음.
+- **`:app` 빌드 설정**은 `play-services-ads`와 매니페스트의 `APPLICATION_ID`, 배너 광고 단위 ID를 소유함. 디버그에는 Google 테스트 ID를 고정하고 릴리스에는 [배포 절차](../workflows/release.md)에 따라 값을 주입함. 병합 매니페스트에 SDK의 `MobileAdsInitProvider`, `com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, `ACCESS_ADSERVICES_TOPICS`가 추가됨. 광고 SDK의 전이 의존성은 `WAKE_LOCK`과 `FOREGROUND_SERVICE`도 병합함. `DELAY_APP_MEASUREMENT_INIT`으로 시작 시 광고 측정을 지연함.
+- **`:app` 실행 조건**은 `MainActivity`에서 일반 디버그 앱에만 `AdMobBanner` 슬롯을 제공함. `ConnectTab`이 광고 ON과 영구 저장 모드를 확인해 슬롯을 표시하면 `AdMobInitializer`가 프로세스당 한 번 백그라운드에서 초기화함. 초기화가 끝나고 슬롯이 여전히 존재할 때만 뷰를 만들고 요청함. 계측 테스트와 릴리스는 빈 슬롯을 사용함.
+- **축소 빌드**에서는 AdMob이 가져오는 WorkManager의 Room 구현이 시작 시 리플렉션으로 호출하는 `WorkDatabase_Impl` 생성자를 `app/src/main/keepRules/admob.keep`에 보존함. 앱 예약 기능의 스케줄러는 이 전이 의존성을 사용하지 않음.
+- **배너 표시와 해제**는 `AdMobBanner`가 담당함. 로드에 성공하고 키보드가 닫혀 있을 때만 공간을 확보함. 키보드가 열리면 뷰를 유지한 채 접고, 슬롯을 벗어나면 뷰를 해제함.
+- **UMP 연동 (`목표`)**은 광고 ON과 영구 저장 모드에서만 수행함. 릴리스는 `canRequestAds()`가 참일 때만 광고 초기화와 요청을 허용함. 광고 개인정보 옵션은 같은 저장 조건에서 UMP 상태가 `REQUIRED`인 경우에만 제공함.
 
 ## 의존성 관리와 DI 구성
 모듈 간 DI 바인딩과 Gradle 의존성 카탈로그를 일관된 기준으로 관리함.

@@ -24,6 +24,7 @@
 
 ## GitHub 환경 및 브랜치 보호 계약
 업로드 키 접근과 `main` 병합 경로를 환경·규칙·워크플로로 다중 격리함.
+- **저장소 Actions Variables**에 `ADMOB_APP_ID`와 `ADMOB_BANNER_AD_UNIT_ID`를 등록함. 미서명 AAB 빌드 단계에만 전달하며, 값이 빠져 있거나 형식이 잘못되면 빌드가 실패함. 로컬 릴리스 빌드는 같은 이름의 Gradle 속성이나 환경 변수로 값을 받으며 Gradle 속성을 우선함.
 - **GitHub Environment (`Release`)**: 배포 대상 브랜치를 `main`으로 제한하고 Play 업로드 서명용 시크릿과 변수만 등록함(실제 키·암호 값은 저장소와 문서에 기재하지 않음).
   - Environment Secrets: `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_STORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD`
   - Environment Variables: `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_CERT_SHA256`
