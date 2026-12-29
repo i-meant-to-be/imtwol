@@ -1,0 +1,4 @@
+# AdMob 전이 의존성의 Room이 리플렉션으로 WorkDatabase_Impl을 생성한다.
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    public <init>();
+}
