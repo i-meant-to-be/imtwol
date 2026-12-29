@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,10 +37,26 @@ class AdMobInitializerTest {
 
             firstSlot.cancelAndJoin()
             onReady()
-            secondSlot.await()
-            initializer.awaitReady()
+            onReady()
+            assertTrue(secondSlot.await())
+            assertTrue(initializer.awaitReady())
 
             assertFalse(firstSlotContinued)
+            assertEquals(1, calls)
+        }
+
+    @Test
+    fun initializationFailureReturnsFalseWithoutThrowing() =
+        runTest {
+            var calls = 0
+            val initializer =
+                AdMobInitializer(backgroundScope) {
+                    calls++
+                    error("sdk init failed")
+                }
+
+            assertFalse(initializer.awaitReady())
+            assertFalse(initializer.awaitReady())
             assertEquals(1, calls)
         }
 }

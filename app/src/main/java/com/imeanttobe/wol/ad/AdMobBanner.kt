@@ -40,11 +40,11 @@ internal fun AdMobBanner(
     isImeVisible: Boolean,
     initializer: AdMobInitializer,
     modifier: Modifier = Modifier,
+    createBanner: (Context, AdSize) -> BannerAd = ::GoogleBannerAd,
 ) {
     var isReady by remember(initializer) { mutableStateOf(false) }
     LaunchedEffect(initializer) {
-        initializer.awaitReady()
-        isReady = true
+        isReady = initializer.awaitReady()
     }
     if (isReady) {
         val context = LocalContext.current
@@ -59,7 +59,7 @@ internal fun AdMobBanner(
                 if (adSize.height > 0) {
                     key(context, adSize, configuration.orientation) {
                         BannerHost(isImeVisible, adSize.height.dp) { bannerContext ->
-                            GoogleBannerAd(bannerContext, adSize)
+                            createBanner(bannerContext, adSize)
                         }
                     }
                 }
@@ -86,28 +86,27 @@ internal fun BannerHost(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var banner by remember(context, lifecycle) { mutableStateOf<BannerAd?>(null) }
     var isLoaded by remember(context, lifecycle) { mutableStateOf(false) }
+    val isLifecycleResumed = rememberIsLifecycleResumed(lifecycle)
 
     DisposableEffect(context, lifecycle) {
         val current = createBanner(context)
         banner = current
-        val observer =
-            LifecycleEventObserver { _, event ->
-                when (event) {
-                    Lifecycle.Event.ON_RESUME -> current.resume()
-                    Lifecycle.Event.ON_PAUSE -> current.pause()
-                    else -> Unit
-                }
-            }
-        lifecycle.addObserver(observer)
         onDispose {
             banner = null
-            lifecycle.removeObserver(observer)
             current.destroy()
         }
     }
 
     val current = banner ?: return
     val isVisible = isLoaded && !isImeVisible
+    val shouldBeActive = isLifecycleResumed && !(isLoaded && isImeVisible)
+    LaunchedEffect(current, shouldBeActive) {
+        if (shouldBeActive) {
+            current.resume()
+        } else {
+            current.pause()
+        }
+    }
     Column(modifier.fillMaxWidth().background(ImtwolTheme.colors.background)) {
         key(current) {
             AndroidView(
@@ -117,8 +116,8 @@ internal fun BannerHost(
                         doOnAttach {
                             if (banner === current) {
                                 current.load { loaded ->
-                                    if (banner === current) {
-                                        isLoaded = loaded
+                                    if (banner === current && loaded) {
+                                        isLoaded = true
                                     }
                                 }
                             }
@@ -133,6 +132,26 @@ internal fun BannerHost(
             HorizontalDivider(color = ImtwolTheme.colors.divider)
         }
     }
+}
+
+@Composable
+private fun rememberIsLifecycleResumed(lifecycle: Lifecycle): Boolean {
+    var isResumed by remember(lifecycle) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycle) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> isResumed = true
+                    Lifecycle.Event.ON_PAUSE -> isResumed = false
+                    else -> Unit
+                }
+            }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    return isResumed
 }
 
 internal interface BannerAd {

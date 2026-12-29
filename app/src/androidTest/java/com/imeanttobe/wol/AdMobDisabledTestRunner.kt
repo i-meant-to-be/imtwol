@@ -11,6 +11,6 @@ class AdMobDisabledTestRunner : AndroidJUnitRunner() {
         context: Context,
     ): Application =
         super.newApplication(cl, className, context).also {
-            (it as ImtwolApplication).adsDisabledForInstrumentation = true
+            (it as? ImtwolApplication)?.adsDisabledForInstrumentation = true
         }
 }
