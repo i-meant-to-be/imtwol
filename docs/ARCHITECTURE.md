@@ -25,7 +25,7 @@
 - 앱이 직접 선언한 권한은 네트워크용 `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_LOCAL_NETWORK`와 예약용 `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`임. 예약 결과 알림의 `POST_NOTIFICATIONS` 추가는 목표임. AdMob에서 병합되는 권한은 [광고 및 동의 SDK 격리 계약](architecture/module-system.md#광고-및-동의-sdk-격리-계약)에 기록함.
 - **백그라운드 예약 실행 불변조건 (`목표`)**: 예약 실행에는 Android `AlarmManager`(`SCHEDULE_EXACT_ALARM`, 부정확 알람 폴백 없음) + `BroadcastReceiver` + `goAsync()`(짧은 타임아웃 코루틴)에서 기존 `SendWakeOnLanUseCase`를 재사용하고 결과 알림 발송 및 다음 회차 알람 재등록을 수행함.
 - **알림 및 딥링크 계층 경계 (`목표`)**: `:domain`은 순수 JVM 예약 모델·계산기·포트 인터페이스만 소유하고, 알림 표시와 `MainActivity` 딥링크 조립은 `:app` 경계에서 연결해 `:data` → `:app`/`:feature` 역의존을 금지함.
-- **광고 표시 설정과 SDK 격리**는 [광고 및 동의 SDK 격리 계약](architecture/module-system.md#광고-및-동의-sdk-격리-계약)을 따름. `:domain`·`:data`는 `isAdEnabled`를 관리하고 `:feature`는 슬롯과 콜백을 받음. AdMob SDK는 `:app`에만 연결하며, UMP 연동도 같은 경계를 따를 예정임.
+- **광고 표시 설정과 SDK 격리**는 [광고 및 동의 SDK 격리 계약](architecture/module-system.md#광고-및-동의-sdk-격리-계약)을 따름. `:domain`·`:data`는 `isAdEnabled`를 관리하고 `:feature`는 슬롯과 콜백을 받으며, Google AdMob과 Google UMP SDK는 `:app`에만 격리함.
 
 ## 세부 아키텍처 문서
 상세 기술 계약은 `docs/architecture/` 하위 문서가 단일 원본으로 소유함.
@@ -38,11 +38,11 @@
 - **도메인 모델·검증 로직·UseCase·Repository 인터페이스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
 - **UDP 송신·네트워크 상태·로컬 데이터 소스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
 - **백그라운드 예약·알람·알림·권한 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md), [favorite-add.md](screens/favorite-add.md), [main.md](screens/main.md)
-- **광고·배너 슬롯·권한 변경 (UMP 동의 SDK 연동은 `목표`)**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md), [main.md](screens/main.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
+- **광고·배너 슬롯·UMP 동의·권한 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md), [main.md](screens/main.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
 - **화면 UI·ViewModel·상태 전이·네비게이션 연결 변경**: [mvi-ui.md](architecture/mvi-ui.md), 관련 `docs/screens/*.md`, [디자인·색상 컨벤션](conventions/design.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
 
 ## 현재 구조와 목표 구조 해석
 저장소가 초기 부트스트랩에서 단계적으로 전환되는 동안 현재 코드와 `목표` 구조를 구분해 해석함.
-- 현재 저장소는 `:app`, `:feature`, `:domain`, `:data` 모듈과 `:app` OS 스플래시 진입(`MainActivity`) 및 최상위 네비게이션(`navigation/`)·`:feature` 공용 UI 기반(`theme/`, `component/`, `common/`)·초기 선로드 및 저장소 손상 복구(`splash/`)·메인 셸 및 연결·기록·설정 탭(`main/`)·즐겨찾기 추가/수정 화면(`favoriteadd/`)이 구성된 상태이며, 선택 모듈 `:common`과 백그라운드 예약 관련 구성 요소(`:app/notification/`, `:domain` 예약 모델·포트·UseCase, `:data/schedule/` 등)가 `목표` 구조를 정의함. AdMob 실행부는 `:app/ad/`에 둠.
+- 현재 저장소는 `:app`, `:feature`, `:domain`, `:data` 모듈과 `:app` OS 스플래시 진입(`MainActivity`) 및 최상위 네비게이션(`navigation/`)·`:feature` 공용 UI 기반(`theme/`, `component/`, `common/`)·초기 선로드 및 저장소 손상 복구(`splash/`)·메인 셸 및 연결·기록·설정 탭(`main/`)·즐겨찾기 추가/수정 화면(`favoriteadd/`)이 구성된 상태이며, 선택 모듈 `:common`과 백그라운드 예약 관련 구성 요소(`:app/notification/`, `:domain` 예약 모델·포트·UseCase, `:data/schedule/` 등)가 `목표` 구조를 정의함. AdMob·UMP 실행부는 `:app/ad/`에 둠.
 - 목표 모듈이 아직 분리되지 않았다는 사실만으로 문서 불일치로 판단하지 않되, 신규 기능·모듈 구현 시 목표 경계를 준수함.
 - 본 문서와 세부 문서의 코드 조각은 핵심 계약을 설명하기 위한 개념 예시이며 `package`, `import`, 보일러플레이트는 생략함.
