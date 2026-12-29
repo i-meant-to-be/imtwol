@@ -16,12 +16,8 @@ import com.imeanttobe.wol.data.repository.AppLanguageRepositoryImpl
 import com.imeanttobe.wol.data.repository.FavoriteBackupRepositoryImpl
 import com.imeanttobe.wol.data.repository.WolPacketRepositoryImpl
 import com.imeanttobe.wol.data.repository.WolStorageRepositoryImpl
-import com.imeanttobe.wol.data.schedule.NoOpFavoriteScheduleScheduler
-import com.imeanttobe.wol.data.schedule.NoOpScheduleNotificationGateway
 import com.imeanttobe.wol.domain.repository.AppLanguageRepository
 import com.imeanttobe.wol.domain.repository.FavoriteBackupRepository
-import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
-import com.imeanttobe.wol.domain.repository.ScheduleNotificationGateway
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import dagger.Binds
@@ -66,14 +62,6 @@ interface DataModule {
     @Binds
     @Singleton
     fun bindFavoriteBackupRepository(impl: FavoriteBackupRepositoryImpl): FavoriteBackupRepository
-
-    @Binds
-    @Singleton
-    fun bindFavoriteScheduleScheduler(impl: NoOpFavoriteScheduleScheduler): FavoriteScheduleScheduler
-
-    @Binds
-    @Singleton
-    fun bindScheduleNotificationGateway(impl: NoOpScheduleNotificationGateway): ScheduleNotificationGateway
 
     companion object {
         @Provides
