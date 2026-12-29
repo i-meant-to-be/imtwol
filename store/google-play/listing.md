@@ -18,13 +18,13 @@
 imtwol: I meant to wake on LAN
 ```
 
-### 간단한 설명 (75 / 80자)
-원탭 WoL 전송과 가볍고 프라이빗한 성격을 요약한 문구임.
+### 간단한 설명 (77 / 80자)
+원탭 WoL 전송과 가볍고 빠른 성격을 요약한 문구임.
 ```text
-Wake your desktop with a single tap. Simple, private Wake-on-LAN (WoL) app.
+Wake your desktop with a single tap. Fast, lightweight Wake-on-LAN (WoL) app.
 ```
 
-### 자세한 설명 (2,075 / 4,000자)
+### 자세한 설명 (2,304 / 4,000자)
 주요 기능과 단방향 송신·사전 설정 안내를 담은 본문임.
 ```text
 imtwol (I meant to wake my desktop on LAN) is a fast, lightweight Wake-on-LAN (WoL) app built for waking your PC or home server with a single tap.
@@ -45,8 +45,8 @@ Save up to 30 devices you wake often. Sort by recently used, date added, or alia
 • Recent History
 Automatically saves up to 100 successful wake requests and merges duplicate targets so your list stays clean. Resend with one tap, promote any history item to Favorites, or undo accidental deletions.
 
-• Private & Local-Only
-All your favorites, history, and preferences stay strictly on your device. No login, no external servers, and no tracking.
+• Local-Only WoL Data & Ad Controls
+All your favorites, history, and app preferences stay on your device with no login or developer servers. Small banner ads support development and can be turned off for free anytime in Settings.
 
 • Themes & Languages
 Choose between System, Light, and Dark themes, and switch between English and Korean directly inside the app.
@@ -59,6 +59,7 @@ GOOD TO KNOW
 • imtwol sends one-way (fire-and-forget) WoL magic packets and does not check whether the target computer is currently online or powered on.
 • Wake-on-LAN must be enabled in your target PC's BIOS/UEFI and OS network adapter settings.
 • Waking a device on a local network requires your phone to be connected to the same Wi-Fi/local network. Waking over the internet requires router configuration (DDNS, port forwarding, and ARP binding).
+• You can disable ads for free in Settings > Show ads, and manage regional ad privacy choices in Settings > Ad privacy options where applicable.
 ```
 
 ## 한국어 (`ko-KR`)
@@ -76,7 +77,7 @@ imtwol: 원탭 Wake on LAN (WoL)
 원탭으로 내 데스크톱을 깨우는 가볍고 안전한 Wake-on-LAN(WoL) 앱
 ```
 
-### 자세한 설명 (1,181 / 4,000자)
+### 자세한 설명 (1,343 / 4,000자)
 주요 기능과 단방향 송신·사전 설정 안내를 담은 본문임.
 ```text
 imtwol(I meant to wake my desktop on LAN)은 자주 사용하는 PC나 홈 서버를 탭 한 번으로 깨울 수 있는 가볍고 간편한 Wake-on-LAN(WoL) 앱입니다.
@@ -97,8 +98,8 @@ MAC 주소(입력 시 두 자리 단위 하이픈 자동 서식)만 입력해도
 • 최근 기록
 전송에 성공한 기록을 최대 100개까지 자동 저장하며, 같은 대상은 중복 생성하지 않고 최신 시각으로 깔끔하게 병합합니다. 원탭 재전송, 즐겨찾기 승격, 삭제 직후 실행 취소를 지원합니다.
 
-• 기기 내부 전용 저장
-회원가입이나 외부 서버 전송 없이 모든 데이터를 기기 내부에만 안전하게 저장합니다.
+• 기기 내부 전용 WoL 저장 및 무료 광고 끄기
+즐겨찾기, 최근 기록, 설정 등 모든 WoL 데이터는 회원가입이나 개발자 서버 전송 없이 기기 내부에만 저장됩니다. 운영을 위한 소형 배너 광고는 설정에서 원할 때 무료로 끌 수 있습니다.
 
 • 테마 및 언어 설정
 시스템 설정 따름, 라이트, 다크 테마와 한국어·영어 앱 내 언어 전환을 지원합니다.
@@ -111,4 +112,5 @@ PC BIOS/UEFI, 랜카드 설정, 내부 Wi-Fi 브로드캐스트와 외부 DDNS·
 • imtwol은 표준 WoL 매직 패킷을 단방향으로 송신하며, 대상 PC의 현재 전원이나 온라인 상태는 확인하지 않습니다.
 • 정상 작동을 위해 대상 PC의 BIOS/UEFI 및 운영체제 랜카드 설정에서 Wake-on-LAN 기능이 켜져 있어야 합니다.
 • 로컬 네트워크에서 깨우려면 스마트폰이 같은 Wi-Fi/내부망에 연결되어 있어야 하며, 외부 네트워크에서 깨우려면 공유기 설정(DDNS, 포트포워딩, ARP 바인딩)이 필요합니다.
+• 설정 > 광고 표시에서 언제든 무료로 광고를 끌 수 있으며, 동의 관리 대상 지역에서는 설정 > 광고 개인정보 옵션에서 동의 선택을 변경할 수 있습니다.
 ```

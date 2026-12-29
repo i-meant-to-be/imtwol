@@ -21,7 +21,7 @@
 
 ### 로컬 전용 저장과 편의 기능
 
-- **오프라인 우선 · 개인정보 보호**: 외부 서버 전송이나 로그인 없이 모든 데이터를 기기 내부에만 저장해요.
+- **로컬 WoL 저장 · 광고 끄기 지원**: 즐겨찾기, 최근 기록 등 모든 WoL 데이터는 로그인이나 개발자 서버 전송 없이 기기 내부에 저장해요. 운영을 위한 소형 배너 광고는 설정에서 언제든 무료로 끌 수 있어요.
 - **화면 테마 및 다국어**: 시스템 설정 따름 · 라이트 · 다크 테마와 한국어 · 영어(기본 폴백) 앱별 언어 전환을 지원해요.
 - **문제 해결 가이드 및 오류 복구**: PC BIOS/UEFI · 랜카드 · 공유기 점검 가이드를 앱 안에서 바로 확인할 수 있고, 로컬 저장소 오류가 발생해도 초기화 또는 임시 모드로 안전하게 WoL 전송을 계속 이용할 수 있어요.
 
@@ -42,6 +42,7 @@
 | Navigation    | Jetpack Navigation 3                                     |
 | DI            | Hilt, KSP                                                |
 | Storage       | Jetpack DataStore, kotlinx.serialization                 |
+| Ads           | Google AdMob, Google UMP                                 |
 | Async         | Kotlin Coroutines, Flow                                  |
 | Test          | JUnit4, Compose UI Test, Espresso, Coroutines Test       |
 | Lint / Format | Android Lint, Detekt, Spotless, ktlint                   |

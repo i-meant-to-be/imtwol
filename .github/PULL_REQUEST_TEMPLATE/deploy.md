@@ -15,8 +15,9 @@
 - [ ] [버전 관리 규칙](../../docs/workflows/release.md#버전-관리-규칙)에 따라 `versionName` 형식과 선정 근거를 확인함.
 - [ ] `main`과 Play Console을 기준으로 새 번들의 `versionCode`가 증가했고 기존 코드를 재사용하지 않았는지 확인함. 첫 배포 예외를 적용하면 근거를 기록함.
 - [ ] `ko` / `en` Play Console 출시 노트 초안 준비 완료
-- [ ] `AndroidManifest.xml` 권한 선언 변동 여부 확인 완료
-- [ ] 개인정보처리방침 문서 및 스토어 URL 정합성 확인 완료
+- [ ] `AndroidManifest.xml` 권한 선언 변동 여부 및 Play Console 광고 포함 여부(`Ads = Yes`)·데이터 보안(Data Safety) 양식 최신화 확인 완료
+- [ ] 외부 공개 개인정보처리방침 URL과 앱 내 `privacy_policy.txt`(한·영) 일치 확인 완료
+- [ ] GitHub Actions 릴리스용 `ADMOB_APP_ID`·`ADMOB_BANNER_AD_UNIT_ID` Variables 및 AdMob 콘솔 GDPR 메시지·`app-ads.txt` 게시 상태 확인 완료
 - [ ] `Build and test`, `Instrumented test`, `Verify develop source branch` 필수 체크 통과
 
 # ⏭️ 머지 후 후속 작업

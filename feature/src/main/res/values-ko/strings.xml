@@ -164,7 +164,7 @@
 
     <string name="settings_version_title">앱 버전</string>
     <string name="settings_privacy_policy_title">개인정보처리방침</string>
-    <string name="settings_privacy_policy_subtitle">기기 내부 저장 및 외부 미수집 안내</string>
+    <string name="settings_privacy_policy_subtitle">로컬 WoL 데이터 및 광고 개인정보 안내</string>
     <string name="settings_privacy_policy_dialog_title">개인정보처리방침</string>
 
     <string name="settings_licenses_title">오픈소스 라이선스</string>
