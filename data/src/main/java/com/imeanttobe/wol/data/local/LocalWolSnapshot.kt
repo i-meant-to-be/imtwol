@@ -90,4 +90,5 @@ data class LocalWolSnapshot(
     val selectedFavoriteId: String? = null,
     val favoriteSortOrder: LocalFavoriteSortOrder = LocalFavoriteSortOrder.RECENTLY_USED,
     val themeMode: LocalThemeMode = LocalThemeMode.SYSTEM,
+    val isAdEnabled: Boolean = true,
 )

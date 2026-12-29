@@ -26,6 +26,7 @@ internal fun LocalWolSnapshot.toDomain(): AppSnapshot =
         selectedFavoriteId = selectedFavoriteId,
         favoriteSortOrder = favoriteSortOrder.toDomain(),
         themeMode = themeMode.toDomain(),
+        isAdEnabled = isAdEnabled,
     )
 
 internal fun AppSnapshot.toLocal(): LocalWolSnapshot =
@@ -35,6 +36,7 @@ internal fun AppSnapshot.toLocal(): LocalWolSnapshot =
         selectedFavoriteId = selectedFavoriteId,
         favoriteSortOrder = favoriteSortOrder.toLocal(),
         themeMode = themeMode.toLocal(),
+        isAdEnabled = isAdEnabled,
     )
 
 private fun LocalFavorite.toDomain(): Favorite =

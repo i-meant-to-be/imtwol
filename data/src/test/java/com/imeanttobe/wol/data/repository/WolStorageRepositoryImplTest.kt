@@ -25,6 +25,7 @@ import com.imeanttobe.wol.domain.usecase.RestoreFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.SaveFavoriteResult
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanResult
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
+import com.imeanttobe.wol.domain.usecase.UpdateAdEnabledUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateFavoriteSortOrderUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateThemeModeUseCase
 import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
@@ -128,6 +129,7 @@ class WolStorageRepositoryImplTest {
                 assertTrue(sendResult is SendWakeOnLanResult.Sent)
             }
 
+            assertEquals(StorageWriteResult.Success(false), UpdateAdEnabledUseCase(firstRepo)(false))
             assertEquals(StorageWriteResult.Success(ThemeMode.DARK), updateTheme(ThemeMode.DARK))
             assertEquals(
                 StorageWriteResult.Success(FavoriteSortOrder.ALIAS),
@@ -138,6 +140,7 @@ class WolStorageRepositoryImplTest {
             assertEquals(AppSnapshot.MAX_FAVORITES, snapshotBeforeRestart.favorites.size)
             assertEquals(AppSnapshot.MAX_HISTORIES, snapshotBeforeRestart.histories.size)
             assertEquals(ThemeMode.DARK, snapshotBeforeRestart.themeMode)
+            assertEquals(false, snapshotBeforeRestart.isAdEnabled)
             assertEquals(FavoriteSortOrder.ALIAS, snapshotBeforeRestart.favoriteSortOrder)
             firstJob.cancelAndJoin()
 
@@ -249,6 +252,10 @@ class WolStorageRepositoryImplTest {
                 assertEquals(
                     StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode),
                     writeResult,
+                )
+                assertEquals(
+                    StorageWriteResult.Failure(StorageWriteError.BlockedInTemporaryMode),
+                    UpdateAdEnabledUseCase(repo)(false),
                 )
                 assertArrayEquals(corruptedBytes, snapshotFile.readBytes())
             } finally {

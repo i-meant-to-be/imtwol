@@ -80,6 +80,7 @@ class WolSnapshotSerializerTest {
                     selectedFavoriteId = "fav-1",
                     favoriteSortOrder = LocalFavoriteSortOrder.ALIAS,
                     themeMode = LocalThemeMode.DARK,
+                    isAdEnabled = false,
                 )
 
             val output = ByteArrayOutputStream()
@@ -134,6 +135,7 @@ class WolSnapshotSerializerTest {
                 )
 
             assertEquals(LocalThemeMode.LIGHT, decoded.themeMode)
+            assertTrue(decoded.isAdEnabled)
             assertEquals(LocalFavoriteSortOrder.RECENTLY_USED, decoded.favoriteSortOrder)
             assertEquals(1, decoded.favorites.size)
             assertEquals(
