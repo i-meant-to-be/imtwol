@@ -168,7 +168,7 @@
 
     <string name="settings_version_title">App version</string>
     <string name="settings_privacy_policy_title">Privacy policy</string>
-    <string name="settings_privacy_policy_subtitle">Local-only storage with no external data collection</string>
+    <string name="settings_privacy_policy_subtitle">Local WoL data and ad privacy notice</string>
     <string name="settings_privacy_policy_dialog_title">Privacy policy</string>
 
     <string name="settings_licenses_title">Open source licenses</string>
