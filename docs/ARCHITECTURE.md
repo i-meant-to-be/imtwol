@@ -38,7 +38,7 @@
 - **도메인 모델·검증 로직·UseCase·Repository 인터페이스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
 - **UDP 송신·네트워크 상태·로컬 데이터 소스 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md)
 - **백그라운드 예약·알람·알림·권한 변경**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md), [favorite-add.md](screens/favorite-add.md), [main.md](screens/main.md)
-- **광고·동의 SDK·배너 슬롯·권한 변경 (`목표`)**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md), [main.md](screens/main.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
+- **광고·배너 슬롯·권한 변경 (UMP 동의 SDK 연동은 `목표`)**: [module-system.md](architecture/module-system.md), [기능 정책서](wiki.md), [main.md](screens/main.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
 - **화면 UI·ViewModel·상태 전이·네비게이션 연결 변경**: [mvi-ui.md](architecture/mvi-ui.md), 관련 `docs/screens/*.md`, [디자인·색상 컨벤션](conventions/design.md), [UX 라이팅·국제화 컨벤션](conventions/ux-writing-i18n.md)
 
 ## 현재 구조와 목표 구조 해석

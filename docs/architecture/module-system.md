@@ -123,11 +123,11 @@ imtwol/
 광고 설정과 슬롯을 제공하며 Google AdMob SDK를 `:app`에 격리함. Google UMP 연동은 목표임. 정책과 화면 동작은 [기능 정책서](../wiki.md)와 [메인 화면](../screens/main.md)을 따름.
 - **`:domain`·`:data` 순수 설정 소유**: `:domain`과 `:data`는 광고·동의 SDK에 의존하지 않고 순수 설정값(`isAdEnabled: Boolean = true`)의 상태 관리와 `LocalWolSnapshot` 영속화만 담당함.
 - **`:feature` 슬롯·콜백 경계**: `:feature`는 AdMob·UMP SDK나 관련 타입을 참조하지 않으며, `:app`이 최상위 조립 지점에서 전달하는 컴포저블 슬롯(`adBannerContent`)과 선택형 UMP 상태·콜백(개인정보 옵션 노출 여부 및 양식 열기 콜백)만 받아 `연결`·`설정` 탭을 렌더링함.
-- **광고 설정 관찰**은 영구 저장소 읽기에 실패하면 메모리상의 광고 값을 꺼짐으로 전달함. 연결 화면은 첫 스냅샷과 저장 모드가 도착하기 전에도 슬롯을 닫음.
-- **`:app` 빌드 설정**은 `play-services-ads`와 매니페스트의 `APPLICATION_ID`, 배너 광고 단위 ID를 소유함. 디버그에는 Google 테스트 ID를 고정하고 릴리스에는 [배포 절차](../workflows/release.md)에 따라 값을 주입함. 병합 매니페스트에 SDK의 `MobileAdsInitProvider`, `com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, `ACCESS_ADSERVICES_TOPICS`가 추가됨. 광고 SDK의 전이 의존성은 `WAKE_LOCK`과 `FOREGROUND_SERVICE`도 병합함. `DELAY_APP_MEASUREMENT_INIT`으로 시작 시 광고 측정을 지연함.
-- **`:app` 실행 조건**은 `MainActivity`에서 일반 디버그 앱에만 `AdMobBanner` 슬롯을 제공함. `ConnectTab`이 광고 ON과 영구 저장 모드를 확인해 슬롯을 표시하면 `AdMobInitializer`가 프로세스당 한 번 백그라운드에서 초기화함. 초기화가 끝나고 슬롯이 여전히 존재할 때만 뷰를 만들고 요청함. 계측 테스트와 릴리스는 빈 슬롯을 사용함.
+- **광고 설정 관찰**은 영구 저장소 읽기에 실패하면 마지막 정상 스냅샷(없으면 기본값)을 유지한 채 메모리상의 광고 값만 꺼짐으로 전달함. 이후 정상 읽기나 쓰기가 성공하면 관찰을 재개해 저장된 값을 다시 적용함. 연결 화면과 설정 화면은 첫 스냅샷과 저장 모드가 도착하기 전에도 기본값을 꺼짐으로 둠.
+- **`:app` 빌드 설정**은 `play-services-ads`, 매니페스트의 `APPLICATION_ID`, `BuildConfig`의 배너 광고 단위 ID를 소유함. 디버그에는 Google 테스트 ID를 고정하고 릴리스에는 [배포 절차](../workflows/release.md)에 따라 AGP Variant API로 값을 지연 주입함. 병합 매니페스트에 SDK의 `MobileAdsInitProvider`, `com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, `ACCESS_ADSERVICES_TOPICS`가 추가됨. 광고 SDK의 전이 의존성은 `WAKE_LOCK`과 `FOREGROUND_SERVICE`도 병합함. `DELAY_APP_MEASUREMENT_INIT`으로 시작 시 광고 측정을 지연함.
+- **`:app` 실행 조건**은 `MainActivity`에서 일반 디버그 앱에만 `AdMobBanner` 슬롯을 제공함. `ConnectTab`이 광고 ON과 영구 저장 모드를 확인해 슬롯을 표시하면 `AdMobInitializer`가 프로세스당 한 번 백그라운드에서 초기화함. 초기화 실패 시 예외를 호출 화면으로 전파하지 않고 슬롯을 닫은 채 유지함. 초기화가 성공하고 슬롯이 여전히 존재할 때만 뷰를 만들고 요청함. 계측 테스트와 릴리스는 빈 슬롯을 사용함.
 - **축소 빌드**에서는 AdMob이 가져오는 WorkManager의 Room 구현이 시작 시 리플렉션으로 호출하는 `WorkDatabase_Impl` 생성자를 `app/src/main/keepRules/admob.keep`에 보존함. 앱 예약 기능의 스케줄러는 이 전이 의존성을 사용하지 않음.
-- **배너 표시와 해제**는 `AdMobBanner`가 담당함. 로드에 성공하고 키보드가 닫혀 있을 때만 공간을 확보함. 키보드가 열리면 뷰를 유지한 채 접고, 슬롯을 벗어나면 뷰를 해제함.
+- **배너 표시와 해제**는 `AdMobBanner`가 담당함. 최초 로드에 성공하고 키보드가 닫혀 있을 때만 공간을 확보하며, 이후 자동 갱신 실패로 이미 표시된 배너를 접지 않음. 키보드가 열리면 뷰를 유지한 채 접고 일시 중지(`pause`)하며, 닫히면 다시 표시하고 재개(`resume`)함. 탭 전환 등으로 슬롯을 벗어나면 뷰를 해제하고 복귀 시 새로 요청함.
 - **UMP 연동 (`목표`)**은 광고 ON과 영구 저장 모드에서만 수행함. 릴리스는 `canRequestAds()`가 참일 때만 광고 초기화와 요청을 허용함. 광고 개인정보 옵션은 같은 저장 조건에서 UMP 상태가 `REQUIRED`인 경우에만 제공함.
 
 ## 의존성 관리와 DI 구성
