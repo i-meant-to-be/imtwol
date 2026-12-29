@@ -22,6 +22,16 @@ val releaseAdMobBannerId =
             "ADMOB_BANNER_AD_UNIT_ID",
         ).orElse(providers.environmentVariable("ADMOB_BANNER_AD_UNIT_ID"))
         .orElse("")
+val debugUmpForceEea =
+    providers
+        .gradleProperty("UMP_DEBUG_GEOGRAPHY_EEA")
+        .map { it.trim().equals("true", ignoreCase = true) }
+        .orElse(false)
+val debugUmpTestDeviceHashedId =
+    providers
+        .gradleProperty("UMP_DEBUG_TEST_DEVICE_HASHED_ID")
+        .map { it.trim().filter(Char::isLetterOrDigit) }
+        .orElse("")
 val validateReleaseAdMobIds =
     tasks.register<ValidateReleaseAdMobIds>("validateReleaseAdMobIds") {
         appId.set(releaseAdMobAppId)
@@ -55,8 +65,12 @@ android {
         debug {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+            buildConfigField("boolean", "UMP_DEBUG_FORCE_EEA", debugUmpForceEea.get().toString())
+            buildConfigField("String", "UMP_DEBUG_TEST_DEVICE_HASHED_ID", "\"${debugUmpTestDeviceHashedId.get()}\"")
         }
         release {
+            buildConfigField("boolean", "UMP_DEBUG_FORCE_EEA", "false")
+            buildConfigField("String", "UMP_DEBUG_TEST_DEVICE_HASHED_ID", "\"\"")
             optimization {
                 enable = true
             }
@@ -112,6 +126,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.google.play.services.ads)
+    implementation(libs.google.user.messaging.platform)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)

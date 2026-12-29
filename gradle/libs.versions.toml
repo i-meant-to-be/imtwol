@@ -33,6 +33,7 @@ javaxInject = "1"
 
 # Ads
 playServicesAds = "25.6.0"
+userMessagingPlatform = "4.0.0"
 
 # Test
 junit = "4.13.2"
@@ -88,6 +89,7 @@ javax-inject = { group = "javax.inject", name = "javax.inject", version.ref = "j
 
 # Ads
 google-play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+google-user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "userMessagingPlatform" }
 
 # Test
 junit = { group = "junit", name = "junit", version.ref = "junit" }
