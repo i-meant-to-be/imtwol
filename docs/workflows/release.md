@@ -58,7 +58,8 @@
   - `signed-release-aab`의 `release-metadata.json`, Draft GitHub Release(`v<versionName>-<versionCode>`), `Google Play Internal Upload` 요약의 커밋 SHA·`versionCode`·`versionName`·`aabSha256`·`uploadCertSha256` 일치 확인
   - `ko` / `en` 출시 노트 작성 및 앱 표시 문구와 정합성 확인
   - 앱 정책·기능 변경 사항을 [listing.md](../../store/google-play/listing.md)에 반영하고 Play Console(또는 Play API) 등록정보와 일치 여부 확인
-  - `AndroidManifest.xml` 권한 선언 변동 여부와 Play Console 권한·데이터 보안 선언 일치 확인
-  - 개인정보처리방침 문서 및 스토어 등록 URL 최신성 확인
+  - `AndroidManifest.xml` 권한 선언 변동 여부와 Play Console 권한·**광고 포함 여부(`Ads = Yes`)**·**데이터 보안(Data Safety)** 양식 최신화 일치 확인
+  - 외부 공개 개인정보처리방침 URL과 앱 내 `privacy_policy.txt`(한·영) 최신성 및 내용 일치 확인
+  - GitHub Actions 저장소 Variables(`ADMOB_APP_ID`, `ADMOB_BANNER_AD_UNIT_ID`) 설정 및 AdMob 콘솔 GDPR 메시지·`app-ads.txt` 게시 상태 확인
   - `Google Play Internal Upload` 완료 후 내부 테스트 트랙 표시 및 `com.imeanttobe.wol` 실기기 설치를 확인하고 실제 LAN WoL 송신, 즐겨찾기 저장·재전송, 기존 설치 버전 업데이트 후 데이터 유지를 검증한 뒤 Draft Release를 발행함
   - 정식 출시(프로덕션)는 내부 테스트에서 검증한 동일 번들을 Play Console에서 승격해 운영함
