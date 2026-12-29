@@ -17,6 +17,8 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.UnknownHostException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class UdpMagicPacketSenderTest {
     @Test
@@ -360,6 +362,34 @@ class UdpMagicPacketSenderTest {
             }
             assertTrue(caughtCancellation)
             assertFalse(UdpMagicPacketSender.isPermissionDeniedError(IOException("Network unreachable")))
+        }
+
+    @Test
+    fun sendMapsDnsLookupTimeoutToUnknownHostFailure() =
+        runTest {
+            val blockDnsLookup = CountDownLatch(1)
+            val sender =
+                UdpMagicPacketSender(
+                    broadcastAddressResolver = fixedBroadcastResolver(),
+                    hostResolver = {
+                        blockDnsLookup.await(500L, TimeUnit.MILLISECONDS)
+                        InetAddress.getByName("203.0.113.10")
+                    },
+                    datagramTransmitter = { _, _, _, _ -> error("Should not transmit when DNS times out") },
+                    ioDispatcher = Dispatchers.Unconfined,
+                    dnsTimeoutMillis = 50L,
+                )
+
+            val result =
+                sender.send(
+                    WolTarget(
+                        macAddress = "AA:BB:CC:DD:EE:FF",
+                        host = TargetHost.Domain("slow.example.com"),
+                        port = 9,
+                    ),
+                )
+
+            assertEquals(WolSendResult.Failure(WolSendFailureReason.UnknownHost), result)
         }
 
     private fun fixedBroadcastResolver(): BroadcastAddressResolver =

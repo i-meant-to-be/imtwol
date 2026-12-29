@@ -13,6 +13,10 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.UnknownHostException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 
 class UdpMagicPacketSender internal constructor(
@@ -25,6 +29,7 @@ class UdpMagicPacketSender internal constructor(
         preferLocalNetwork: Boolean,
     ) -> Unit,
     private val ioDispatcher: CoroutineDispatcher,
+    private val dnsTimeoutMillis: Long = DNS_LOOKUP_TIMEOUT_MILLIS,
     private val diagnosticLogger: (message: String, throwable: Throwable?) -> Unit = { _, _ -> },
 ) {
     @Inject
@@ -133,9 +138,29 @@ class UdpMagicPacketSender internal constructor(
 
             is TargetHost.Domain -> {
                 val hostname = host.hostname.trim()
-                if (hostname.isEmpty()) null else hostResolver(hostname)
+                if (hostname.isEmpty()) null else resolveHostWithTimeout(hostname)
             }
         }
+
+    // InetAddress.getByName blocks outside coroutine cancellation, so bound DNS lookup with a daemon thread timeout.
+    @Suppress("SwallowedException")
+    private fun resolveHostWithTimeout(hostname: String): InetAddress {
+        val future = dnsExecutor.submit<InetAddress> { hostResolver(hostname) }
+        val failure: Throwable =
+            try {
+                return future.get(dnsTimeoutMillis, TimeUnit.MILLISECONDS)
+            } catch (timeoutException: TimeoutException) {
+                future.cancel(true)
+                UnknownHostException("DNS lookup timed out for $hostname").apply { initCause(timeoutException) }
+            } catch (interruptedException: InterruptedException) {
+                future.cancel(true)
+                Thread.currentThread().interrupt()
+                UnknownHostException("DNS lookup interrupted for $hostname").apply { initCause(interruptedException) }
+            } catch (executionException: ExecutionException) {
+                executionException.cause ?: executionException
+            }
+        throw failure
+    }
 
     private fun mapSendException(
         exception: Exception,
@@ -150,6 +175,12 @@ class UdpMagicPacketSender internal constructor(
     internal companion object {
         private const val LOG_TAG = "ImtwolUdpSender"
         private const val ERRNO_EPERM = 1
+        private const val DNS_LOOKUP_TIMEOUT_MILLIS = 3_000L
+
+        private val dnsExecutor =
+            Executors.newCachedThreadPool { runnable ->
+                Thread(runnable, "ImtwolDnsLookup").apply { isDaemon = true }
+            }
 
         fun isLocalBroadcastTarget(host: TargetHost): Boolean =
             when (host) {

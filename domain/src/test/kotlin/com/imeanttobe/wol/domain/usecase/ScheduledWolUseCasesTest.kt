@@ -228,6 +228,7 @@ class ScheduledWolUseCasesTest {
             val fav = scheduledFavorite()
             val storage = FakeWolStorageRepository(initialSnapshot = AppSnapshot(favorites = listOf(fav)))
 
+            val sendScheduler = FakeFavoriteScheduleScheduler()
             val cancelDuringSend =
                 createExecuteUseCase(
                     storage = storage,
@@ -235,7 +236,7 @@ class ScheduledWolUseCasesTest {
                         FakeWolPacketRepository().apply {
                             onSend = { throw CancellationException("send cancelled") }
                         },
-                    scheduler = FakeFavoriteScheduleScheduler(),
+                    scheduler = sendScheduler,
                     notifier = FakeScheduleNotificationGateway(),
                 )
             var sendCancellation: CancellationException? = null
@@ -245,12 +246,14 @@ class ScheduledWolUseCasesTest {
                 sendCancellation = e
             }
             assertNotNull(sendCancellation)
+            assertEquals(listOf(fav), sendScheduler.scheduledFavorites)
 
+            val notifyScheduler = FakeFavoriteScheduleScheduler()
             val cancelDuringNotify =
                 createExecuteUseCase(
                     storage = storage,
                     packets = FakeWolPacketRepository(nextResult = WolSendResult.Success),
-                    scheduler = FakeFavoriteScheduleScheduler(),
+                    scheduler = notifyScheduler,
                     notifier =
                         FakeScheduleNotificationGateway().apply {
                             onNotify = { _, _ -> throw CancellationException("notify cancelled") }
@@ -263,6 +266,7 @@ class ScheduledWolUseCasesTest {
                 notifyCancellation = e
             }
             assertNotNull(notifyCancellation)
+            assertEquals(listOf(fav), notifyScheduler.scheduledFavorites)
         }
 
     @Test

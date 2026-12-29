@@ -1,7 +1,6 @@
 package com.imeanttobe.wol.data.repository
 
 import com.imeanttobe.wol.data.local.WolSnapshotLocalDataSource
-import com.imeanttobe.wol.data.schedule.NoOpFavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.FavoriteSchedule
@@ -161,8 +160,8 @@ class WolStorageRepositoryImplTest {
             val job = SupervisorJob()
             try {
                 val repo = createRepository(snapshotFile, CoroutineScope(job + Dispatchers.IO))
-                val deleteFavorite = DeleteFavoriteUseCase(repo, NoOpFavoriteScheduleScheduler())
-                val restoreFavorite = RestoreFavoriteUseCase(repo, NoOpFavoriteScheduleScheduler())
+                val deleteFavorite = DeleteFavoriteUseCase(repo, AllowExactAlarmScheduler)
+                val restoreFavorite = RestoreFavoriteUseCase(repo, AllowExactAlarmScheduler)
 
                 val originalFavorite =
                     Favorite(

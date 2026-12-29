@@ -10,6 +10,8 @@ import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.repository.ScheduleNotificationGateway
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class ExecuteScheduledWakeOnLanUseCase
@@ -48,11 +50,19 @@ class ExecuteScheduledWakeOnLanUseCase
                 return ScheduledWolExecutionResult.Skipped(ScheduledWolSkipReason.SCHEDULE_DISABLED)
             }
 
-            val sendResult = executeSendSafely(favorite)
-            notifySafely(favorite, sendResult)
-            if (scheduleScheduler.canScheduleExactAlarms()) {
-                scheduleScheduler.schedule(favorite)
-            }
+            val sendResult =
+                try {
+                    executeSendSafely(favorite).also { result ->
+                        notifySafely(favorite, result)
+                    }
+                } finally {
+                    // Ensure the next occurrence is rescheduled even if execution is cancelled (e.g. receiver timeout).
+                    withContext(NonCancellable) {
+                        if (scheduleScheduler.canScheduleExactAlarms()) {
+                            scheduleScheduler.schedule(favorite)
+                        }
+                    }
+                }
 
             return ScheduledWolExecutionResult.Executed(
                 favorite = favorite,
