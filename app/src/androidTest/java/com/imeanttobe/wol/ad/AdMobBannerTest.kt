@@ -75,9 +75,12 @@ class AdMobBannerTest {
         val banners = mutableListOf<FakeBanner>()
         val lifecycleOwner =
             object : LifecycleOwner {
-                val registry = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED }
+                val registry = LifecycleRegistry(this)
                 override val lifecycle: Lifecycle = registry
             }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED
+        }
 
         compose.setContent {
             ImtwolTheme {
