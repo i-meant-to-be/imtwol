@@ -20,6 +20,7 @@ import com.imeanttobe.wol.BuildConfig
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.favoriteadd.FavoriteAddScreen
 import com.imeanttobe.wol.feature.main.MainScreen
+import com.imeanttobe.wol.feature.main.SampleAdBanner
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 @Composable
@@ -67,6 +68,11 @@ fun ImtwolNavDisplay(
                         initialSnackbarMessage = pendingMainSnackbarMessage,
                         onInitialSnackbarConsumed = { pendingMainSnackbarMessage = null },
                         appVersionName = BuildConfig.VERSION_NAME,
+                        adBannerContent = { isImeVisible ->
+                            if (BuildConfig.DEBUG) {
+                                SampleAdBanner(isImeVisible)
+                            }
+                        },
                         shouldFocusHistoryFavorites = pendingFocusHistoryFavorites,
                         onFocusHistoryFavoritesConsumed = { pendingFocusHistoryFavorites = false },
                         onNavigateToFavoriteAdd = { favoriteId ->

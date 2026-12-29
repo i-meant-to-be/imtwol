@@ -85,6 +85,9 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     shouldFocusHistoryFavorites: Boolean = false,
     onFocusHistoryFavoritesConsumed: () -> Unit = {},
+    adBannerContent: @Composable (isImeVisible: Boolean) -> Unit = {},
+    isAdPrivacyOptionsRequired: Boolean = false,
+    onClickAdPrivacyOptions: () -> Unit = {},
     favoriteTransferViewModel: FavoriteTransferViewModel = hiltViewModel(),
 ) {
     val pagerState =
@@ -173,6 +176,7 @@ fun MainScreen(
         snackbarHostState = snackbarHostState,
         connectContent = { bottomOverlayPadding ->
             ConnectTab(
+                adBannerContent = adBannerContent,
                 bottomOverlayPadding = bottomOverlayPadding,
                 onShowSnackbar = { message, actionLabel ->
                     snackbarHostState.currentSnackbarData?.dismiss()
@@ -217,6 +221,8 @@ fun MainScreen(
         },
         settingsContent = { bottomOverlayPadding ->
             SettingsTab(
+                isAdPrivacyOptionsRequired = isAdPrivacyOptionsRequired,
+                onClickAdPrivacyOptions = onClickAdPrivacyOptions,
                 bottomOverlayPadding = bottomOverlayPadding,
                 appVersionName = appVersionName,
                 onShowSnackbar = { message ->

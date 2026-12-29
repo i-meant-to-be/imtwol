@@ -21,12 +21,16 @@ data class ConnectUiState(
     val inputErrors: WolInputErrors = WolInputErrors(),
     val isSending: Boolean = false,
     val isTemporaryMode: Boolean = false,
+    val isAdEnabled: Boolean = true,
 ) {
     val hasFavorites: Boolean
         get() = favorites.isNotEmpty()
 
     val selectedFavorite: Favorite?
         get() = selectedFavoriteId?.let { id -> favorites.firstOrNull { it.id == id } }
+
+    val shouldShowAdBanner: Boolean
+        get() = isAdEnabled && !isTemporaryMode
 
     val canSaveToFavorite: Boolean
         get() = !isTemporaryMode
