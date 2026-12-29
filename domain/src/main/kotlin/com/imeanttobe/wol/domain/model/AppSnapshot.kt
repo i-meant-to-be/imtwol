@@ -11,6 +11,7 @@ data class AppSnapshot(
     val selectedFavoriteId: String? = null,
     val favoriteSortOrder: FavoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val isAdEnabled: Boolean = true,
 ) {
     val sortedFavorites: List<Favorite>
         get() = favorites.sortedByOrder(favoriteSortOrder)

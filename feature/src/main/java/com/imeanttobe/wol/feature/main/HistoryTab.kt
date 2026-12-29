@@ -5,6 +5,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +21,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,6 +35,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -50,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,6 +89,10 @@ private val HISTORY_LIST_BOTTOM_PADDING = 16.dp
 private val EMPTY_ICON_SIZE = 40.dp
 private val SORT_ICON_SIZE = 18.dp
 private val MENU_ICON_SIZE = 20.dp
+private const val HISTORY_SEGMENT_TRANSITION_MILLIS = 180
+private const val HISTORY_FAB_ENTER_MILLIS = 180
+private const val HISTORY_FAB_EXIT_MILLIS = 140
+private const val HISTORY_FAB_SCALE_FACTOR = 0.92f
 
 @Composable
 fun HistoryTab(
@@ -86,6 +101,10 @@ fun HistoryTab(
     modifier: Modifier = Modifier,
     focusFavoritesRequestId: Int = 0,
     onFocusFavoritesConsumed: () -> Unit = {},
+    isImportingFavorites: Boolean = false,
+    isTransferringFavorites: Boolean = false,
+    onClickImportFavorites: () -> Unit = {},
+    bottomOverlayPadding: Dp = 0.dp,
     viewModel: HistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,6 +112,7 @@ fun HistoryTab(
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
     val currentOnFocusFavoritesConsumed by rememberUpdatedState(onFocusFavoritesConsumed)
+    val currentOnClickImportFavorites by rememberUpdatedState(onClickImportFavorites)
     val permissionLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
@@ -146,9 +166,19 @@ fun HistoryTab(
     }
 
     HistoryContent(
-        uiState = uiState,
-        onIntent = viewModel::onIntent,
+        uiState =
+            uiState.copy(
+                isImportingFavorites = isImportingFavorites,
+                isTransferringFavorites = isTransferringFavorites,
+            ),
+        onIntent = { intent ->
+            when (intent) {
+                HistoryIntent.ClickImportFavorites -> currentOnClickImportFavorites()
+                else -> viewModel.onIntent(intent)
+            }
+        },
         modifier = modifier,
+        bottomOverlayPadding = bottomOverlayPadding,
     )
 }
 
@@ -157,6 +187,7 @@ fun HistoryContent(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -180,32 +211,55 @@ fun HistoryContent(
                 },
             )
 
-            when (uiState.selectedSegment) {
-                HistorySegment.FAVORITES -> {
-                    FavoritesSection(
-                        uiState = uiState,
-                        onIntent = onIntent,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            Crossfade(
+                targetState = uiState.selectedSegment,
+                animationSpec = tween(durationMillis = HISTORY_SEGMENT_TRANSITION_MILLIS),
+                label = "historySegmentTransition",
+                modifier = Modifier.weight(1f),
+            ) { segment ->
+                when (segment) {
+                    HistorySegment.FAVORITES -> {
+                        FavoritesSection(
+                            uiState = uiState,
+                            onIntent = onIntent,
+                            bottomOverlayPadding = bottomOverlayPadding,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
 
-                HistorySegment.RECENT_HISTORIES -> {
-                    RecentHistoriesSection(
-                        uiState = uiState,
-                        onIntent = onIntent,
-                        modifier = Modifier.weight(1f),
-                    )
+                    HistorySegment.RECENT_HISTORIES -> {
+                        RecentHistoriesSection(
+                            uiState = uiState,
+                            onIntent = onIntent,
+                            bottomOverlayPadding = bottomOverlayPadding,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
 
-        if (uiState.selectedSegment == HistorySegment.FAVORITES && uiState.canModifyStorage) {
+        AnimatedVisibility(
+            visible = uiState.selectedSegment == HistorySegment.FAVORITES && uiState.canModifyStorage,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp + bottomOverlayPadding),
+            enter =
+                fadeIn(animationSpec = tween(durationMillis = HISTORY_FAB_ENTER_MILLIS)) +
+                    scaleIn(
+                        animationSpec = tween(durationMillis = HISTORY_FAB_ENTER_MILLIS),
+                        initialScale = HISTORY_FAB_SCALE_FACTOR,
+                    ),
+            exit =
+                fadeOut(animationSpec = tween(durationMillis = HISTORY_FAB_EXIT_MILLIS)) +
+                    scaleOut(
+                        animationSpec = tween(durationMillis = HISTORY_FAB_EXIT_MILLIS),
+                        targetScale = HISTORY_FAB_SCALE_FACTOR,
+                    ),
+        ) {
             ExtendedFloatingActionButton(
                 onClick = { onIntent(HistoryIntent.ClickAddFavorite) },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 16.dp),
                 containerColor = ImtwolTheme.colors.brand,
                 contentColor = ImtwolTheme.colors.onBrand,
                 icon = {
@@ -277,6 +331,7 @@ private fun HistorySegmentSelector(
 private fun FavoritesSection(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
+    bottomOverlayPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.favorites.isEmpty()) {
@@ -292,7 +347,45 @@ private fun FavoritesSection(
                             R.string.favorite_empty_description
                         },
                 ),
-            modifier = modifier.fillMaxWidth(),
+            action =
+                if (uiState.canModifyStorage) {
+                    {
+                        OutlinedButton(
+                            onClick = { onIntent(HistoryIntent.ClickImportFavorites) },
+                            enabled = uiState.canImportFavorites,
+                            border = BorderStroke(CARD_BORDER_WIDTH, ImtwolTheme.colors.border),
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    contentColor = ImtwolTheme.colors.onBackground,
+                                ),
+                        ) {
+                            if (uiState.isImportingFavorites) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(CARD_ACTION_PROGRESS_SIZE),
+                                    strokeWidth = 2.dp,
+                                    color = ImtwolTheme.colors.onBackgroundMuted,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(id = R.string.settings_import_favorites_in_progress),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(id = R.string.favorite_empty_import_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
+            modifier = modifier.fillMaxWidth().padding(bottom = bottomOverlayPadding),
         )
         return
     }
@@ -314,7 +407,7 @@ private fun FavoritesSection(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f),
-            contentPadding = PaddingValues(bottom = FAVORITE_LIST_BOTTOM_PADDING),
+            contentPadding = PaddingValues(bottom = FAVORITE_LIST_BOTTOM_PADDING + bottomOverlayPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(
@@ -548,6 +641,7 @@ private fun FavoriteItemCard(
 private fun RecentHistoriesSection(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
+    bottomOverlayPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.histories.isEmpty()) {
@@ -563,14 +657,14 @@ private fun RecentHistoriesSection(
                             R.string.history_empty_description
                         },
                 ),
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().padding(bottom = bottomOverlayPadding),
         )
         return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = HISTORY_LIST_BOTTOM_PADDING),
+        contentPadding = PaddingValues(bottom = HISTORY_LIST_BOTTOM_PADDING + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(
@@ -715,6 +809,7 @@ private fun HistoryEmptyState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -742,6 +837,10 @@ private fun HistoryEmptyState(
             color = ImtwolTheme.colors.onBackgroundMuted,
             textAlign = TextAlign.Center,
         )
+        if (action != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            action()
+        }
     }
 }
 
@@ -831,6 +930,7 @@ private fun HistoryRecentDarkPreview() {
     }
 }
 
+@Preview(name = "Favorites Empty Light (EN)", locale = "en", showBackground = true)
 @Preview(name = "Favorites Empty Light (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun HistoryEmptyLightPreview() {

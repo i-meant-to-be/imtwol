@@ -25,9 +25,10 @@ data class WolInputErrors(
     val macError: MacValidationError? = null,
     val hostError: HostValidationError? = null,
     val portError: PortValidationError? = null,
+    val scheduleError: ScheduleValidationError? = null,
 ) {
     val hasError: Boolean
-        get() = macError != null || hostError != null || portError != null
+        get() = macError != null || hostError != null || portError != null || scheduleError != null
 }
 
 data class ValidatedWolInput(

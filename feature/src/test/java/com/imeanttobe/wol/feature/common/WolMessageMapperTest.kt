@@ -2,7 +2,11 @@ package com.imeanttobe.wol.feature.common
 
 import com.imeanttobe.wol.domain.model.AppLanguage
 import com.imeanttobe.wol.domain.model.AppSnapshot
+import com.imeanttobe.wol.domain.model.FavoriteExportResult
+import com.imeanttobe.wol.domain.model.FavoriteImportResult
+import com.imeanttobe.wol.domain.model.FavoriteImportSummary
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
+import com.imeanttobe.wol.domain.model.FavoriteTransferError
 import com.imeanttobe.wol.domain.model.HostValidationError
 import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
@@ -167,6 +171,107 @@ class WolMessageMapperTest {
         assertEquals(
             UiText.StringResource(R.string.favorite_sort_alias),
             WolMessageMapper.toLabel(FavoriteSortOrder.ALIAS),
+        )
+    }
+
+    @Test
+    fun favoriteBackupResultsAndErrorsMapToExpectedStringResources() {
+        assertEquals(
+            UiText.StringResource(R.string.favorite_export_success, 3),
+            FavoriteBackupMessageMapper.toMessage(FavoriteExportResult.Success(3)),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_favorite_backup_no_favorites),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteExportResult.Failure(FavoriteTransferError.NoFavoritesToExport),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_blocked_in_temporary_mode),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.BlockedInTemporaryMode),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_favorite_backup_read_failed),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.ReadFailed),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_favorite_backup_write_failed),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.WriteFailed),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_favorite_backup_invalid_format),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.InvalidFileFormat),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_favorite_backup_unsupported_version),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.UnsupportedSchemaVersion),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_favorite_backup_file_too_large),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.FileTooLarge),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_storage_io_failure),
+            FavoriteBackupMessageMapper.toMessage(FavoriteTransferError.StorageIoFailure),
+        )
+
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_success, 4),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(
+                    FavoriteImportSummary(
+                        totalEntryCount = 4,
+                        addedCount = 4,
+                        duplicateCount = 0,
+                        invalidCount = 0,
+                        limitSkippedCount = 0,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_partial_success, 2, 3),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(
+                    FavoriteImportSummary(
+                        totalEntryCount = 5,
+                        addedCount = 2,
+                        duplicateCount = 1,
+                        invalidCount = 1,
+                        limitSkippedCount = 1,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_empty_file),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(FavoriteImportSummary(0, 0, 0, 0, 0)),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_limit_reached, AppSnapshot.MAX_FAVORITES),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(FavoriteImportSummary(2, 0, 0, 0, 2)),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_all_duplicates),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(FavoriteImportSummary(2, 0, 2, 0, 0)),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_no_valid_entries),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(FavoriteImportSummary(2, 0, 0, 2, 0)),
+            ),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_none_added, 3),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(FavoriteImportSummary(3, 0, 1, 1, 1)),
+            ),
         )
     }
 }

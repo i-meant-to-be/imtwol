@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,6 +62,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +97,8 @@ private val CONNECT_BUTTON_DISABLED_ELEVATION = 4.dp
 fun ConnectTab(
     onShowSnackbar: suspend (message: UiText, actionLabel: UiText?) -> SnackbarResult,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
+    adBannerContent: @Composable (isImeVisible: Boolean) -> Unit = {},
     viewModel: ConnectViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,14 +141,39 @@ fun ConnectTab(
         uiState = uiState,
         onIntent = viewModel::onIntent,
         modifier = modifier,
+        bottomOverlayPadding = bottomOverlayPadding,
+        adBannerContent = adBannerContent,
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectContent(
     uiState: ConnectUiState,
     onIntent: (ConnectIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
+    adBannerContent: @Composable (isImeVisible: Boolean) -> Unit = {},
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        if (uiState.shouldShowAdBanner) {
+            adBannerContent(WindowInsets.isImeVisible)
+        }
+        ConnectForm(
+            uiState = uiState,
+            onIntent = onIntent,
+            modifier = Modifier.weight(1f),
+            bottomOverlayPadding = bottomOverlayPadding,
+        )
+    }
+}
+
+@Composable
+private fun ConnectForm(
+    uiState: ConnectUiState,
+    onIntent: (ConnectIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -157,7 +188,7 @@ fun ConnectContent(
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = CONNECT_BUTTON_BOTTOM_CLEARANCE),
+                    .padding(top = 12.dp, bottom = CONNECT_BUTTON_BOTTOM_CLEARANCE + bottomOverlayPadding),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -443,7 +474,7 @@ private fun ConnectActionButton(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_imtwol_cat),
+                    painter = painterResource(id = R.drawable.ic_power_settings_new),
                     contentDescription = null,
                     modifier = Modifier.size(CONNECT_BUTTON_ICON_SIZE),
                 )
@@ -481,15 +512,18 @@ private fun ConnectContentFavoriteLightPreview() {
                 uiState =
                     ConnectUiState(
                         mode = ConnectInputMode.FAVORITE,
+                        isAdEnabled = true,
                         favorites = listOf(PreviewFavorite),
                         selectedFavoriteId = PreviewFavorite.id,
                     ),
                 onIntent = {},
+                adBannerContent = { SampleAdBanner(it) },
             )
         }
     }
 }
 
+@Preview(name = "Favorite Mode Dark (EN)", locale = "en", showBackground = true)
 @Preview(name = "Favorite Mode Dark (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun ConnectContentFavoriteDarkPreview() {
@@ -499,10 +533,12 @@ private fun ConnectContentFavoriteDarkPreview() {
                 uiState =
                     ConnectUiState(
                         mode = ConnectInputMode.FAVORITE,
+                        isAdEnabled = true,
                         favorites = listOf(PreviewFavorite),
                         selectedFavoriteId = PreviewFavorite.id,
                     ),
                 onIntent = {},
+                adBannerContent = { SampleAdBanner(it) },
             )
         }
     }

@@ -1,8 +1,17 @@
-## Local-only storage
-imtwol stores favorites, recent history, sort preferences, and theme settings only on your device. No account is required, and no personal or device data is sent to external servers.
+## Local-only WoL data
+imtwol stores your Wake-on-LAN data—MAC addresses, IP addresses or domains, ports, aliases, favorites, recent history, sort preferences, theme, and ad display preference—on your device without developer servers or accounts. When you export or import favorites, the app only reads or writes the JSON file at the location you choose through the system file picker. If Android Auto Backup or device transfer is enabled on your device, your local app data snapshot may be backed up by Android to your Google account.
+
+## Third-party advertising SDK (Google AdMob & UMP)
+When Show ads is turned on, imtwol uses the Google Mobile Ads (AdMob) SDK and Google User Messaging Platform (UMP) SDK provided by Google LLC to display banner ads and manage regional privacy consent (such as in the EEA, UK, and Switzerland). When ads are enabled and consent requirements are met, Google may process information including Advertising ID (AD_ID), device and app diagnostic information, approximate location, and ad interaction data to serve and measure ads and prevent fraud. Learn more in Google's Privacy Policy (https://policies.google.com/privacy) and How Google uses information from sites or apps that use our services (https://policies.google.com/technologies/partner-sites).
+
+## Your ad privacy controls
+You can turn off ads at any time for free in Settings > Show ads. When Show ads is off, when the app is running in temporary fallback mode, or during a temporary storage read failure, imtwol does not newly initialize the ad SDK or send ad requests (stopping ad requests immediately even if the SDK was already initialized earlier in the same session). In regions where consent management applies, you can review, change, or withdraw your choices anytime in Settings > Ad privacy options. You can also reset or delete your Advertising ID in your Android device settings.
 
 ## Minimal permissions
-The app uses only INTERNET to transmit magic packets, ACCESS_NETWORK_STATE to check local network availability before sending, and ACCESS_LOCAL_NETWORK (on Android 17 and later) to send Wake-on-LAN packets to devices on your local network. No network information is collected or sent externally.
+For Wake-on-LAN, imtwol uses INTERNET to transmit magic packets, ACCESS_NETWORK_STATE to check local network availability before sending, and ACCESS_LOCAL_NETWORK (on Android 17 and later) to send packets to devices on your local network. For scheduled Wake-on-LAN support, the app also declares SCHEDULE_EXACT_ALARM and RECEIVE_BOOT_COMPLETED to trigger and restore exact alarms locally on your device. Advertising-related permissions (such as AD_ID and Android AdServices permissions) and supporting background permissions (WAKE_LOCK, FOREGROUND_SERVICE) are included by the Google Mobile Ads SDK and its dependencies.
 
 ## Data deletion
-You can delete individual items or clear all recent history inside the app, or remove all stored data at any time from Android app settings or by uninstalling the app.
+You can delete individual items or clear all recent history inside the app, or remove all stored app data at any time from Android app settings or by uninstalling the app.
+
+## Last updated
+Last updated: December 29, 2026

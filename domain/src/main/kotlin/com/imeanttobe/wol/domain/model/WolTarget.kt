@@ -21,5 +21,6 @@ data class WolTarget(
         const val DEFAULT_PORT = 9
         const val MIN_PORT = 1
         const val MAX_PORT = 65535
+        const val MAX_ALIAS_LENGTH = 30
     }
 }

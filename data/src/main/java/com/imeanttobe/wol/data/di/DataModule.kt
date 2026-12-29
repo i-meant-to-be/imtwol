@@ -2,6 +2,8 @@ package com.imeanttobe.wol.data.di
 
 import android.content.Context
 import androidx.datastore.dataStoreFile
+import com.imeanttobe.wol.data.backup.ContentResolverDocumentGateway
+import com.imeanttobe.wol.data.backup.DocumentStreamGateway
 import com.imeanttobe.wol.data.local.WOL_SNAPSHOT_FILE_NAME
 import com.imeanttobe.wol.data.local.WolSnapshotLocalDataSource
 import com.imeanttobe.wol.data.locale.AppCompatLocaleGateway
@@ -11,9 +13,11 @@ import com.imeanttobe.wol.data.network.AndroidNetworkMonitor
 import com.imeanttobe.wol.data.network.BroadcastAddressResolver
 import com.imeanttobe.wol.data.network.NetworkMonitor
 import com.imeanttobe.wol.data.repository.AppLanguageRepositoryImpl
+import com.imeanttobe.wol.data.repository.FavoriteBackupRepositoryImpl
 import com.imeanttobe.wol.data.repository.WolPacketRepositoryImpl
 import com.imeanttobe.wol.data.repository.WolStorageRepositoryImpl
 import com.imeanttobe.wol.domain.repository.AppLanguageRepository
+import com.imeanttobe.wol.domain.repository.FavoriteBackupRepository
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import dagger.Binds
@@ -50,6 +54,14 @@ interface DataModule {
     @Binds
     @Singleton
     fun bindAppLanguageRepository(impl: AppLanguageRepositoryImpl): AppLanguageRepository
+
+    @Binds
+    @Singleton
+    fun bindDocumentStreamGateway(impl: ContentResolverDocumentGateway): DocumentStreamGateway
+
+    @Binds
+    @Singleton
+    fun bindFavoriteBackupRepository(impl: FavoriteBackupRepositoryImpl): FavoriteBackupRepository
 
     companion object {
         @Provides

@@ -29,6 +29,37 @@ class WolSnapshotSerializerTest {
                                 createdAtEpochMillis = 1_000L,
                                 updatedAtEpochMillis = 2_000L,
                                 lastUsedAtEpochMillis = 3_000L,
+                                schedule =
+                                    LocalFavoriteSchedule(
+                                        enabled = true,
+                                        hour = 8,
+                                        minute = 30,
+                                        daysOfWeek =
+                                            listOf(
+                                                LocalScheduleDayOfWeek.MONDAY,
+                                                LocalScheduleDayOfWeek.FRIDAY,
+                                            ),
+                                    ),
+                            ),
+                            LocalFavorite(
+                                id = "fav-2",
+                                target =
+                                    LocalWolTarget(
+                                        macAddress = "AA:BB:CC:DD:EE:02",
+                                        hostType = LocalHostType.BROADCAST,
+                                        hostValue = "",
+                                        port = 9,
+                                    ),
+                                alias = "Backup PC",
+                                createdAtEpochMillis = 1_500L,
+                                updatedAtEpochMillis = 2_500L,
+                                schedule =
+                                    LocalFavoriteSchedule(
+                                        enabled = false,
+                                        hour = 22,
+                                        minute = 15,
+                                        daysOfWeek = listOf(LocalScheduleDayOfWeek.SUNDAY),
+                                    ),
                             ),
                         ),
                     histories =
@@ -49,6 +80,7 @@ class WolSnapshotSerializerTest {
                     selectedFavoriteId = "fav-1",
                     favoriteSortOrder = LocalFavoriteSortOrder.ALIAS,
                     themeMode = LocalThemeMode.DARK,
+                    isAdEnabled = false,
                 )
 
             val output = ByteArrayOutputStream()
@@ -103,6 +135,7 @@ class WolSnapshotSerializerTest {
                 )
 
             assertEquals(LocalThemeMode.LIGHT, decoded.themeMode)
+            assertTrue(decoded.isAdEnabled)
             assertEquals(LocalFavoriteSortOrder.RECENTLY_USED, decoded.favoriteSortOrder)
             assertEquals(1, decoded.favorites.size)
             assertEquals(
@@ -123,6 +156,32 @@ class WolSnapshotSerializerTest {
                     .first()
                     .target.port,
             )
+            assertEquals(null, decoded.favorites.first().schedule)
+        }
+
+    @Test
+    fun readFromThrowsCorruptionExceptionForInvalidSchedulePayloads() =
+        runTest {
+            val invalidPayloads =
+                listOf(
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":9,"minute":0,"daysOfWeek":["FUNDAY"]}}]}""",
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":24,"minute":0,"daysOfWeek":["MONDAY"]}}]}""",
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":-1,"minute":0,"daysOfWeek":["MONDAY"]}}]}""",
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":9,"minute":60,"daysOfWeek":["MONDAY"]}}]}""",
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":9,"minute":-1,"daysOfWeek":["MONDAY"]}}]}""",
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":9,"minute":0,"daysOfWeek":null}}]}""",
+                    """{"favorites":[{"id":"f1","schedule":{"enabled":true,"hour":9,"minute":0,"daysOfWeek":[]}}]}""",
+                )
+
+            invalidPayloads.forEach { payload ->
+                var threwCorruption = false
+                try {
+                    WolSnapshotSerializer.readFrom(ByteArrayInputStream(payload.encodeToByteArray()))
+                } catch (_: CorruptionException) {
+                    threwCorruption = true
+                }
+                assertTrue("Expected CorruptionException for payload: $payload", threwCorruption)
+            }
         }
 
     @Test

@@ -1,9 +1,30 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
   <path
-      android:fillColor="#FF000000"
-      android:pathData="M280,840Q247,840 223.5,816.5Q200,793 200,760L200,240L200,240Q183,240 171.5,228.5Q160,217 160,200Q160,183 171.5,171.5Q183,160 200,160L360,160L360,160Q360,143 371.5,131.5Q383,120 400,120L560,120Q577,120 588.5,131.5Q600,143 600,160L600,160L760,160Q777,160 788.5,171.5Q800,183 800,200Q800,217 788.5,228.5Q777,240 760,240L760,240L760,760Q760,793 736.5,816.5Q713,840 680,840L280,840ZM680,240L280,240L280,760Q280,760 280,760Q280,760 280,760L680,760Q680,760 680,760Q680,760 680,760L680,240ZM400,680Q417,680 428.5,668.5Q440,657 440,640L440,360Q440,343 428.5,331.5Q417,320 400,320Q383,320 371.5,331.5Q360,343 360,360L360,640Q360,657 371.5,668.5Q383,680 400,680ZM560,680Q577,680 588.5,668.5Q600,657 600,640L600,360Q600,343 588.5,331.5Q577,320 560,320Q543,320 531.5,331.5Q520,343 520,360L520,640Q520,657 531.5,668.5Q543,680 560,680ZM280,240L280,240L280,760Q280,760 280,760Q280,760 280,760L280,760Q280,760 280,760Q280,760 280,760L280,240Z"/>
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2.05"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M3.15002 6.39998C8.97002 6.69998 14.87 6.68331 20.85 6.34998"/>
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="1.8"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M9.25 5.70001L9.55 3.85001C11.1833 3.79668 12.8333 3.80334 14.5 3.87001L14.8 5.76001"/>
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M5.55005 6.65002C5.77005 10.85 5.88672 14.8334 5.90005 18.6C6.00005 19.6 6.60005 20.1034 7.70005 20.11C10.4 20.37 13.3 20.38 16.4 20.14C17.56 20.06 18.16 19.4967 18.2 18.45C18.3 14.55 18.2934 10.6167 18.18 6.65002"/>
+  <path
+      android:strokeColor="#FF000000"
+      android:strokeWidth="1.6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M9.75 9.85002C9.83667 11.8834 9.84 14.16 9.76 16.68M14.27 9.83002C14.4767 12.03 14.5467 14.3167 14.48 16.69"/>
 </vector>

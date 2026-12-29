@@ -31,8 +31,8 @@ object BuildConfig {
     const val APPLICATION_ID = "com.imeanttobe.wol"
 
     /** `:app` 배포 산출물의 version code. Play 업로드마다 1씩 증가하며 재사용하지 않음. */
-    const val APPLICATION_VERSION_CODE = 1
+    const val APPLICATION_VERSION_CODE = 2
 
     /** `:app` 배포 산출물의 version name. */
-    const val APPLICATION_VERSION_NAME = "1.0"
+    const val APPLICATION_VERSION_NAME = "1.0.0"
 }

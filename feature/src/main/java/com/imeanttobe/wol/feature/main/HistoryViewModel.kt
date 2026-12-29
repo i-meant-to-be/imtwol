@@ -77,6 +77,10 @@ class HistoryViewModel
                     navigateToFavoriteAdd(favoriteId = null)
                 }
 
+                HistoryIntent.ClickImportFavorites -> {
+                    Unit
+                }
+
                 is HistoryIntent.ClickEditFavorite -> {
                     navigateToFavoriteAdd(favoriteId = intent.favoriteId)
                 }

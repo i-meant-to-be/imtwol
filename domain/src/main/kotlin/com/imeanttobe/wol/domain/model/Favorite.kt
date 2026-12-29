@@ -15,6 +15,7 @@ data class Favorite(
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long = createdAtEpochMillis,
     val lastUsedAtEpochMillis: Long? = null,
+    val schedule: FavoriteSchedule? = null,
 ) {
     val displayName: String
         get() = alias.ifBlank { target.macAddress }

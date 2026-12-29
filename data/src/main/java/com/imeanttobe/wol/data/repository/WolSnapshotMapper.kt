@@ -1,19 +1,23 @@
 package com.imeanttobe.wol.data.repository
 
 import com.imeanttobe.wol.data.local.LocalFavorite
+import com.imeanttobe.wol.data.local.LocalFavoriteSchedule
 import com.imeanttobe.wol.data.local.LocalFavoriteSortOrder
 import com.imeanttobe.wol.data.local.LocalHostType
+import com.imeanttobe.wol.data.local.LocalScheduleDayOfWeek
 import com.imeanttobe.wol.data.local.LocalSendHistory
 import com.imeanttobe.wol.data.local.LocalThemeMode
 import com.imeanttobe.wol.data.local.LocalWolSnapshot
 import com.imeanttobe.wol.data.local.LocalWolTarget
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolTarget
+import java.time.DayOfWeek
 
 internal fun LocalWolSnapshot.toDomain(): AppSnapshot =
     AppSnapshot(
@@ -22,6 +26,7 @@ internal fun LocalWolSnapshot.toDomain(): AppSnapshot =
         selectedFavoriteId = selectedFavoriteId,
         favoriteSortOrder = favoriteSortOrder.toDomain(),
         themeMode = themeMode.toDomain(),
+        isAdEnabled = isAdEnabled,
     )
 
 internal fun AppSnapshot.toLocal(): LocalWolSnapshot =
@@ -31,6 +36,7 @@ internal fun AppSnapshot.toLocal(): LocalWolSnapshot =
         selectedFavoriteId = selectedFavoriteId,
         favoriteSortOrder = favoriteSortOrder.toLocal(),
         themeMode = themeMode.toLocal(),
+        isAdEnabled = isAdEnabled,
     )
 
 private fun LocalFavorite.toDomain(): Favorite =
@@ -41,6 +47,7 @@ private fun LocalFavorite.toDomain(): Favorite =
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
         lastUsedAtEpochMillis = lastUsedAtEpochMillis,
+        schedule = schedule?.toDomain(),
     )
 
 private fun Favorite.toLocal(): LocalFavorite =
@@ -51,7 +58,46 @@ private fun Favorite.toLocal(): LocalFavorite =
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
         lastUsedAtEpochMillis = lastUsedAtEpochMillis,
+        schedule = schedule?.toLocal(),
     )
+
+internal fun LocalFavoriteSchedule.toDomain(): FavoriteSchedule =
+    FavoriteSchedule(
+        enabled = enabled,
+        hour = hour,
+        minute = minute,
+        daysOfWeek = daysOfWeek.mapTo(linkedSetOf()) { it.toDomain() },
+    )
+
+internal fun FavoriteSchedule.toLocal(): LocalFavoriteSchedule =
+    LocalFavoriteSchedule(
+        enabled = enabled,
+        hour = hour,
+        minute = minute,
+        daysOfWeek = daysOfWeek.sorted().map { it.toLocal() },
+    )
+
+private fun LocalScheduleDayOfWeek.toDomain(): DayOfWeek =
+    when (this) {
+        LocalScheduleDayOfWeek.MONDAY -> DayOfWeek.MONDAY
+        LocalScheduleDayOfWeek.TUESDAY -> DayOfWeek.TUESDAY
+        LocalScheduleDayOfWeek.WEDNESDAY -> DayOfWeek.WEDNESDAY
+        LocalScheduleDayOfWeek.THURSDAY -> DayOfWeek.THURSDAY
+        LocalScheduleDayOfWeek.FRIDAY -> DayOfWeek.FRIDAY
+        LocalScheduleDayOfWeek.SATURDAY -> DayOfWeek.SATURDAY
+        LocalScheduleDayOfWeek.SUNDAY -> DayOfWeek.SUNDAY
+    }
+
+private fun DayOfWeek.toLocal(): LocalScheduleDayOfWeek =
+    when (this) {
+        DayOfWeek.MONDAY -> LocalScheduleDayOfWeek.MONDAY
+        DayOfWeek.TUESDAY -> LocalScheduleDayOfWeek.TUESDAY
+        DayOfWeek.WEDNESDAY -> LocalScheduleDayOfWeek.WEDNESDAY
+        DayOfWeek.THURSDAY -> LocalScheduleDayOfWeek.THURSDAY
+        DayOfWeek.FRIDAY -> LocalScheduleDayOfWeek.FRIDAY
+        DayOfWeek.SATURDAY -> LocalScheduleDayOfWeek.SATURDAY
+        DayOfWeek.SUNDAY -> LocalScheduleDayOfWeek.SUNDAY
+    }
 
 private fun LocalSendHistory.toDomain(): SendHistory =
     SendHistory(

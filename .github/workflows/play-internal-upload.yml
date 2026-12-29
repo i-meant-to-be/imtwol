@@ -1,0 +1,172 @@
+name: Google Play Internal Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_run_id:
+        description: "Optional Android Release AAB run ID on main (defaults to latest successful run for the selected main commit)"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: play-internal-upload-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  upload_play_internal:
+    name: Upload signed AAB to Google Play internal track
+    if: github.ref == 'refs/heads/main'
+    environment: Play Internal
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+
+    steps:
+      - name: Guard main branch only
+        env:
+          CURRENT_REF: ${{ github.ref }}
+        run: |
+          if [ "${CURRENT_REF}" != "refs/heads/main" ]; then
+            echo "::error::Google Play internal uploads must run on 'refs/heads/main' (got '${CURRENT_REF}')."
+            exit 1
+          fi
+
+      - name: Resolve and verify Android Release AAB run
+        id: resolve_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+          INPUT_RUN_ID: ${{ inputs.release_run_id }}
+        run: |
+          if [ -n "${INPUT_RUN_ID}" ]; then
+            if [[ ! "${INPUT_RUN_ID}" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Invalid release_run_id: '${INPUT_RUN_ID}'. Expected a positive integer."
+              exit 1
+            fi
+
+            RUN_JSON="$(gh api "repos/${REPO}/actions/runs/${INPUT_RUN_ID}")"
+            RUN_PATH="$(printf '%s' "${RUN_JSON}" | jq -r '.path // ""')"
+            RUN_BRANCH="$(printf '%s' "${RUN_JSON}" | jq -r '.head_branch // ""')"
+            RUN_EVENT="$(printf '%s' "${RUN_JSON}" | jq -r '.event // ""')"
+            RUN_STATUS="$(printf '%s' "${RUN_JSON}" | jq -r '.status // ""')"
+            RUN_CONCLUSION="$(printf '%s' "${RUN_JSON}" | jq -r '.conclusion // ""')"
+
+            if [ "${RUN_PATH}" != ".github/workflows/release.yml" ] || \
+               [ "${RUN_BRANCH}" != "main" ] || \
+               [ "${RUN_EVENT}" != "workflow_dispatch" ] || \
+               [ "${RUN_STATUS}" != "completed" ] || \
+               [ "${RUN_CONCLUSION}" != "success" ]; then
+              echo "::error::Run #${INPUT_RUN_ID} is not a successful workflow_dispatch run of .github/workflows/release.yml on 'main' (path=${RUN_PATH}, branch=${RUN_BRANCH}, event=${RUN_EVENT}, status=${RUN_STATUS}, conclusion=${RUN_CONCLUSION})."
+              exit 1
+            fi
+
+            RUN_ID="${INPUT_RUN_ID}"
+            EXPECTED_COMMIT_SHA="$(printf '%s' "${RUN_JSON}" | jq -er '.head_sha | strings | select(length > 0)')"
+            RUN_URL="$(printf '%s' "${RUN_JSON}" | jq -er '.html_url | strings | select(length > 0)')"
+          else
+            RUN_JSON="$(
+              gh api "repos/${REPO}/actions/workflows/release.yml/runs?branch=main&head_sha=${TARGET_SHA}&status=completed&per_page=10" \
+                --jq '[.workflow_runs[] | select(.event == "workflow_dispatch" and .conclusion == "success")] | first // empty'
+            )"
+
+            if [ -z "${RUN_JSON}" ]; then
+              echo "::error::No successful Android Release AAB run found for main commit ${TARGET_SHA}. Run 'Android Release AAB' first or specify release_run_id."
+              exit 1
+            fi
+
+            RUN_ID="$(printf '%s' "${RUN_JSON}" | jq -er '.id | tostring')"
+            EXPECTED_COMMIT_SHA="$(printf '%s' "${RUN_JSON}" | jq -er '.head_sha | strings | select(length > 0)')"
+            RUN_URL="$(printf '%s' "${RUN_JSON}" | jq -er '.html_url | strings | select(length > 0)')"
+          fi
+
+          JOBS_JSON="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=50")"
+          BUILD_OK="$(printf '%s' "${JOBS_JSON}" | jq '[.jobs[] | select(.name == "Build unsigned release AAB" and .conclusion == "success")] | length')"
+          SIGN_OK="$(printf '%s' "${JOBS_JSON}" | jq '[.jobs[] | select(.name == "Sign release AAB with Play upload key" and .conclusion == "success")] | length')"
+
+          if [ "${BUILD_OK}" -lt 1 ] || [ "${SIGN_OK}" -lt 1 ]; then
+            echo "::error::Release run #${RUN_ID} did not succeed in both 'Build unsigned release AAB' and 'Sign release AAB with Play upload key'."
+            exit 1
+          fi
+
+          ARTIFACT_OK="$(
+            gh api "repos/${REPO}/actions/runs/${RUN_ID}/artifacts?name=signed-release-aab" \
+              --jq '[.artifacts[] | select(.name == "signed-release-aab" and .expired == false)] | length'
+          )"
+          if [ "${ARTIFACT_OK}" -lt 1 ]; then
+            echo "::error::Artifact 'signed-release-aab' for release run #${RUN_ID} is missing or expired. Re-run 'Android Release AAB' on main."
+            exit 1
+          fi
+
+          echo "Verified Android Release AAB run #${RUN_ID} for commit ${EXPECTED_COMMIT_SHA} (${RUN_URL})."
+          {
+            echo "release_run_id=${RUN_ID}"
+            echo "expected_commit_sha=${EXPECTED_COMMIT_SHA}"
+            echo "release_run_url=${RUN_URL}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout upload script only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Download signed release AAB
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release-aab
+          run-id: ${{ steps.resolve_release.outputs.release_run_id }}
+          github-token: ${{ github.token }}
+          path: signed-output
+
+      - name: Validate signed AAB and metadata before OIDC auth
+        env:
+          SIGNED_OUTPUT_DIR: signed-output
+          EXPECTED_APPLICATION_ID: com.imeanttobe.wol
+          EXPECTED_COMMIT_SHA: ${{ steps.resolve_release.outputs.expected_commit_sha }}
+        run: bash .github/scripts/upload-play-internal.sh --validate-only
+
+      - name: Verify Play Internal environment variables
+        env:
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_PLAY_SERVICE_ACCOUNT: ${{ vars.GCP_PLAY_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "${GCP_WIF_PROVIDER}" ] || [ -z "${GCP_PLAY_SERVICE_ACCOUNT}" ]; then
+            echo "::error::Missing Play Internal environment variables (GCP_WIF_PROVIDER and/or GCP_PLAY_SERVICE_ACCOUNT)."
+            exit 1
+          fi
+          if [[ ! "${GCP_WIF_PROVIDER}" =~ ^projects/[0-9]+/locations/global/workloadIdentityPools/[^/[:space:]]+/providers/[^/[:space:]]+$ ]]; then
+            echo "::error::Invalid GCP_WIF_PROVIDER format. Expected 'projects/<project-number>/locations/global/workloadIdentityPools/<pool-id>/providers/<provider-id>'."
+            exit 1
+          fi
+          if [[ ! "${GCP_PLAY_SERVICE_ACCOUNT}" =~ ^[^@/[:space:]]+@[^@/[:space:]]+\.iam\.gserviceaccount\.com$ ]]; then
+            echo "::error::Invalid GCP_PLAY_SERVICE_ACCOUNT format. Expected '<name>@<project-id>.iam.gserviceaccount.com'."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud via OIDC
+        id: gcp_auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_PLAY_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Upload signed AAB to Google Play internal track
+        env:
+          SIGNED_OUTPUT_DIR: signed-output
+          EXPECTED_APPLICATION_ID: com.imeanttobe.wol
+          EXPECTED_COMMIT_SHA: ${{ steps.resolve_release.outputs.expected_commit_sha }}
+          PLAY_TRACK: internal
+          PLAY_RELEASE_STATUS: completed
+          RELEASE_RUN_URL: ${{ steps.resolve_release.outputs.release_run_url }}
+          GOOGLE_PLAY_ACCESS_TOKEN: ${{ steps.gcp_auth.outputs.access_token }}
+        run: bash .github/scripts/upload-play-internal.sh

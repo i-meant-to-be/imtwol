@@ -216,6 +216,10 @@ class FavoriteAddViewModel
                     }
                 }
 
+                SaveFavoriteResult.ExactAlarmPermissionRequired -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                }
+
                 is SaveFavoriteResult.Saved -> {
                     _uiState.update {
                         it.copy(

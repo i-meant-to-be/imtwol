@@ -5,6 +5,7 @@
 이 지침은 저장소 내 문서 파일, GitHub 템플릿, 에이전트 스킬 문서에 공통으로 적용함.
 - `docs/**/*.md`
 - 루트 [AGENTS.md](../../AGENTS.md), [README.md](../../README.md)
+- `store/google-play/*.md`
 - `.github`의 이슈·PR Markdown 템플릿
 - `.agents/skills/*/SKILL.md` (Codex·Agy 공용)
 
@@ -42,7 +43,7 @@
 - 화면별 UI 레이아웃, 컴포넌트 배치 근거, 사용자 인터랙션 흐름 및 구현 의도는 `docs/screens/*.md`가 소유함.
 - 멀티 모듈 책임·의존성 경계와 MVI + UDF 기술 계약은 [아키텍처 가이드](../ARCHITECTURE.md) 및 `docs/architecture/*.md`가 소유함.
 - 문서·Git·디자인·UX 라이팅·국제화 등 프로젝트 공통 규칙은 `docs/conventions/*.md`가, 에이전트 계획·리뷰·커밋·PR 절차는 `docs/workflows/*.md`와 `.agents/skills/*/SKILL.md`가 소유함.
-- 저장소 작업 원칙과 문서 진입점은 [AGENTS.md](../../AGENTS.md), 공개 안내는 [README.md](../../README.md)가 소유함.
+- 저장소 작업 원칙과 문서 진입점은 [AGENTS.md](../../AGENTS.md), 공개 안내는 [README.md](../../README.md), Google Play 스토어 공개 등록정보는 [listing.md](../../store/google-play/listing.md)가 소유함.
 - 다른 문서에서 필요한 규칙은 짧게 언급하고 상대 링크로 원본에 연결하며, 같은 규칙·예시·근거를 반복하지 않음.
 - 작업 수행에 꼭 필요한 내용(호출 방법, 처리 흐름, 책임 경계, 예외 조건, 검증 방법 등)만 유지하고, 장황한 배경이나 반복 설명은 생략함.
 - 아직 구현되지 않은 목표 규칙은 `목표`로 표시하여 현재 구현 상태와 구분함.
@@ -52,4 +53,5 @@
 - 저장소 내부 문서는 상대 링크를 사용하고 링크 대상 파일이 실제로 존재하는지 확인함.
 - 문서에 언급한 코드 경로는 실제 파일·디렉터리와 대조하며, 파일 이동이나 이름 변경 시 소유 문서와 [AGENTS.md](../../AGENTS.md)의 링크를 함께 갱신함.
 - 기능 정책이 바뀌면 [기능 정책서](../wiki.md)를, 화면 구성·UX 의도가 바뀌면 `docs/screens/*.md`를, 모듈 경계·상태 관리 계약이 바뀌면 [아키텍처 가이드](../ARCHITECTURE.md) 및 `docs/architecture/*.md`를 함께 수정함.
+- Play 스토어 등록정보 갱신은 [등록정보 관리 원칙](../../store/google-play/listing.md#관리-원칙)을 따름.
 - 문서 사이 또는 요약과 상세 내용 사이에 불일치가 발견되면 임의로 한쪽을 택하지 않고 문서 오류로 수정함.

@@ -4,9 +4,11 @@ import com.imeanttobe.wol.domain.fake.FakeWolStorageRepository
 import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.DeletedHistory
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
 import com.imeanttobe.wol.domain.model.StorageMode
+import com.imeanttobe.wol.domain.model.StorageReadResult
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.TargetHost
@@ -468,6 +470,58 @@ class HistoryAndSettingsUseCasesTest {
             assertEquals(persistentSnapshot, repository.currentPersistentSnapshot)
             assertNull(repository.currentActiveSnapshot.selectedFavoriteId)
             assertTrue(repository.currentActiveSnapshot.histories.isEmpty())
+        }
+
+    @Test
+    fun `promote history preserves existing favorite schedule`() =
+        runTest {
+            val schedule = FavoriteSchedule.defaultEnabled()
+            val existing = sampleFavorite(1, alias = "Old").copy(schedule = schedule)
+            val history =
+                SendHistory(
+                    id = "hist-1",
+                    target = existing.target,
+                    alias = "Promoted",
+                    sentAtEpochMillis = 9_000L,
+                )
+            val repository =
+                FakeWolStorageRepository(
+                    initialSnapshot = AppSnapshot(favorites = listOf(existing), histories = listOf(history)),
+                )
+            val useCase =
+                PromoteHistoryToFavoriteUseCase(
+                    storageRepository = repository,
+                    nowEpochMillis = { 10_000L },
+                    generateId = { "unused" },
+                )
+
+            val result = useCase(history)
+
+            assertEquals(
+                StorageWriteResult.Success(existing.copy(alias = "Promoted", updatedAtEpochMillis = 10_000L)),
+                result,
+            )
+            assertEquals(
+                schedule,
+                repository.currentPersistentSnapshot.favorites
+                    .first()
+                    .schedule,
+            )
+        }
+
+    @Test
+    fun adSettingDefaultsOnAndUpdatesOnlyItsOwnField() =
+        runTest {
+            val snapshot =
+                AppSnapshot(themeMode = ThemeMode.DARK, histories = listOf(sampleHistory(1, sentAtEpochMillis = 100L)))
+            val repository = FakeWolStorageRepository(initialSnapshot = snapshot)
+            val update = UpdateAdEnabledUseCase(repository)
+
+            assertTrue(snapshot.isAdEnabled)
+            assertEquals(StorageWriteResult.Success(false), update(false))
+            assertEquals(StorageReadResult.Success(snapshot.copy(isAdEnabled = false)), repository.readSnapshot())
+            assertEquals(StorageWriteResult.Success(true), update(true))
+            assertEquals(StorageReadResult.Success(snapshot), repository.readSnapshot())
         }
 
     private fun sampleTarget(index: Int): WolTarget {

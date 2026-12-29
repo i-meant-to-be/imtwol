@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,11 +44,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.domain.model.AppLanguage
+import com.imeanttobe.wol.domain.model.AppSnapshot
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
@@ -66,10 +70,19 @@ fun SettingsTab(
     appVersionName: String,
     onShowSnackbar: suspend (UiText) -> Unit,
     modifier: Modifier = Modifier,
+    isExportingFavorites: Boolean = false,
+    isImportingFavorites: Boolean = false,
+    onClickExportFavorites: () -> Unit = {},
+    onClickImportFavorites: () -> Unit = {},
+    bottomOverlayPadding: Dp = 0.dp,
+    isAdPrivacyOptionsRequired: Boolean = false,
+    onClickAdPrivacyOptions: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
+    val currentOnClickExportFavorites by rememberUpdatedState(onClickExportFavorites)
+    val currentOnClickImportFavorites by rememberUpdatedState(onClickImportFavorites)
 
     LaunchedEffect(viewModel) {
         var snackbarJob: Job? = null
@@ -87,10 +100,23 @@ fun SettingsTab(
     }
 
     SettingsContent(
-        uiState = uiState,
+        uiState =
+            uiState.copy(
+                isExportingFavorites = isExportingFavorites,
+                isImportingFavorites = isImportingFavorites,
+            ),
         appVersionName = appVersionName,
-        onIntent = viewModel::onIntent,
+        onIntent = { intent ->
+            when (intent) {
+                SettingsIntent.ClickExportFavorites -> currentOnClickExportFavorites()
+                SettingsIntent.ClickImportFavorites -> currentOnClickImportFavorites()
+                else -> viewModel.onIntent(intent)
+            }
+        },
         modifier = modifier,
+        bottomOverlayPadding = bottomOverlayPadding,
+        isAdPrivacyOptionsRequired = isAdPrivacyOptionsRequired,
+        onClickAdPrivacyOptions = onClickAdPrivacyOptions,
     )
 }
 
@@ -100,6 +126,9 @@ fun SettingsContent(
     appVersionName: String,
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp,
+    isAdPrivacyOptionsRequired: Boolean = false,
+    onClickAdPrivacyOptions: () -> Unit = {},
 ) {
     val themeSubtitle =
         if (uiState.isTemporaryMode) {
@@ -108,12 +137,6 @@ fun SettingsContent(
             WolMessageMapper.toLabel(uiState.themeMode).asString()
         }
     val languageSubtitle = WolMessageMapper.toLabel(uiState.appLanguage).asString()
-    val clearHistoriesSubtitle =
-        when {
-            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
-            uiState.historyCount <= 0 -> stringResource(R.string.settings_clear_histories_empty)
-            else -> stringResource(R.string.settings_clear_histories_count, uiState.historyCount)
-        }
 
     Column(
         modifier =
@@ -121,7 +144,7 @@ fun SettingsContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 16.dp),
+                .padding(top = 8.dp, bottom = 16.dp + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (uiState.isTemporaryMode) {
@@ -143,14 +166,22 @@ fun SettingsContent(
                 onClick = { onIntent(SettingsIntent.ClickLanguageSetting) },
             )
             HorizontalDivider(color = ImtwolTheme.colors.divider)
-            SettingsActionRow(
-                title = stringResource(R.string.settings_clear_histories_title),
-                subtitle = clearHistoriesSubtitle,
-                enabled = uiState.canClearHistories,
-                isDestructive = true,
-                onClick = { onIntent(SettingsIntent.ClickClearHistories) },
-            )
+            SettingsAdToggle(uiState = uiState, onIntent = onIntent)
+            if (isAdPrivacyOptionsRequired && uiState.isAdEnabled && uiState.canModifyStorage) {
+                HorizontalDivider(color = ImtwolTheme.colors.divider)
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_ads_privacy_title),
+                    subtitle = stringResource(R.string.settings_ads_privacy_subtitle),
+                    enabled = true,
+                    onClick = onClickAdPrivacyOptions,
+                )
+            }
         }
+
+        SettingsDataSection(
+            uiState = uiState,
+            onIntent = onIntent,
+        )
 
         SettingsSection(title = stringResource(R.string.settings_section_help)) {
             SettingsActionRow(
@@ -183,6 +214,114 @@ fun SettingsContent(
         }
     }
 
+    SettingsActiveDialog(
+        uiState = uiState,
+        onIntent = onIntent,
+    )
+}
+
+@Composable
+private fun SettingsAdToggle(
+    uiState: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+) {
+    val enabled = uiState.canModifyStorage
+    val contentAlpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA
+    val subtitle =
+        when {
+            !enabled -> R.string.settings_temporary_mode_unavailable
+            uiState.isAdEnabled -> R.string.settings_ads_on
+            else -> R.string.settings_ads_off
+        }
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = uiState.isAdEnabled,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = { onIntent(SettingsIntent.ToggleAdEnabled(it)) },
+                ).padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_ads_title),
+                style = MaterialTheme.typography.bodyLarge,
+                color = ImtwolTheme.colors.onBackground.copy(alpha = contentAlpha),
+            )
+            Text(
+                text = stringResource(subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = ImtwolTheme.colors.onBackgroundMuted.copy(alpha = contentAlpha),
+            )
+        }
+        Switch(
+            checked = uiState.isAdEnabled,
+            enabled = enabled,
+            onCheckedChange = null,
+        )
+    }
+}
+
+@Composable
+private fun SettingsDataSection(
+    uiState: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+) {
+    val exportFavoritesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.isExportingFavorites -> stringResource(R.string.settings_export_favorites_in_progress)
+            uiState.favoriteCount <= 0 -> stringResource(R.string.settings_export_favorites_empty)
+            else -> stringResource(R.string.settings_export_favorites_count, uiState.favoriteCount)
+        }
+    val importFavoritesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.isImportingFavorites -> stringResource(R.string.settings_import_favorites_in_progress)
+            else -> stringResource(R.string.settings_import_favorites_subtitle, AppSnapshot.MAX_FAVORITES)
+        }
+    val clearHistoriesSubtitle =
+        when {
+            uiState.isTemporaryMode -> stringResource(R.string.settings_temporary_mode_unavailable)
+            uiState.historyCount <= 0 -> stringResource(R.string.settings_clear_histories_empty)
+            else -> stringResource(R.string.settings_clear_histories_count, uiState.historyCount)
+        }
+
+    SettingsSection(title = stringResource(R.string.settings_section_data)) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_export_favorites_title),
+            subtitle = exportFavoritesSubtitle,
+            enabled = uiState.canExportFavorites,
+            onClick = { onIntent(SettingsIntent.ClickExportFavorites) },
+        )
+        HorizontalDivider(color = ImtwolTheme.colors.divider)
+        SettingsActionRow(
+            title = stringResource(R.string.settings_import_favorites_title),
+            subtitle = importFavoritesSubtitle,
+            enabled = uiState.canImportFavorites,
+            onClick = { onIntent(SettingsIntent.ClickImportFavorites) },
+        )
+        HorizontalDivider(color = ImtwolTheme.colors.divider)
+        SettingsActionRow(
+            title = stringResource(R.string.settings_clear_histories_title),
+            subtitle = clearHistoriesSubtitle,
+            enabled = uiState.canClearHistories,
+            isDestructive = true,
+            onClick = { onIntent(SettingsIntent.ClickClearHistories) },
+        )
+    }
+}
+
+@Composable
+private fun SettingsActiveDialog(
+    uiState: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+) {
     when (uiState.activeDialog) {
         SettingsDialog.ThemeSelection -> {
             SingleChoiceSettingsDialog(
@@ -202,6 +341,13 @@ fun SettingsContent(
                 selectedOption = uiState.appLanguage,
                 optionLabel = { WolMessageMapper.toLabel(it).asString() },
                 onSelectOption = { onIntent(SettingsIntent.SelectAppLanguage(it)) },
+                onDismiss = { onIntent(SettingsIntent.DismissDialog) },
+            )
+        }
+
+        SettingsDialog.DisableAdsConfirm -> {
+            DisableAdsConfirmDialog(
+                onConfirm = { onIntent(SettingsIntent.ConfirmDisableAds) },
                 onDismiss = { onIntent(SettingsIntent.DismissDialog) },
             )
         }
@@ -452,6 +598,31 @@ private fun <T> SingleChoiceSettingsDialog(
 }
 
 @Composable
+private fun DisableAdsConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_ads_disable_title)) },
+        text = { Text(stringResource(R.string.settings_ads_disable_description)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.settings_ads_disable))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_ads_keep))
+            }
+        },
+        containerColor = ImtwolTheme.colors.surface,
+        titleContentColor = ImtwolTheme.colors.onBackground,
+        textContentColor = ImtwolTheme.colors.onBackgroundMuted,
+    )
+}
+
+@Composable
 private fun ClearHistoriesConfirmDialog(
     isClearing: Boolean,
     onConfirm: () -> Unit,
@@ -663,14 +834,18 @@ private fun SettingsContentLightPreview() {
                 SettingsUiState(
                     themeMode = ThemeMode.SYSTEM,
                     appLanguage = AppLanguage.SYSTEM,
+                    favoriteCount = 4,
                     historyCount = 12,
+                    isAdEnabled = true,
                 ),
             appVersionName = "1.0",
             onIntent = {},
+            isAdPrivacyOptionsRequired = true,
         )
     }
 }
 
+@Preview(name = "Settings Dark (EN)", locale = "en", showBackground = true)
 @Preview(name = "Settings Dark (KO)", locale = "ko", showBackground = true)
 @Composable
 private fun SettingsContentDarkPreview() {

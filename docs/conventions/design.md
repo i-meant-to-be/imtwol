@@ -29,7 +29,7 @@ Material 3의 범용 슬롯(`secondary`, `tertiary`, 5단계 `surfaceContainer` 
 | `onBackground` | `#3D3D3B` | `#ECECE4` | 제목·본문 텍스트, 기본 아이콘, 활성 탐색 탭·세그먼트 컨텐츠 |
 | `surface` | `#F2F2E8` | `#1E1E1B` | 즐겨찾기·최근 기록 카드, 설정 섹션 카드, 하단 플로팅 바 기본 표면 |
 | `surfaceElevated` | `#E4E4D7` | `#2E2E29` | 하단 플로팅 바 활성 탭, 세그먼트 선택 배경, 드롭다운 메뉴, 다이얼로그 |
-| `onBackgroundMuted` | `#5C5C57` | `#B5B5AC` | 보조 설명(`MAC · 대상 주소:포트`), placeholder, 비활성 탭 아이콘, 중립 보조 액션(`☆`, `⋮`, 휴지통) |
+| `onBackgroundMuted` | `#5C5C57` | `#B5B5AC` | 보조 설명(`MAC · 대상 주소:포트`), placeholder, 비활성 탭 아이콘·이름, 중립 보조 액션(`☆`, `⋮`, 휴지통) |
 | `border` | `#787872` | `#8E8E85` | 입력 필드 테두리, 체크박스·라디오 외곽선 (WCAG UI 3.0:1 이상) |
 | `divider` | `#D4D4C8` | `#3D3D37` | 카드·플로팅 바·세그먼트 외곽선, `HorizontalDivider` |
 | `brand` | `#0000A1` | `#B8BEFF` | 대형 연결 버튼, 저장 버튼, 즐겨찾기 추가 FAB, 카드 전원 아이콘, 입력 포커스, 체크·라디오 활성, 선택된 정렬 옵션 |
@@ -67,7 +67,7 @@ Material 3의 범용 슬롯(`secondary`, `tertiary`, 5단계 `surfaceContainer` 
 ### 특수 조건 전용 3색 (`Teal` · `Amber` · `Rose`) 허용 기준
 서브 유채색 3종은 임의 장식이나 상시 탐색 UI에 쓰지 않고 아래 네 조건을 모두 지킬 때만 사용함.
 - **의미 기반 상태 전달**: `success`(`Teal`)는 성공·정상 연결, `warning`(`Amber`)은 주의·임시 모드 경고, `error`(`Rose`)는 입력 오류·실패·파괴적 액션처럼 고정된 의미 전달에만 사용함.
-- **소면적 카테고리 식별 (선택적 확장)**: 성격이 상호 배타적인 항목을 구분해야 하는 경우에 한해 작은 아이콘(20~24dp)·상태 점·짧은 배지 같은 소면적 요소에만 예외적으로 허용하며, 하단 3탭처럼 아이콘만으로 구분되는 요소에는 적용하지 않음.
+- **소면적 카테고리 식별 (선택적 확장)**: 성격이 상호 배타적인 항목을 구분해야 하는 경우에 한해 작은 아이콘(20~24dp)·상태 점·짧은 배지 같은 소면적 요소에만 예외적으로 허용하며, 하단 3탭처럼 탐색을 위한 요소에는 적용하지 않음.
 - **면적 제한 (90 / 9 / 1 기준)**: 화면의 약 90%는 무채색, 약 9%는 `brand`, 서브 3색은 1% 이하의 소면적 요소 또는 예외 상황 배너로 제한함. 하단 탭 바·세그먼트 버튼·대형 버튼 같은 상시 노출 컨테이너에는 절대 사용하지 않음.
 - **대기 화면 동시 노출 억제**: 정상 대기(Idle) 상태에서는 `brand` 외 유채색이 노출되지 않도록 유지하며, 오류·임시 모드·삭제 메뉴 등 특수 이벤트가 발생했을 때만 해당하는 1색을 표시함.
 
@@ -82,14 +82,15 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
 | `bodyLarge` | `Normal` (400) | `16sp` | `24sp` | `0.25sp` | 입력 필드 텍스트, 기본 본문 |
 | `bodyMedium` | `Normal` (400) | `14sp` | `20sp` | `0.25sp` | 보조 설명(`MAC · 대상 주소:포트`), 도움말 가이드, 스낵바 메시지 |
 | `labelLarge` | `SemiBold` (600) | `14sp` | `20sp` | `0.1sp` | 핵심 CTA 버튼(`연결`, `저장`), 세그먼트 버튼, 다이얼로그 액션 |
-| `labelMedium` | `Medium` (500) | `12sp` | `16sp` | `0.4sp` | 배지·보조 태그 |
+| `labelMedium` | `Medium` (500) | `12sp` | `16sp` | `0.4sp` | 배지·보조 태그·하단 탭 이름 |
 
 - 화면·컴포넌트에서 `fontSize`나 `fontWeight`를 임의로 하드코딩하지 않고 `MaterialTheme.typography.*` 역할을 우선 참조함.
 - 표에 없는 타이포그래피 역할은 기본값을 유지하며, 필요 시 `feature/src/main/java/com/imeanttobe/wol/feature/theme/Type.kt`에 단일 원본으로 추가함.
 
 ## 아이콘
-경량 APK 유지와 시각적 일관성을 위해 외부 아이콘 라이브러리(`material-icons-extended`)를 도입하지 않고 Google 공식 Material Symbols의 `Rounded` 스타일 Vector Drawable을 직접 관리함.
-- **출처 및 라이선스**: Google Fonts [Material Symbols & Icons](https://fonts.google.com/icons) 및 공식 `google/material-design-icons` 저장소(Apache License 2.0) 에셋을 사용함.
+앱 UI 아이콘은 직접 그린 벡터와 Google Material Symbols를 Android Vector Drawable로 관리함.
+- **손그림**: [imtwol 아이콘 테이블](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/imtwol?node-id=1027-110)의 편집 가능한 24 × 24 컴포넌트를 기준으로 [아이콘 워크플로](../workflows/icon.md)를 적용함.
+- **Material Symbols 출처 및 라이선스**: Google Fonts [Material Symbols & Icons](https://fonts.google.com/icons) 및 공식 `google/material-design-icons` 저장소(Apache License 2.0) 에셋을 사용함.
 - **스타일 기준**: **`Rounded`** (`Material Symbols Rounded`, `24dp`, `Weight 400`, `Grade 0`, `Optical size 24`)을 기본 스타일로 통일함. 기본 상태는 비채움(`Fill 0`)을 사용하고, 채움이 필요한 아이콘(`ic_star` 등)에 한해 채움(`Fill 1`)을 적용함.
 - **저장 위치 및 작성 규칙**: 모든 앱 UI 아이콘은 `feature/src/main/res/drawable/ic_*.xml`에 단일 관리하며, 단색 패스(`#FF000000`)와 Compose `Icon(..., tint = ...)` 조합으로 테마 색상을 적용함. 방향성이 있는 아이콘(`ic_arrow_back`, `ic_chevron_right` 등)에는 `android:autoMirrored="true"`를 선언함.
 - **취득 방법**:
@@ -98,10 +99,9 @@ Android 기본 시스템 산세리프(`FontFamily.Default`)를 사용해 별도 
   - **Android Studio**: `:feature` 모듈의 `res/drawable`에서 `New > Vector Asset`을 실행해 공식 SVG를 Vector Drawable XML로 가져올 수 있음.
 
 ### 런처·스플래시 및 스토어 아이콘
-런처, OS 스플래시, 연결 탭 대형 연결 버튼, Google Play 등록정보는 같은 Cat 디자인을 사용함. [Figma 원본](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/Cat?node-id=1001-2&m=dev)
+런처, OS 스플래시, Google Play 등록정보는 같은 Cat 디자인을 사용함. [Figma 원본](https://www.figma.com/design/LFMLPMEDreySIKpd3W4zp4/Cat?node-id=1001-2&m=dev)
 - 일반·원형 런처 아이콘은 `:app`의 `mipmap-anydpi`에서 같은 108dp 전경·배경을 참조하며, 전경을 Android 13 이상 테마 아이콘의 단색 레이어로도 사용함.
 - OS 스플래시 아이콘(`app/src/main/res/drawable/ic_splash_icon.xml`)은 원형 배경 없이 108dp 벡터 캔버스의 중앙 2/3 안전 영역(OS 스플래시 288dp 영역 내 192dp 원형 마스크 비율과 동일)에 Cat 전경을 배치하고 `@color/imtwol_splash_icon`(라이트 `#1A1A1A`, 다크 `#FAFAF3`) tint를 적용함.
-- 연결 탭 대형 연결 버튼 아이콘(`feature/src/main/res/drawable/ic_imtwol_cat.xml`)은 같은 Cat·전원 심볼을 여백 없이 중앙 정렬해 배치하고 Compose `Icon`의 `onBrand` tint를 적용함.
 - 런처에서 전원 심볼과 고양이 눈·귀는 원형 마스크 안에 배치하고, 얼굴 윤곽과 수염은 마스크 가장자리까지 이어지게 함.
 - [Google Play 등록용 PNG](../../store/google-play/app-icon.png)는 원본 정사각형 구도로 512 × 512px로 출력함.
 
