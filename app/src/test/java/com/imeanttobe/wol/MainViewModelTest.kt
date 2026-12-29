@@ -10,6 +10,7 @@ import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.repository.AppLanguageRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
+import com.imeanttobe.wol.domain.usecase.ObserveStorageModeUseCase
 import com.imeanttobe.wol.domain.usecase.SyncAppLanguageUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,6 +52,7 @@ class MainViewModelTest {
             val viewModel =
                 MainViewModel(
                     observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+                    observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
                     syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
                 )
 
@@ -79,6 +81,48 @@ class MainViewModelTest {
         }
 
     @Test
+    fun isAdsAllowedByAppRequiresAdEnabledAndPersistentStorageMode() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val languageRepository = FakeAppLanguageRepository()
+            val viewModel =
+                MainViewModel(
+                    observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+                    observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
+                    syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
+                )
+
+            assertEquals(false, viewModel.isAdsAllowedByApp.value)
+
+            val collected = mutableListOf<Boolean>()
+            val collectJob =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    viewModel.isAdsAllowedByApp.collect { collected.add(it) }
+                }
+            advanceUntilIdle()
+            assertEquals(true, viewModel.isAdsAllowedByApp.value)
+
+            storageRepository.emitSnapshot(AppSnapshot(isAdEnabled = false))
+            advanceUntilIdle()
+            assertEquals(false, viewModel.isAdsAllowedByApp.value)
+
+            storageRepository.emitSnapshot(AppSnapshot(isAdEnabled = true))
+            advanceUntilIdle()
+            assertEquals(true, viewModel.isAdsAllowedByApp.value)
+
+            storageRepository.emitStorageMode(StorageMode.TEMPORARY)
+            advanceUntilIdle()
+            assertEquals(false, viewModel.isAdsAllowedByApp.value)
+
+            storageRepository.emitStorageMode(StorageMode.PERSISTENT)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.isAdsAllowedByApp.value)
+
+            assertEquals(listOf(false, true, false, true, false, true), collected)
+            collectJob.cancel()
+        }
+
+    @Test
     fun syncAppLanguageDelegatesToSyncUseCase() =
         runTest(mainDispatcher) {
             val storageRepository = FakeWolStorageRepository()
@@ -86,6 +130,7 @@ class MainViewModelTest {
             val viewModel =
                 MainViewModel(
                     observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
+                    observeStorageModeUseCase = ObserveStorageModeUseCase(storageRepository),
                     syncAppLanguageUseCase = SyncAppLanguageUseCase(languageRepository),
                 )
 
@@ -119,6 +164,10 @@ class MainViewModelTest {
 
         fun emitSnapshot(snapshot: AppSnapshot) {
             snapshots.value = snapshot
+        }
+
+        fun emitStorageMode(mode: StorageMode) {
+            _storageMode.value = mode
         }
 
         override suspend fun readSnapshot(): StorageReadResult = StorageReadResult.Success(snapshots.value)
