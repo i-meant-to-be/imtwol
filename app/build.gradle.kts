@@ -1,3 +1,4 @@
+import com.android.build.api.variant.BuildConfigField
 import com.imeanttobe.wol.config.BuildConfig
 
 plugins {
@@ -56,9 +57,6 @@ android {
             buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
         }
         release {
-            manifestPlaceholders["admobAppId"] = releaseAdMobAppId.get()
-            val bannerId = releaseAdMobBannerId.get().takeIf(ValidateReleaseAdMobIds.bannerIdPattern::matches).orEmpty()
-            buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"${bannerId}\"")
             optimization {
                 enable = true
             }
@@ -79,6 +77,24 @@ android {
         lintConfig = rootProject.file("lint.xml")
         abortOnError = true
         enable += "ComposeM2Api"
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.manifestPlaceholders.put(
+            "admobAppId",
+            releaseAdMobAppId.map { value ->
+                value.takeIf(ValidateReleaseAdMobIds.appIdPattern::matches).orEmpty()
+            },
+        )
+        variant.buildConfigFields?.put(
+            "ADMOB_BANNER_AD_UNIT_ID",
+            releaseAdMobBannerId.map { value ->
+                val sanitized = value.takeIf(ValidateReleaseAdMobIds.bannerIdPattern::matches).orEmpty()
+                BuildConfigField("String", "\"$sanitized\"", null)
+            },
+        )
     }
 }
 
@@ -141,16 +157,19 @@ abstract class ValidateReleaseAdMobIds : DefaultTask() {
 
     @TaskAction
     fun validate() {
-        check(appIdPattern.matches(appId.get())) {
-            "릴리스 빌드에 유효한 ADMOB_APP_ID가 필요합니다."
+        val currentAppId = appId.get()
+        check(appIdPattern.matches(currentAppId) && !currentAppId.startsWith(TEST_PUBLISHER_PREFIX)) {
+            "릴리스 빌드에 유효한 ADMOB_APP_ID가 필요합니다. Google 테스트 ID는 사용할 수 없습니다."
         }
-        check(bannerIdPattern.matches(bannerId.get())) {
-            "릴리스 빌드에 유효한 ADMOB_BANNER_AD_UNIT_ID가 필요합니다."
+        val currentBannerId = bannerId.get()
+        check(bannerIdPattern.matches(currentBannerId) && !currentBannerId.startsWith(TEST_PUBLISHER_PREFIX)) {
+            "릴리스 빌드에 유효한 ADMOB_BANNER_AD_UNIT_ID가 필요합니다. Google 테스트 ID는 사용할 수 없습니다."
         }
     }
 
     companion object {
-        private val appIdPattern = Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")
+        private const val TEST_PUBLISHER_PREFIX = "ca-app-pub-3940256099942544"
+        val appIdPattern = Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")
         val bannerIdPattern = Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")
     }
 }
