@@ -512,6 +512,7 @@ private fun ConnectContentFavoriteLightPreview() {
                 uiState =
                     ConnectUiState(
                         mode = ConnectInputMode.FAVORITE,
+                        isAdEnabled = true,
                         favorites = listOf(PreviewFavorite),
                         selectedFavoriteId = PreviewFavorite.id,
                     ),
@@ -532,6 +533,7 @@ private fun ConnectContentFavoriteDarkPreview() {
                 uiState =
                     ConnectUiState(
                         mode = ConnectInputMode.FAVORITE,
+                        isAdEnabled = true,
                         favorites = listOf(PreviewFavorite),
                         selectedFavoriteId = PreviewFavorite.id,
                     ),

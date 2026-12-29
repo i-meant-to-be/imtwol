@@ -21,7 +21,7 @@ data class ConnectUiState(
     val inputErrors: WolInputErrors = WolInputErrors(),
     val isSending: Boolean = false,
     val isTemporaryMode: Boolean = false,
-    val isAdEnabled: Boolean = true,
+    val isAdEnabled: Boolean = false,
 ) {
     val hasFavorites: Boolean
         get() = favorites.isNotEmpty()

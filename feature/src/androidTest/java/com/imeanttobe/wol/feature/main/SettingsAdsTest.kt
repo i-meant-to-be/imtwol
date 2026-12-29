@@ -26,7 +26,7 @@ class SettingsAdsTest {
 
     @Test
     fun toggleWaitsForConfirmationAndKeepAdsLeavesItOn() {
-        val state = mutableStateOf(SettingsUiState())
+        val state = mutableStateOf(SettingsUiState(isAdEnabled = true))
         compose.setContent {
             ImtwolTheme {
                 SettingsContent(
@@ -74,7 +74,7 @@ class SettingsAdsTest {
 
     @Test
     fun privacyOptionRequiresAdsAndPersistentStorageAndCallsAction() {
-        val state = mutableStateOf(SettingsUiState())
+        val state = mutableStateOf(SettingsUiState(isAdEnabled = true))
         val required = mutableStateOf(false)
         var clicks = 0
         compose.setContent {
@@ -98,7 +98,7 @@ class SettingsAdsTest {
             state.value = state.value.copy(isAdEnabled = false)
         }
         privacy.assertDoesNotExist()
-        compose.runOnIdle { state.value = SettingsUiState(isTemporaryMode = true) }
+        compose.runOnIdle { state.value = SettingsUiState(isTemporaryMode = true, isAdEnabled = true) }
         privacy.assertDoesNotExist()
         compose.onNodeWithText(text(R.string.settings_ads_title)).assertIsNotEnabled()
     }

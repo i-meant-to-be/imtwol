@@ -30,7 +30,7 @@ data class SettingsUiState(
     val isExportingFavorites: Boolean = false,
     val isImportingFavorites: Boolean = false,
     val activeDialog: SettingsDialog? = null,
-    val isAdEnabled: Boolean = true,
+    val isAdEnabled: Boolean = false,
 ) {
     val canModifyStorage: Boolean
         get() = !isTemporaryMode
