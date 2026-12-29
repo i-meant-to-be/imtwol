@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +25,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.imeanttobe.wol.ad.AdMobBanner
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.splash.SplashContent
 import com.imeanttobe.wol.feature.splash.SplashEffect
@@ -38,6 +40,16 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val splashViewModel: SplashViewModel by viewModels()
     private var splashExitAnimator: ObjectAnimator? = null
+
+    private val adBannerContent: @Composable (Boolean) -> Unit by lazy {
+        val app = application as ImtwolApplication
+        // #61에서 릴리스의 광고 허용 여부를 UMP 동의 상태에 연결한다.
+        if (BuildConfig.DEBUG && !app.adsDisabledForInstrumentation) {
+            { isImeVisible -> AdMobBanner(isImeVisible, app.adMobInitializer) }
+        } else {
+            {}
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -87,6 +99,7 @@ class MainActivity : AppCompatActivity() {
                 when {
                     splashUiState.isReadyForMain -> {
                         ImtwolNavDisplay(
+                            adBannerContent = adBannerContent,
                             initialSnackbarMessage = pendingStartupSnackbarMessage,
                             onInitialSnackbarConsumed = { pendingStartupSnackbarMessage = null },
                         )
