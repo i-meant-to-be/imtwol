@@ -836,6 +836,7 @@ private fun SettingsContentLightPreview() {
                     appLanguage = AppLanguage.SYSTEM,
                     favoriteCount = 4,
                     historyCount = 12,
+                    isAdEnabled = true,
                 ),
             appVersionName = "1.0",
             onIntent = {},

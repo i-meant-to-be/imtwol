@@ -29,12 +29,16 @@ import com.imeanttobe.wol.domain.usecase.UpdateFavoriteSortOrderUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateThemeModeUseCase
 import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,7 +46,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.time.DayOfWeek
+import java.util.concurrent.atomic.AtomicInteger
 
 class WolStorageRepositoryImplTest {
     @get:Rule
@@ -347,6 +353,84 @@ class WolStorageRepositoryImplTest {
                     resetResult is StorageWriteResult.Failure &&
                         resetResult.error is StorageWriteError.StorageIoFailure,
                 )
+            } finally {
+                job.cancelAndJoin()
+            }
+        }
+
+    @Test
+    fun activeCollectorPreservesSnapshotWithAdsOffOnIoExceptionAndRecoversOnNextNormalRead() =
+        runBlocking {
+            val snapshotFile = File(tempFolder.newFolder("datastore-transient-io"), "wol_snapshot.json")
+            val job = SupervisorJob()
+            try {
+                val favorite =
+                    Favorite(
+                        id = "fav-1",
+                        target =
+                            WolTarget(
+                                macAddress = "AA:BB:CC:DD:EE:FF",
+                                host = TargetHost.Broadcast,
+                                port = 9,
+                            ),
+                        alias = "Desktop",
+                        createdAtEpochMillis = 1_000L,
+                    )
+                val initialSnapshot =
+                    AppSnapshot(
+                        favorites = listOf(favorite),
+                        selectedFavoriteId = favorite.id,
+                        themeMode = ThemeMode.DARK,
+                        isAdEnabled = true,
+                    )
+                val dataSource =
+                    WolSnapshotLocalDataSource.create(
+                        snapshotFile = snapshotFile,
+                        scope = CoroutineScope(job + Dispatchers.IO),
+                        ioDispatcher = Dispatchers.IO,
+                    )
+                dataSource.update { initialSnapshot.toLocal() }
+
+                val subscriptionCount = AtomicInteger(0)
+                val repo =
+                    WolStorageRepositoryImpl(
+                        localDataSource = dataSource,
+                        snapshotDataProvider = {
+                            flow {
+                                val attempt = subscriptionCount.incrementAndGet()
+                                if (attempt == 1) {
+                                    emit(initialSnapshot.toLocal())
+                                    throw IOException("transient read failure")
+                                } else {
+                                    emit(dataSource.read())
+                                }
+                            }
+                        },
+                    )
+
+                val received = mutableListOf<AppSnapshot>()
+                val fallbackDone = CompletableDeferred<Unit>()
+                val recoveryDone = CompletableDeferred<Unit>()
+                val collectorJob =
+                    launch(Dispatchers.IO) {
+                        repo.appSnapshot.collect { snapshot ->
+                            received += snapshot
+                            when (received.size) {
+                                2 -> fallbackDone.complete(Unit)
+                                3 -> recoveryDone.complete(Unit)
+                            }
+                        }
+                    }
+
+                withTimeout(5_000L) { fallbackDone.await() }
+                assertEquals(initialSnapshot, received[0])
+                assertEquals(initialSnapshot.copy(isAdEnabled = false), received[1])
+
+                assertEquals(StorageReadResult.Success(initialSnapshot), repo.readSnapshot())
+                withTimeout(5_000L) { recoveryDone.await() }
+                assertEquals(initialSnapshot, received[2])
+
+                collectorJob.cancelAndJoin()
             } finally {
                 job.cancelAndJoin()
             }
