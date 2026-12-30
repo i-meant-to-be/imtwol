@@ -1,7 +1,9 @@
 package com.imeanttobe.wol.data.network
 
+import com.imeanttobe.wol.domain.model.isLocalIpv4Bytes
 import java.net.Inet4Address
 import java.net.InetAddress
+import com.imeanttobe.wol.domain.model.parseIpv4AddressBytes as parseDomainIpv4AddressBytes
 
 data class Ipv4Prefix(
     val addressBytes: ByteArray,
@@ -25,19 +27,12 @@ object SubnetBroadcastCalculator {
     private const val IPV4_BIT_WIDTH = 32
     private const val MIN_BROADCAST_PREFIX = 1
     private const val MAX_BROADCAST_PREFIX = 30
-    private const val MAX_OCTET_TEXT_LENGTH = 3
     private const val OCTET_MASK = 0xFF
     private const val MAX_OCTET_VALUE = 255
     private const val LAST_OCTET_INDEX = 3
     private const val SHIFT_OCTET_0 = 24
     private const val SHIFT_OCTET_1 = 16
     private const val SHIFT_OCTET_2 = 8
-    private const val PRIVATE_CLASS_A_PREFIX = 10
-    private const val PRIVATE_CLASS_B_FIRST = 172
-    private const val PRIVATE_CLASS_B_SECOND_MIN = 16
-    private const val PRIVATE_CLASS_B_SECOND_MAX = 31
-    private const val PRIVATE_CLASS_C_FIRST = 192
-    private const val PRIVATE_CLASS_C_SECOND = 168
     private const val LINK_LOCAL_FIRST = 169
     private const val LINK_LOCAL_SECOND = 254
     private const val LOOPBACK_PREFIX = 127
@@ -78,26 +73,7 @@ object SubnetBroadcastCalculator {
         return globalBroadcastAddress()
     }
 
-    fun parseIpv4AddressBytes(address: String): ByteArray? {
-        val trimmed = address.trim()
-        val parts = trimmed.split('.')
-        if (parts.size != IPV4_BYTE_LENGTH) return null
-
-        val result = ByteArray(IPV4_BYTE_LENGTH)
-        for (index in parts.indices) {
-            val octet = parseIpv4Octet(parts[index]) ?: return null
-            result[index] = octet.toByte()
-        }
-        return result
-    }
-
-    private fun parseIpv4Octet(part: String): Int? {
-        if (part.isEmpty() || part.length > MAX_OCTET_TEXT_LENGTH) return null
-        if (part.length > 1 && part[0] == '0') return null
-        if (!part.all { it in '0'..'9' }) return null
-        val octet = part.toIntOrNull() ?: return null
-        return octet.takeIf { it in 0..MAX_OCTET_VALUE }
-    }
+    fun parseIpv4AddressBytes(address: String): ByteArray? = parseDomainIpv4AddressBytes(address)
 
     fun isLocalBroadcastIpv4(address: String): Boolean {
         val bytes = parseIpv4AddressBytes(address) ?: return false
@@ -106,13 +82,8 @@ object SubnetBroadcastCalculator {
 
     fun isLocalBroadcastIpv4(bytes: ByteArray): Boolean {
         if (bytes.size != IPV4_BYTE_LENGTH) return false
-        if (isGlobalBroadcast(bytes)) return true
-        val b3 = bytes[LAST_OCTET_INDEX].toInt() and OCTET_MASK
-        if (b3 != MAX_OCTET_VALUE) return false
-
-        val b0 = bytes[0].toInt() and OCTET_MASK
-        val b1 = bytes[1].toInt() and OCTET_MASK
-        return isPrivateOrLinkLocalIpv4(b0, b1)
+        val lastOctet = bytes[LAST_OCTET_INDEX].toInt() and OCTET_MASK
+        return lastOctet == MAX_OCTET_VALUE && isLocalIpv4Bytes(bytes)
     }
 
     fun isLocalIpv4(address: String): Boolean {
@@ -120,25 +91,7 @@ object SubnetBroadcastCalculator {
         return isLocalIpv4(bytes)
     }
 
-    fun isLocalIpv4(bytes: ByteArray): Boolean {
-        if (bytes.size != IPV4_BYTE_LENGTH) return false
-        if (isGlobalBroadcast(bytes)) return true
-        val b0 = bytes[0].toInt() and OCTET_MASK
-        val b1 = bytes[1].toInt() and OCTET_MASK
-        return isPrivateOrLinkLocalIpv4(b0, b1)
-    }
-
-    private fun isGlobalBroadcast(bytes: ByteArray): Boolean =
-        bytes.all { (it.toInt() and OCTET_MASK) == MAX_OCTET_VALUE }
-
-    private fun isPrivateOrLinkLocalIpv4(
-        b0: Int,
-        b1: Int,
-    ): Boolean =
-        b0 == PRIVATE_CLASS_A_PREFIX ||
-            (b0 == PRIVATE_CLASS_B_FIRST && b1 in PRIVATE_CLASS_B_SECOND_MIN..PRIVATE_CLASS_B_SECOND_MAX) ||
-            (b0 == PRIVATE_CLASS_C_FIRST && b1 == PRIVATE_CLASS_C_SECOND) ||
-            (b0 == LINK_LOCAL_FIRST && b1 == LINK_LOCAL_SECOND)
+    fun isLocalIpv4(bytes: ByteArray): Boolean = isLocalIpv4Bytes(bytes)
 
     fun isUsableBroadcastAddress(address: InetAddress?): Boolean {
         if (address !is Inet4Address) return false
