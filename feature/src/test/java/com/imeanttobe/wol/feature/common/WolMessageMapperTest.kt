@@ -10,6 +10,7 @@ import com.imeanttobe.wol.domain.model.FavoriteTransferError
 import com.imeanttobe.wol.domain.model.HostValidationError
 import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
+import com.imeanttobe.wol.domain.model.ScheduleValidationError
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.TemporaryFallbackReason
 import com.imeanttobe.wol.domain.model.ThemeMode
@@ -41,6 +42,18 @@ class WolMessageMapperTest {
         assertEquals(
             UiText.StringResource(R.string.error_port_out_of_range),
             WolMessageMapper.toMessage(PortValidationError.OUT_OF_RANGE),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_schedule_empty_days),
+            WolMessageMapper.toMessage(ScheduleValidationError.EMPTY_DAYS_OF_WEEK),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_schedule_invalid_time),
+            WolMessageMapper.toMessage(ScheduleValidationError.INVALID_HOUR),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.error_schedule_invalid_time),
+            WolMessageMapper.toMessage(ScheduleValidationError.INVALID_MINUTE),
         )
     }
 

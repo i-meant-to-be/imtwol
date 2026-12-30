@@ -206,6 +206,7 @@ class ImtwolColorSchemeTest {
                     "warning/background" to (colors.warning to colors.background),
                     "warning/surface" to (colors.warning to colors.surface),
                     "warning/surfaceElevated" to (colors.warning to colors.surfaceElevated),
+                    "warning/warningSurface" to (colors.warning to colors.warningSurface),
                     "onWarning/warning" to (colors.onWarning to colors.warning),
                     "onWarningSurface/warningSurface" to (colors.onWarningSurface to colors.warningSurface),
                     "error/background" to (colors.error to colors.background),
