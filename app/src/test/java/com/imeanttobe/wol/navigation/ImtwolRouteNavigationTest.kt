@@ -50,6 +50,24 @@ class ImtwolRouteNavigationTest {
     }
 
     @Test
+    fun clearToMainRemovesStackedEntriesAndKeepsMainRoot() {
+        val backStack =
+            mutableListOf<NavKey>(
+                ImtwolRoute.Main,
+                ImtwolRoute.FavoriteAdd(favoriteId = null),
+                ImtwolRoute.FavoriteAdd(favoriteId = "fav-1"),
+            )
+
+        backStack.clearToMain()
+
+        assertEquals(listOf<NavKey>(ImtwolRoute.Main), backStack)
+
+        backStack.clearToMain()
+
+        assertEquals(listOf<NavKey>(ImtwolRoute.Main), backStack)
+    }
+
+    @Test
     fun routesDeclareStableExplicitSerialNames() {
         assertEquals(
             "main",

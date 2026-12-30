@@ -44,3 +44,10 @@ internal fun MutableList<NavKey>.navigateBack(): Boolean {
     removeAt(lastIndex)
     return true
 }
+
+internal fun MutableList<NavKey>.clearToMain() {
+    if (size == 1 && firstOrNull() == ImtwolRoute.Main) return
+
+    clear()
+    add(ImtwolRoute.Main)
+}

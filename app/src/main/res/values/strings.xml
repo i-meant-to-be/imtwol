@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">imtwol</string>
+
+    <string name="notification_channel_schedule_result_name">Scheduled wake results</string>
+    <string name="notification_channel_schedule_result_description">Notifies you when a scheduled Wake-on-LAN packet succeeds or fails.</string>
+    <string name="notification_schedule_result_success_title">Scheduled wake sent: %1$s</string>
+    <string name="notification_schedule_result_failure_title">Scheduled wake failed: %1$s</string>
 </resources>

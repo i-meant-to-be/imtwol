@@ -2,6 +2,7 @@ package com.imeanttobe.wol
 
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -38,24 +39,32 @@ import com.imeanttobe.wol.feature.splash.SplashViewModel
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 import com.imeanttobe.wol.feature.theme.isDarkTheme
 import com.imeanttobe.wol.navigation.ImtwolNavDisplay
+import com.imeanttobe.wol.notification.ScheduledWolNotificationContract
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val splashViewModel: SplashViewModel by viewModels()
+    private var pendingOpenRecentHistory by mutableStateOf(false)
     private var splashExitAnimator: ObjectAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         val splashUiStateFlow = splashViewModel.uiState
         splashScreen.setKeepOnScreenCondition {
             splashUiStateFlow.value.isLoading
         }
         configureSplashExitAnimation(splashScreen)
         viewModel.syncAppLanguage()
+        pendingOpenRecentHistory =
+            savedInstanceState?.getBoolean(
+                KEY_PENDING_OPEN_RECENT_HISTORY,
+                false,
+            ) ?: ScheduledWolNotificationContract.shouldOpenRecentHistory(intent)
         setContent {
             MainActivityContent(app = application as ImtwolApplication)
         }
@@ -129,6 +138,8 @@ class MainActivity : AppCompatActivity() {
                         },
                         initialSnackbarMessage = pendingStartupSnackbarMessage,
                         onInitialSnackbarConsumed = { pendingStartupSnackbarMessage = null },
+                        shouldOpenRecentHistory = pendingOpenRecentHistory,
+                        onOpenRecentHistoryConsumed = { pendingOpenRecentHistory = false },
                     )
                 }
 
@@ -150,6 +161,7 @@ class MainActivity : AppCompatActivity() {
     override fun onLocalesChanged(locales: LocaleListCompat) {
         super.onLocalesChanged(locales)
         viewModel.syncAppLanguage()
+        (application as ImtwolApplication).ensureNotificationChannel()
     }
 
     override fun onDestroy() {
@@ -221,8 +233,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_PENDING_OPEN_RECENT_HISTORY, pendingOpenRecentHistory)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+
+        if (ScheduledWolNotificationContract.shouldOpenRecentHistory(intent)) pendingOpenRecentHistory = true
+    }
+
     private companion object {
         const val SPLASH_EXIT_FADE_DURATION_MILLIS = 220L
+        const val KEY_PENDING_OPEN_RECENT_HISTORY = "pending_open_recent_history"
         val DEFAULT_LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         val DEFAULT_DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }

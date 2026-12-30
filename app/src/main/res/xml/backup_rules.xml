@@ -7,4 +7,5 @@
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="imtwol_scheduled_alarms.xml" />
+    <exclude domain="sharedpref" path="imtwol_app_locale_fallback.xml" />
 </full-backup-content>

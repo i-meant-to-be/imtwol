@@ -3,7 +3,7 @@
 
 ## 모듈 구성 및 책임
 앱의 기능 범위가 명확하고 추가 화면 확장 가능성이 낮으므로 기능 계층을 여러 모듈로 쪼개지 않고 단일 `:feature` 모듈로 운영하는 실용적 멀티 모듈 구조를 `목표`로 함.
-- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션과 예약 권한·리시버의 매니페스트 등록을 소유함. (`목표`: 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결.) Google AdMob·UMP SDK, 동의 흐름, 광고 초기화·배너 및 상태/콜백 주입을 소유함.
+- **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션, 예약 권한·리시버 매니페스트 등록, 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결을 소유함. Google AdMob·UMP SDK, 동의 흐름, 광고 초기화·배너 및 상태/콜백 주입을 소유함.
 - **`:feature`**: 단일 기능 모듈로 [스플래시](../screens/splash.md), [메인](../screens/main.md), [즐겨찾기 추가](../screens/favorite-add.md) 등 모든 화면의 MVI(`Contract`, `ViewModel`), Compose `Screen`·`Content`, 전용 UI 컴포넌트와 테마를 소유함. 광고 영역과 옵션은 `:app`이 전달하는 슬롯과 콜백으로 구성함.
 - **`:domain`**: 순수 Kotlin(JVM) 모듈임. 도메인 모델, MAC 정규화·포트 및 주소 검증 규칙, Repository 인터페이스, UseCase, UI와 무관한 도메인 결과·오류 모델을 소유함. (`목표`: 즐겨찾기 예약 모델·다음 실행 시각 계산기·스케줄러/알림 포트 인터페이스·예약 실행 및 재동기화 UseCase.)
 - **`:data`**: 외부 통신 및 로컬 데이터 접근 구현을 소유함. UDP 매직 패킷 송신 데이터 소스, 네트워크 연결 상태 조회, Typed `DataStore<T>`(JSON `Serializer`) 로컬 저장소 및 `:domain`의 Repository 구현체를 담당함. (`목표`: `AlarmManager` 기반 스케줄러 구현, 알람·재동기화 리시버, 스냅샷·JSON 백업 v2 예약 필드.)
@@ -47,19 +47,19 @@ imtwol/
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── res/
-│       │   ├── drawable/                # 적응형 런처 레이어 및 단색 OS 스플래시 아이콘(`ic_splash_icon.xml`)
+│       │   ├── drawable/                # 적응형 런처 레이어, 단색 OS 스플래시 아이콘(`ic_splash_icon.xml`) 및 알림 아이콘(`ic_notification_wol.xml`)
 │       │   ├── values/                  # 기본(영어) 문자열·색상·테마(`Theme.Imtwol`, `Theme.Imtwol.Starting`) 리소스
 │       │   ├── values-night/            # 다크 모드 테마 및 스플래시 아이콘 색상 리소스
 │       │   ├── values-ko/               # 한국어 문자열 리소스
 │       │   └── xml/locales_config.xml   # OS 앱별 언어 지원 목록(en, ko)
 │       └── java/com/imeanttobe/wol/
 │           ├── ImtwolApplication.kt
-│           ├── MainActivity.kt          # 목표: singleTop·onNewIntent로 알림 탭 시 기록 탭(최근 기록 뷰) 전환
+│           ├── MainActivity.kt          # singleTop·onNewIntent로 알림 탭 시 기록 탭(최근 기록 뷰) 전환
 │           ├── MainViewModel.kt
 │           ├── navigation/              # 최상위 화면 라우팅 연결 (ImtwolRoute, ImtwolNavDisplay)
-│           ├── notification/            # 목표: wol_schedule_result 단일 채널·ScheduleNotificationGateway 구현
+│           ├── notification/            # wol_schedule_result 단일 채널·ScheduleNotificationGateway 구현
 │           ├── ad/                      # AdMob 지연 초기화·적응형 배너 및 UMP 동의 관리자
-│           └── di/                      # 목표: 모듈 간 의존성 바인딩 조립
+│           └── di/                      # 모듈 간 의존성 바인딩 조립 (NotificationModule)
 ├── feature/                             # 모든 화면 UI 및 MVI 관리 단일 기능 모듈
 │   └── src/main/
 │       ├── res/
@@ -117,7 +117,7 @@ imtwol/
   - 기존 UseCase별 동기화 계약은 `AddFavoriteUseCase`(입력 `schedule`로 덮어쓰고 OFF 저장 시 기존 예약 해제 + 알람 동기화), `PromoteHistoryToFavoriteUseCase`·`SendWakeOnLanUseCase(saveToFavorite = true)`(기존 `schedule` 보존), `UpdateFavoriteUseCase`(변경 반영 + 알람 동기화), `DeleteFavoriteUseCase`(해당 알람 해제), `RestoreFavoriteUseCase`(원본 `schedule` 복원 + 활성·권한 허용 시 재등록), `ResetStorageUseCase`(등록된 모든 알람 일괄 해제)로 분리함.
 - **`:data` 알람 스케줄러·리시버**: `FavoriteScheduleScheduler` 구현체는 API 31+에서 `canScheduleExactAlarms()`를 확인(API 30은 별도 권한 없이 허용)하고 `AlarmManager.setExactAndAllowWhileIdle`만 사용함(부정확 알람 폴백 없음). `PendingIntent`는 `favorite.id`별 고유 `Intent` 식별자(또는 경량 레지스트리에 기록한 안정적 요청 코드)를 사용해 `hashCode()` 충돌을 방지하고, 메인 DataStore 손상(`CorruptionException`) 시에도 API 30–33에서 `초기화 후 시작`이 가능하도록 메인 스냅샷 밖 `SharedPreferences` 등 경량 레지스트리에 활성 알람 ID/요청 코드 집합을 함께 유지함(API 34+는 `AlarmManager.cancelAll()` 병행). `ScheduledWolAlarmReceiver`와 `ScheduleResyncReceiver`는 `@AndroidEntryPoint`와 `goAsync()`(짧은 타임아웃 코루틴)를 사용하고 `finally` 블록에서 `pendingResult.finish()`를 보장함.
 - **`:data` JSON 백업 v2**: `FavoriteBackupJsonCodec`은 `CURRENT_SCHEMA_VERSION = 2`, `MIN_SUPPORTED_SCHEMA_VERSION = 1`로 확장해 `v1` 파일을 예약 미설정으로 하위 호환 지원하고 구버전 앱에서는 `v2`를 `UnsupportedSchemaVersion`으로 차단함. `v2`에서 `schedule` 누락 또는 `null`은 예약 미설정(`null`)으로 해석하며, `daysOfWeek`는 ISO `DayOfWeek` 문자열 배열(예: `["MONDAY", "WEDNESDAY"]`)로 직렬화함. `schedule` 필드의 형식·범위 오류(`hour` 0~23 외, `minute` 0~59 외, 미상 요일, 활성 상태 빈 요일 등)는 해당 즐겨찾기 항목 전체를 오류로 건너뜀 처리하고, 정상 파싱된 예약은 `BackupFavoriteEntry.Parsed`의 선택 필드로 전달해 시각·요일을 유지한 채 `enabled = false`로 저장함.
-- **`:app` 매니페스트·알림·딥링크**: `AndroidManifest.xml`에 `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS` 권한과 `ScheduledWolAlarmReceiver`(`android:exported="false"`), `ScheduleResyncReceiver`(`android:exported="false"`, 보호된 시스템 브로드캐스트 인텐트 필터: `android.intent.action.BOOT_COMPLETED`, `android.intent.action.TIME_SET`, `android.intent.action.TIMEZONE_CHANGED`, `android.intent.action.MY_PACKAGE_REPLACED`, `android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)를 선언함. `ScheduleNotificationGateway` 구현체는 앱 시작 또는 알림 발송 전 단일 채널(`wol_schedule_result`, `IMPORTANCE_DEFAULT`)을 멱등 생성하고, `favorite.id`별 충돌 없는 알림 ID와 `:feature` 다국어 문자열 리소스를 사용하며 `POST_NOTIFICATIONS` 미허용 시 무음 생략함. 알림 탭 인텐트는 `MainActivity`(`launchMode="singleTop"`)의 cold-start(`intent`)와 warm-start(`onNewIntent`) 모두에서 처리해 `FavoriteAddScreen` 등 상위 백스택을 정리하고 메인 `기록` 탭(`최근 기록` 뷰)으로 전환함.
+- **`:app` 매니페스트·알림·딥링크**: `AndroidManifest.xml`에 `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS` 권한과 `ScheduledWolAlarmReceiver`(`android:exported="false"`), `ScheduleResyncReceiver`(`android:exported="false"`, 보호된 시스템 브로드캐스트 인텐트 필터: `android.intent.action.BOOT_COMPLETED`, `android.intent.action.TIME_SET`, `android.intent.action.TIMEZONE_CHANGED`, `android.intent.action.MY_PACKAGE_REPLACED`, `android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`)를 선언함. `ScheduleNotificationGateway` 구현체는 앱 시작 또는 알림 발송 전 단일 채널(`wol_schedule_result`, `IMPORTANCE_DEFAULT`)을 멱등 생성하고, `favorite.id`별 `(tag, id)` 알림 식별자와 `:app`·`:feature`(`WolMessageMapper`) 다국어 문자열 리소스를 사용하며 `POST_NOTIFICATIONS` 미허용 시 무음 생략함. 알림 탭 인텐트는 `MainActivity`(`launchMode="singleTop"`)의 cold-start(`intent`)와 warm-start(`onNewIntent`) 모두에서 처리해 `FavoriteAddScreen` 등 상위 백스택을 정리하고 메인 `기록` 탭(`최근 기록` 뷰)으로 전환함.
 
 ## 광고 및 동의 SDK 격리 계약
 광고 설정과 슬롯을 제공하며 Google AdMob과 Google UMP SDK를 `:app`에 격리함. 정책과 화면 동작은 [기능 정책서](../wiki.md)와 [메인 화면](../screens/main.md)을 따름.
