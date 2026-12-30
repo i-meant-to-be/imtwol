@@ -2,6 +2,7 @@ package com.imeanttobe.wol.data.repository
 
 import com.imeanttobe.wol.data.locale.AppLocaleGateway
 import com.imeanttobe.wol.data.locale.parseAppLanguage
+import com.imeanttobe.wol.data.locale.resolveEffectiveApplicationLanguageTags
 import com.imeanttobe.wol.data.locale.toLanguageTag
 import com.imeanttobe.wol.domain.model.AppLanguage
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +30,42 @@ class AppLanguageRepositoryImplTest {
         assertEquals("", AppLanguage.SYSTEM.toLanguageTag())
         assertEquals("ko", AppLanguage.KOREAN.toLanguageTag())
         assertEquals("en", AppLanguage.ENGLISH.toLanguageTag())
+    }
+
+    @Test
+    fun resolveEffectiveApplicationLanguageTagsUsesFallbackOnlyBelowApi33WhenLiveTagsAreBlank() {
+        assertEquals(
+            "",
+            resolveEffectiveApplicationLanguageTags(
+                sdkInt = 33,
+                liveAppCompatTags = "",
+                persistedFallbackTags = "ko",
+            ),
+        )
+        assertEquals(
+            "en",
+            resolveEffectiveApplicationLanguageTags(
+                sdkInt = 33,
+                liveAppCompatTags = "en",
+                persistedFallbackTags = "ko",
+            ),
+        )
+        assertEquals(
+            "ko",
+            resolveEffectiveApplicationLanguageTags(
+                sdkInt = 30,
+                liveAppCompatTags = "",
+                persistedFallbackTags = "ko",
+            ),
+        )
+        assertEquals(
+            "en",
+            resolveEffectiveApplicationLanguageTags(
+                sdkInt = 32,
+                liveAppCompatTags = "en",
+                persistedFallbackTags = "ko",
+            ),
+        )
     }
 
     @Test
