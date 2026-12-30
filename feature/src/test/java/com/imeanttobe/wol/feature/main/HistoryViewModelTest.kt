@@ -17,6 +17,7 @@ import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.repository.FavoriteScheduleScheduler
 import com.imeanttobe.wol.domain.repository.WolPacketRepository
 import com.imeanttobe.wol.domain.repository.WolStorageRepository
+import com.imeanttobe.wol.domain.usecase.CanScheduleExactAlarmsUseCase
 import com.imeanttobe.wol.domain.usecase.DeleteFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.DeleteHistoryUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
@@ -25,6 +26,7 @@ import com.imeanttobe.wol.domain.usecase.PromoteHistoryToFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.RestoreFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.RestoreHistoryUseCase
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
+import com.imeanttobe.wol.domain.usecase.SyncFavoriteSchedulesUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateFavoriteSortOrderUseCase
 import com.imeanttobe.wol.domain.validator.WolTargetValidator
 import com.imeanttobe.wol.feature.R
@@ -678,9 +680,45 @@ class HistoryViewModelTest {
             effectJob.cancel()
         }
 
+    @Test
+    fun refreshExactAlarmPermissionUpdatesStateAndResyncsOnlyInPersistentMode() =
+        runTest(mainDispatcher) {
+            val storageRepository = FakeWolStorageRepository()
+            val scheduler = FakeFavoriteScheduleScheduler(exactAlarmsAllowed = true)
+            val viewModel = createViewModel(storageRepository = storageRepository, scheduler = scheduler)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.canScheduleExactAlarms)
+
+            scheduler.exactAlarmsAllowed = false
+            viewModel.onIntent(HistoryIntent.RefreshExactAlarmPermission)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.canScheduleExactAlarms)
+            assertEquals(0, scheduler.syncAllCount)
+
+            scheduler.exactAlarmsAllowed = true
+            viewModel.onIntent(HistoryIntent.RefreshExactAlarmPermission)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.canScheduleExactAlarms)
+            assertEquals(1, scheduler.syncAllCount)
+
+            val tempStorage = FakeWolStorageRepository(initialMode = StorageMode.TEMPORARY)
+            val tempScheduler = FakeFavoriteScheduleScheduler(exactAlarmsAllowed = false)
+            val tempViewModel = createViewModel(storageRepository = tempStorage, scheduler = tempScheduler)
+            advanceUntilIdle()
+            assertFalse(tempViewModel.uiState.value.canScheduleExactAlarms)
+
+            tempScheduler.exactAlarmsAllowed = true
+            tempViewModel.onIntent(HistoryIntent.RefreshExactAlarmPermission)
+            advanceUntilIdle()
+            assertTrue(tempViewModel.uiState.value.canScheduleExactAlarms)
+            assertEquals(0, tempScheduler.syncAllCount)
+        }
+
     private fun createViewModel(
         storageRepository: FakeWolStorageRepository,
         packetRepository: FakeWolPacketRepository = FakeWolPacketRepository(),
+        scheduler: FakeFavoriteScheduleScheduler = FakeFavoriteScheduleScheduler(),
     ): HistoryViewModel =
         HistoryViewModel(
             observeAppSnapshotUseCase = ObserveAppSnapshotUseCase(storageRepository),
@@ -692,21 +730,34 @@ class HistoryViewModelTest {
                     validator = WolTargetValidator(),
                 ),
             updateFavoriteSortOrderUseCase = UpdateFavoriteSortOrderUseCase(storageRepository),
-            deleteFavoriteUseCase = DeleteFavoriteUseCase(storageRepository, NoOpFavoriteScheduleScheduler),
-            restoreFavoriteUseCase = RestoreFavoriteUseCase(storageRepository, NoOpFavoriteScheduleScheduler),
+            deleteFavoriteUseCase = DeleteFavoriteUseCase(storageRepository, scheduler),
+            restoreFavoriteUseCase = RestoreFavoriteUseCase(storageRepository, scheduler),
             promoteHistoryToFavoriteUseCase = PromoteHistoryToFavoriteUseCase(storageRepository),
             deleteHistoryUseCase = DeleteHistoryUseCase(storageRepository),
             restoreHistoryUseCase = RestoreHistoryUseCase(storageRepository),
+            canScheduleExactAlarmsUseCase = CanScheduleExactAlarmsUseCase(scheduler),
+            syncFavoriteSchedulesUseCase =
+                SyncFavoriteSchedulesUseCase(
+                    storageRepository = storageRepository,
+                    scheduleScheduler = scheduler,
+                ),
         )
 
-    private object NoOpFavoriteScheduleScheduler : FavoriteScheduleScheduler {
-        override fun canScheduleExactAlarms(): Boolean = false
+    private class FakeFavoriteScheduleScheduler(
+        var exactAlarmsAllowed: Boolean = true,
+    ) : FavoriteScheduleScheduler {
+        var syncAllCount: Int = 0
+            private set
+
+        override fun canScheduleExactAlarms(): Boolean = exactAlarmsAllowed
 
         override suspend fun schedule(favorite: Favorite) = Unit
 
         override suspend fun cancel(favoriteId: String) = Unit
 
-        override suspend fun syncAll(favorites: List<Favorite>) = Unit
+        override suspend fun syncAll(favorites: List<Favorite>) {
+            syncAllCount += 1
+        }
 
         override suspend fun cancelAll() = Unit
     }
