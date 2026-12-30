@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -19,12 +20,15 @@ import androidx.navigation3.ui.NavDisplay
 import com.imeanttobe.wol.BuildConfig
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.favoriteadd.FavoriteAddScreen
+import com.imeanttobe.wol.feature.main.HistorySegment
 import com.imeanttobe.wol.feature.main.MainScreen
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 
 @Composable
 fun ImtwolNavDisplay(
     modifier: Modifier = Modifier,
+    shouldOpenRecentHistory: Boolean = false,
+    onOpenRecentHistoryConsumed: () -> Unit = {},
     initialSnackbarMessage: UiText? = null,
     onInitialSnackbarConsumed: () -> Unit = {},
     adBannerContent: @Composable (Boolean) -> Unit = {},
@@ -37,14 +41,23 @@ fun ImtwolNavDisplay(
             ImtwolRoute.Main,
         )
     var pendingMainSnackbarMessage by remember { mutableStateOf(initialSnackbarMessage) }
-    var pendingFocusHistoryFavorites by remember { mutableStateOf(false) }
+    var pendingHistoryFocusSegment by rememberSaveable { mutableStateOf<HistorySegment?>(null) }
     val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
+    val currentOnOpenRecentHistoryConsumed by rememberUpdatedState(onOpenRecentHistoryConsumed)
     val layoutDirection = LocalLayoutDirection.current
 
     LaunchedEffect(initialSnackbarMessage) {
         if (initialSnackbarMessage != null) {
             pendingMainSnackbarMessage = initialSnackbarMessage
             currentOnInitialSnackbarConsumed()
+        }
+    }
+
+    LaunchedEffect(shouldOpenRecentHistory) {
+        if (shouldOpenRecentHistory) {
+            backStack.clearToMain()
+            pendingHistoryFocusSegment = HistorySegment.RECENT_HISTORIES
+            currentOnOpenRecentHistoryConsumed()
         }
     }
 
@@ -73,8 +86,8 @@ fun ImtwolNavDisplay(
                         adBannerContent = adBannerContent,
                         isAdPrivacyOptionsRequired = isAdPrivacyOptionsRequired,
                         onClickAdPrivacyOptions = onClickAdPrivacyOptions,
-                        shouldFocusHistoryFavorites = pendingFocusHistoryFavorites,
-                        onFocusHistoryFavoritesConsumed = { pendingFocusHistoryFavorites = false },
+                        pendingHistoryFocusSegment = pendingHistoryFocusSegment,
+                        onHistoryFocusSegmentConsumed = { pendingHistoryFocusSegment = null },
                         onNavigateToFavoriteAdd = { favoriteId ->
                             backStack.navigateToFavoriteAdd(favoriteId)
                         },
@@ -86,7 +99,7 @@ fun ImtwolNavDisplay(
                         onNavigateBack = { backStack.navigateBack() },
                         onSaved = { savedMessage ->
                             pendingMainSnackbarMessage = savedMessage
-                            pendingFocusHistoryFavorites = true
+                            pendingHistoryFocusSegment = HistorySegment.FAVORITES
                             backStack.navigateBack()
                         },
                     )

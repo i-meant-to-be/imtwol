@@ -83,8 +83,8 @@ fun MainScreen(
     onNavigateToFavoriteAdd: (favoriteId: String?) -> Unit,
     appVersionName: String,
     modifier: Modifier = Modifier,
-    shouldFocusHistoryFavorites: Boolean = false,
-    onFocusHistoryFavoritesConsumed: () -> Unit = {},
+    pendingHistoryFocusSegment: HistorySegment? = null,
+    onHistoryFocusSegmentConsumed: () -> Unit = {},
     adBannerContent: @Composable (isImeVisible: Boolean) -> Unit = {},
     isAdPrivacyOptionsRequired: Boolean = false,
     onClickAdPrivacyOptions: () -> Unit = {},
@@ -96,12 +96,13 @@ fun MainScreen(
             pageCount = { MainTab.entries.size },
         )
     val coroutineScope = rememberCoroutineScope()
-    var focusFavoritesRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var focusSegmentRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var focusSegment by rememberSaveable { mutableStateOf<HistorySegment?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val transferUiState by favoriteTransferViewModel.uiState.collectAsStateWithLifecycle()
     val currentOnInitialSnackbarConsumed by rememberUpdatedState(onInitialSnackbarConsumed)
-    val currentOnFocusHistoryFavoritesConsumed by rememberUpdatedState(onFocusHistoryFavoritesConsumed)
+    val currentOnHistoryFocusSegmentConsumed by rememberUpdatedState(onHistoryFocusSegmentConsumed)
 
     val exportLauncher =
         rememberLauncherForActivityResult(
@@ -148,12 +149,12 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(shouldFocusHistoryFavorites) {
-        if (shouldFocusHistoryFavorites) {
-            pagerState.scrollToPage(MainTab.HISTORY.ordinal)
-            focusFavoritesRequestId += 1
-            currentOnFocusHistoryFavoritesConsumed()
-        }
+    LaunchedEffect(pendingHistoryFocusSegment) {
+        val targetSegment = pendingHistoryFocusSegment ?: return@LaunchedEffect
+        focusSegment = targetSegment
+        focusSegmentRequestId += 1
+        currentOnHistoryFocusSegmentConsumed()
+        pagerState.scrollToPage(MainTab.HISTORY.ordinal)
     }
 
     LaunchedEffect(initialSnackbarMessage) {
@@ -210,8 +211,12 @@ fun MainScreen(
                     )
                 },
                 onNavigateToFavoriteAdd = onNavigateToFavoriteAdd,
-                focusFavoritesRequestId = focusFavoritesRequestId,
-                onFocusFavoritesConsumed = { focusFavoritesRequestId = 0 },
+                focusSegmentRequestId = focusSegmentRequestId,
+                focusSegment = focusSegment,
+                onFocusSegmentConsumed = {
+                    focusSegmentRequestId = 0
+                    focusSegment = null
+                },
                 isImportingFavorites = transferUiState.isImporting,
                 isTransferringFavorites = transferUiState.isTransferring,
                 onClickImportFavorites = {

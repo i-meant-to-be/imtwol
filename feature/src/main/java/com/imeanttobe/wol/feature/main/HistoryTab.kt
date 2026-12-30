@@ -99,8 +99,9 @@ fun HistoryTab(
     onShowSnackbar: suspend (message: UiText, actionLabel: UiText?) -> SnackbarResult,
     onNavigateToFavoriteAdd: (favoriteId: String?) -> Unit,
     modifier: Modifier = Modifier,
-    focusFavoritesRequestId: Int = 0,
-    onFocusFavoritesConsumed: () -> Unit = {},
+    focusSegmentRequestId: Int = 0,
+    focusSegment: HistorySegment? = null,
+    onFocusSegmentConsumed: () -> Unit = {},
     isImportingFavorites: Boolean = false,
     isTransferringFavorites: Boolean = false,
     onClickImportFavorites: () -> Unit = {},
@@ -111,7 +112,7 @@ fun HistoryTab(
     val context = LocalContext.current
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
-    val currentOnFocusFavoritesConsumed by rememberUpdatedState(onFocusFavoritesConsumed)
+    val currentOnFocusSegmentConsumed by rememberUpdatedState(onFocusSegmentConsumed)
     val currentOnClickImportFavorites by rememberUpdatedState(onClickImportFavorites)
     val permissionLauncher =
         rememberLauncherForActivityResult(
@@ -120,10 +121,10 @@ fun HistoryTab(
             viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted))
         }
 
-    LaunchedEffect(focusFavoritesRequestId) {
-        if (focusFavoritesRequestId > 0) {
-            viewModel.onIntent(HistoryIntent.SelectSegment(HistorySegment.FAVORITES))
-            currentOnFocusFavoritesConsumed()
+    LaunchedEffect(focusSegmentRequestId, focusSegment) {
+        if (focusSegmentRequestId > 0 && focusSegment != null) {
+            viewModel.onIntent(HistoryIntent.SelectSegment(focusSegment))
+            currentOnFocusSegmentConsumed()
         }
     }
 
