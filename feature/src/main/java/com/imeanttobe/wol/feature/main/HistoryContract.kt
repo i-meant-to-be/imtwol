@@ -21,6 +21,7 @@ data class HistoryUiState(
     val favoriteSortOrder: FavoriteSortOrder = FavoriteSortOrder.RECENTLY_USED,
     val sendingItemKey: String? = null,
     val pendingMutationKeys: Set<String> = emptySet(),
+    val canScheduleExactAlarms: Boolean = true,
     val isTemporaryMode: Boolean = false,
     val isImportingFavorites: Boolean = false,
     val isTransferringFavorites: Boolean = false,
@@ -93,6 +94,8 @@ sealed interface HistoryIntent {
     data class OnLocalNetworkPermissionResult(
         val granted: Boolean,
     ) : HistoryIntent
+
+    data object RefreshExactAlarmPermission : HistoryIntent
 }
 
 sealed interface HistoryEffect {

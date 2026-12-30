@@ -9,6 +9,7 @@ import com.imeanttobe.wol.domain.model.StorageWriteResult
 import com.imeanttobe.wol.domain.model.WolSendFailureReason
 import com.imeanttobe.wol.domain.model.WolSendResult
 import com.imeanttobe.wol.domain.model.WolTarget
+import com.imeanttobe.wol.domain.usecase.CanScheduleExactAlarmsUseCase
 import com.imeanttobe.wol.domain.usecase.DeleteFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.DeleteHistoryUseCase
 import com.imeanttobe.wol.domain.usecase.ObserveAppSnapshotUseCase
@@ -18,6 +19,7 @@ import com.imeanttobe.wol.domain.usecase.RestoreFavoriteUseCase
 import com.imeanttobe.wol.domain.usecase.RestoreHistoryUseCase
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanResult
 import com.imeanttobe.wol.domain.usecase.SendWakeOnLanUseCase
+import com.imeanttobe.wol.domain.usecase.SyncFavoriteSchedulesUseCase
 import com.imeanttobe.wol.domain.usecase.UpdateFavoriteSortOrderUseCase
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
@@ -48,8 +50,15 @@ class HistoryViewModel
         private val promoteHistoryToFavoriteUseCase: PromoteHistoryToFavoriteUseCase,
         private val deleteHistoryUseCase: DeleteHistoryUseCase,
         private val restoreHistoryUseCase: RestoreHistoryUseCase,
+        private val canScheduleExactAlarmsUseCase: CanScheduleExactAlarmsUseCase,
+        private val syncFavoriteSchedulesUseCase: SyncFavoriteSchedulesUseCase,
     ) : ViewModel() {
-        private val _uiState = MutableStateFlow(HistoryUiState())
+        private val _uiState =
+            MutableStateFlow(
+                HistoryUiState(
+                    canScheduleExactAlarms = canScheduleExactAlarmsUseCase(),
+                ),
+            )
         val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
         private val _effect = Channel<HistoryEffect>(Channel.BUFFERED)
@@ -111,6 +120,24 @@ class HistoryViewModel
 
                 is HistoryIntent.OnLocalNetworkPermissionResult -> {
                     handleLocalNetworkPermissionResult(intent.granted)
+                }
+
+                HistoryIntent.RefreshExactAlarmPermission -> {
+                    refreshExactAlarmPermission()
+                }
+            }
+        }
+
+        private fun refreshExactAlarmPermission() {
+            val current = _uiState.value
+            val wasAllowed = current.canScheduleExactAlarms
+            val isAllowed = canScheduleExactAlarmsUseCase()
+            if (wasAllowed != isAllowed) {
+                _uiState.update { it.copy(canScheduleExactAlarms = isAllowed) }
+            }
+            if (!wasAllowed && isAllowed && !current.isTemporaryMode) {
+                viewModelScope.launch {
+                    syncFavoriteSchedulesUseCase()
                 }
             }
         }
