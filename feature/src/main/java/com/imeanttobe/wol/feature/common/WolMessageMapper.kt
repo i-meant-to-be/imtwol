@@ -6,6 +6,7 @@ import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.HostValidationError
 import com.imeanttobe.wol.domain.model.MacValidationError
 import com.imeanttobe.wol.domain.model.PortValidationError
+import com.imeanttobe.wol.domain.model.ScheduleValidationError
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.model.TemporaryFallbackReason
 import com.imeanttobe.wol.domain.model.ThemeMode
@@ -29,6 +30,19 @@ object WolMessageMapper {
         when (error) {
             PortValidationError.NOT_A_NUMBER -> UiText.StringResource(R.string.error_port_not_a_number)
             PortValidationError.OUT_OF_RANGE -> UiText.StringResource(R.string.error_port_out_of_range)
+        }
+
+    fun toMessage(error: ScheduleValidationError): UiText =
+        when (error) {
+            ScheduleValidationError.EMPTY_DAYS_OF_WEEK -> {
+                UiText.StringResource(R.string.error_schedule_empty_days)
+            }
+
+            ScheduleValidationError.INVALID_HOUR,
+            ScheduleValidationError.INVALID_MINUTE,
+            -> {
+                UiText.StringResource(R.string.error_schedule_invalid_time)
+            }
         }
 
     fun toMessage(result: WolSendResult): UiText =

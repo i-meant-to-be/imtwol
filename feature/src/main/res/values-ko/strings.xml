@@ -14,6 +14,8 @@
     <string name="error_host_invalid_format">올바른 IPv4 주소 또는 도메인을 입력해 주세요.</string>
     <string name="error_port_not_a_number">포트는 숫자로 입력해 주세요.</string>
     <string name="error_port_out_of_range">포트는 1~65535 범위로 입력해 주세요.</string>
+    <string name="error_schedule_empty_days">반복 요일을 하나 이상 선택해 주세요.</string>
+    <string name="error_schedule_invalid_time">올바른 실행 시각을 선택해 주세요.</string>
 
     <string name="wol_send_success">매직 패킷을 전송했습니다.</string>
     <string name="error_send_no_network">네트워크에 연결되어 있지 않습니다. 연결 상태를 확인해 주세요.</string>
@@ -86,6 +88,34 @@
     <string name="favorite_send_cd">%1$s에 매직 패킷 전송</string>
     <string name="favorite_more_cd">%1$s 더보기 메뉴</string>
 
+    <string name="schedule_day_mon_chip">월</string>
+    <string name="schedule_day_tue_chip">화</string>
+    <string name="schedule_day_wed_chip">수</string>
+    <string name="schedule_day_thu_chip">목</string>
+    <string name="schedule_day_fri_chip">금</string>
+    <string name="schedule_day_sat_chip">토</string>
+    <string name="schedule_day_sun_chip">일</string>
+    <string name="schedule_day_mon_short">월</string>
+    <string name="schedule_day_tue_short">화</string>
+    <string name="schedule_day_wed_short">수</string>
+    <string name="schedule_day_thu_short">목</string>
+    <string name="schedule_day_fri_short">금</string>
+    <string name="schedule_day_sat_short">토</string>
+    <string name="schedule_day_sun_short">일</string>
+    <string name="schedule_day_mon_full">월요일</string>
+    <string name="schedule_day_tue_full">화요일</string>
+    <string name="schedule_day_wed_full">수요일</string>
+    <string name="schedule_day_thu_full">목요일</string>
+    <string name="schedule_day_fri_full">금요일</string>
+    <string name="schedule_day_sat_full">토요일</string>
+    <string name="schedule_day_sun_full">일요일</string>
+    <string name="schedule_days_every_day">매일</string>
+    <string name="schedule_days_weekdays">평일</string>
+    <string name="schedule_days_weekends">주말</string>
+    <string name="favorite_schedule_summary_format">%1$s · %2$s</string>
+    <string name="favorite_schedule_summary_cd">예약 전송: %1$s</string>
+    <string name="favorite_schedule_permission_required_badge">권한 필요</string>
+
     <string name="history_empty_title">최근 전송 기록이 없습니다</string>
     <string name="history_empty_description">연결 탭에서 매직 패킷을 보내면 여기에 기록됩니다.</string>
     <string name="history_empty_temporary_description">임시 모드에서는 최근 전송 기록이 저장되지 않습니다.</string>
@@ -102,6 +132,21 @@
     <string name="favorite_edit_loading_cd">즐겨찾기 정보를 불러오는 중</string>
     <string name="favorite_add_saving_cd">즐겨찾기를 저장하는 중</string>
     <string name="favorite_edit_missing_action">이전 화면으로 돌아가기</string>
+    <string name="favorite_add_schedule_title">예약 전송</string>
+    <string name="favorite_add_schedule_description">지정한 시각과 요일에 매직 패킷을 자동으로 보냅니다.</string>
+    <string name="favorite_add_schedule_time_label">실행 시각</string>
+    <string name="favorite_add_schedule_time_cd">실행 시각 선택, 현재 값 %1$s</string>
+    <string name="favorite_add_schedule_days_label">반복 요일</string>
+    <string name="favorite_add_schedule_time_picker_title">실행 시각 선택</string>
+    <string name="favorite_add_schedule_time_picker_confirm">시각 적용</string>
+    <string name="favorite_add_schedule_exact_alarm_banner_title">권한 필요</string>
+    <string name="favorite_add_schedule_exact_alarm_banner_description">정시에 예약 전송을 실행하려면 시스템 설정에서 정확한 알람 권한을 허용해 주세요.</string>
+    <string name="favorite_add_schedule_exact_alarm_dialog_title">정확한 알람 권한 허용</string>
+    <string name="favorite_add_schedule_exact_alarm_dialog_description">지정한 시각에 정확히 매직 패킷을 보내려면 정확한 알람 권한이 필요합니다. 시스템 설정에서 권한을 허용한 뒤 다시 저장해 주세요.</string>
+    <string name="favorite_add_saved_local_network_warning">즐겨찾기를 저장했습니다. 로컬 네트워크 접근 권한이 없어 백그라운드 예약 실행이 실패할 수 있습니다. 앱 설정에서 권한을 허용해 주세요.</string>
+    <string name="favorite_edit_saved_local_network_warning">즐겨찾기를 수정했습니다. 로컬 네트워크 접근 권한이 없어 백그라운드 예약 실행이 실패할 수 있습니다. 앱 설정에서 권한을 허용해 주세요.</string>
+    <string name="favorite_add_saved_notification_warning">즐겨찾기를 저장했습니다. 알림 권한이 없어 예약 실행 결과 알림은 표시되지 않습니다.</string>
+    <string name="favorite_edit_saved_notification_warning">즐겨찾기를 수정했습니다. 알림 권한이 없어 예약 실행 결과 알림은 표시되지 않습니다.</string>
 
     <string name="settings_section_general">일반</string>
     <string name="settings_section_data">데이터</string>
