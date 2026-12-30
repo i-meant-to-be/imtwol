@@ -1,5 +1,9 @@
 package com.imeanttobe.wol.feature.favoriteadd
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +30,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,19 +50,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.domain.model.MacValidationError
+import com.imeanttobe.wol.domain.model.ScheduleValidationError
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolInputErrors
 import com.imeanttobe.wol.feature.R
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.asString
+import com.imeanttobe.wol.feature.common.hasRuntimePermission
+import com.imeanttobe.wol.feature.common.openExactAlarmSettings
+import com.imeanttobe.wol.feature.common.rememberIs24HourFormat
 import com.imeanttobe.wol.feature.component.ImtwolSnackbarHost
 import com.imeanttobe.wol.feature.component.TemporaryModeBanner
 import com.imeanttobe.wol.feature.component.WolTargetInputForm
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 
 private val SAVE_BUTTON_MIN_HEIGHT = 52.dp
 private val SAVE_PROGRESS_SIZE = 20.dp
@@ -75,8 +90,38 @@ fun FavoriteAddScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var timeFormatRefreshTick by remember { mutableIntStateOf(0) }
+    val is24HourFormat = rememberIs24HourFormat(refreshKey = timeFormatRefreshTick)
     val currentOnNavigateBack by rememberUpdatedState(onNavigateBack)
     val currentOnSaved by rememberUpdatedState(onSaved)
+
+    val localNetworkPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            viewModel.onIntent(FavoriteAddIntent.OnLocalNetworkPermissionResult(granted))
+        }
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            viewModel.onIntent(FavoriteAddIntent.OnNotificationPermissionResult(granted))
+        }
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    timeFormatRefreshTick += 1
+                    viewModel.onIntent(FavoriteAddIntent.RefreshExactAlarmPermission)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(viewModel) {
         var snackbarJob: Job? = null
@@ -89,6 +134,32 @@ fun FavoriteAddScreen(
                         launch {
                             snackbarHostState.showSnackbar(effect.message.asString(context))
                         }
+                }
+
+                FavoriteAddEffect.OpenExactAlarmSettings -> {
+                    context.openExactAlarmSettings()
+                }
+
+                FavoriteAddEffect.RequestLocalNetworkPermission -> {
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                        !context.hasRuntimePermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    ) {
+                        localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    } else {
+                        viewModel.onIntent(FavoriteAddIntent.OnLocalNetworkPermissionResult(granted = true))
+                    }
+                }
+
+                FavoriteAddEffect.RequestNotificationPermission -> {
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        !context.hasRuntimePermission(Manifest.permission.POST_NOTIFICATIONS)
+                    ) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        viewModel.onIntent(FavoriteAddIntent.OnNotificationPermissionResult(granted = true))
+                    }
                 }
 
                 FavoriteAddEffect.NavigateBack -> {
@@ -107,6 +178,7 @@ fun FavoriteAddScreen(
         onIntent = viewModel::onIntent,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
+        is24HourFormat = is24HourFormat,
     )
 }
 
@@ -117,6 +189,7 @@ fun FavoriteAddContent(
     onIntent: (FavoriteAddIntent) -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    is24HourFormat: Boolean = rememberIs24HourFormat(),
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -234,6 +307,23 @@ fun FavoriteAddContent(
                             },
                         )
 
+                        FavoriteScheduleSection(
+                            isScheduleEnabled = uiState.isScheduleEnabled,
+                            scheduleHour = uiState.scheduleHour,
+                            scheduleMinute = uiState.scheduleMinute,
+                            scheduleDays = uiState.scheduleDays,
+                            is24HourFormat = is24HourFormat,
+                            shouldShowExactAlarmWarning = uiState.shouldShowExactAlarmWarning,
+                            scheduleError = uiState.inputErrors.scheduleError,
+                            enabled = uiState.canEditForm,
+                            onToggleSchedule = { onIntent(FavoriteAddIntent.ToggleScheduleEnabled(it)) },
+                            onClickTime = { onIntent(FavoriteAddIntent.ClickScheduleTime) },
+                            onToggleDay = { onIntent(FavoriteAddIntent.ToggleScheduleDay(it)) },
+                            onClickOpenExactAlarmSettings = {
+                                onIntent(FavoriteAddIntent.ClickOpenExactAlarmSettings)
+                            },
+                        )
+
                         val saveButtonColors =
                             if (uiState.isSaving) {
                                 ButtonDefaults.buttonColors(
@@ -284,6 +374,31 @@ fun FavoriteAddContent(
             }
         }
     }
+
+    when (uiState.activeDialog) {
+        FavoriteAddDialog.TimePicker -> {
+            FavoriteScheduleTimePickerDialog(
+                initialHour = uiState.scheduleHour,
+                initialMinute = uiState.scheduleMinute,
+                is24HourFormat = is24HourFormat,
+                onConfirm = { hour, minute ->
+                    onIntent(FavoriteAddIntent.ConfirmScheduleTime(hour, minute))
+                },
+                onDismiss = { onIntent(FavoriteAddIntent.DismissDialog) },
+            )
+        }
+
+        FavoriteAddDialog.ExactAlarmPermission -> {
+            ExactAlarmPermissionDialog(
+                onOpenSettings = { onIntent(FavoriteAddIntent.ClickOpenExactAlarmSettings) },
+                onDismiss = { onIntent(FavoriteAddIntent.DismissDialog) },
+            )
+        }
+
+        null -> {
+            Unit
+        }
+    }
 }
 
 @Preview(name = "Add Light (EN)", locale = "en", showBackground = true)
@@ -301,6 +416,32 @@ private fun FavoriteAddLightPreview() {
                 ),
             onIntent = {},
             snackbarHostState = remember { SnackbarHostState() },
+            is24HourFormat = true,
+        )
+    }
+}
+
+@Preview(name = "Add Schedule Expanded Light (EN)", locale = "en", showBackground = true)
+@Preview(name = "Add Schedule Expanded Light (KO)", locale = "ko", showBackground = true)
+@Composable
+private fun FavoriteAddScheduleExpandedLightPreview() {
+    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
+        FavoriteAddContent(
+            uiState =
+                FavoriteAddUiState(
+                    macInput = "AA:BB:CC:DD:EE:FF",
+                    hostInput = "",
+                    portInput = "9",
+                    aliasInput = "Home desktop",
+                    hasConfiguredSchedule = true,
+                    isScheduleEnabled = true,
+                    scheduleHour = 8,
+                    scheduleMinute = 30,
+                    scheduleDays = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
+                ),
+            onIntent = {},
+            snackbarHostState = remember { SnackbarHostState() },
+            is24HourFormat = false,
         )
     }
 }
@@ -318,10 +459,35 @@ private fun FavoriteEditDarkPreview() {
                     hostInput = "",
                     portInput = "9",
                     aliasInput = "Home desktop",
-                    inputErrors = WolInputErrors(macError = MacValidationError.INVALID_FORMAT),
+                    hasConfiguredSchedule = true,
+                    isScheduleEnabled = true,
+                    scheduleDays = emptySet(),
+                    canScheduleExactAlarms = false,
+                    inputErrors =
+                        WolInputErrors(
+                            macError = MacValidationError.INVALID_FORMAT,
+                            scheduleError = ScheduleValidationError.EMPTY_DAYS_OF_WEEK,
+                        ),
                 ),
             onIntent = {},
             snackbarHostState = remember { SnackbarHostState() },
+            is24HourFormat = true,
+        )
+    }
+}
+
+@Preview(name = "Temporary Mode Light (KO)", locale = "ko", showBackground = true)
+@Composable
+private fun FavoriteAddTemporaryModePreview() {
+    ImtwolTheme(themeMode = ThemeMode.LIGHT) {
+        FavoriteAddContent(
+            uiState =
+                FavoriteAddUiState(
+                    isTemporaryMode = true,
+                ),
+            onIntent = {},
+            snackbarHostState = remember { SnackbarHostState() },
+            is24HourFormat = true,
         )
     }
 }
@@ -338,6 +504,7 @@ private fun FavoriteEditMissingPreview() {
                 ),
             onIntent = {},
             snackbarHostState = remember { SnackbarHostState() },
+            is24HourFormat = true,
         )
     }
 }
