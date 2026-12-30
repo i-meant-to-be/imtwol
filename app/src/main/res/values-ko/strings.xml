@@ -1,2 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources />
+<resources>
+    <string name="notification_channel_schedule_result_name">예약 전송 결과</string>
+    <string name="notification_channel_schedule_result_description">예약된 WoL 매직 패킷의 전송 성공 또는 실패 결과를 안내합니다.</string>
+    <string name="notification_schedule_result_success_title">%1$s 예약 전송 완료</string>
+    <string name="notification_schedule_result_failure_title">%1$s 예약 전송 실패</string>
+</resources>
