@@ -121,7 +121,7 @@ imtwol/
 ## 즐겨찾기 JSON 백업 v2 계약
 파일 형식과 가져온 예약의 저장 및 결과 전달 책임을 구분함. 사용자 동작은 [기능 정책서](../wiki.md#즐겨찾기)와 [메인 화면](../screens/main.md)을 따름.
 - **`:data` 파일 형식**: `FavoriteBackupJsonCodec`은 `CURRENT_SCHEMA_VERSION = 2`, `MIN_SUPPORTED_SCHEMA_VERSION = 1`을 사용함. v1과 v2의 `schedule` 누락·`null`은 예약 미설정으로 읽으며, 현재 버전보다 높은 파일은 `UnsupportedSchemaVersion`으로 거부함. `daysOfWeek`는 ISO 요일명 배열(예: `["MONDAY", "WEDNESDAY"]`)로 기록함.
-- **`:data` 예약 검증**: JSON 필드 타입과 요일명을 확인한 뒤 `FavoriteScheduleValidator`로 원래 활성 여부, 시각, 요일을 검증함. 올바른 예약은 `BackupFavoriteEntry.Parsed`에 담고, 잘못된 예약이 있는 항목은 `Malformed`로 전달함.
+- **`:data` 예약 검증**: JSON 필드 타입과 요일명을 확인한 뒤 중복 요일은 집합으로 정규화하고 `FavoriteScheduleValidator`로 원래 활성 여부, 시각, 요일을 검증함. 올바른 예약은 `BackupFavoriteEntry.Parsed`에 담고, 잘못된 예약이 있는 항목은 `Malformed`로 전달함.
 - **`:domain` 병합**: `ImportFavoritesUseCase`는 정상 항목만 병합하고 새로 저장하는 예약을 비활성화함. 불러오기 중 알람 변경은 발생하지 않으며, 예약을 켜서 저장할 때 기존 편집 경로에서 알람을 등록함.
 - **`:feature` 결과 안내**: `FavoriteBackupMessageMapper`는 실제 저장된 항목 중 가져오기 전 활성 예약이 있었는지를 담은 `FavoriteImportSummary`를 사용해 결과 스낵바를 구성함.
 
