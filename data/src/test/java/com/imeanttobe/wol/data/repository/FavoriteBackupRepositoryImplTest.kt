@@ -8,22 +8,26 @@ import com.imeanttobe.wol.domain.model.BackupFavoriteEntry
 import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.FavoriteBackupReadResult
 import com.imeanttobe.wol.domain.model.FavoriteBackupWriteResult
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteTransferError
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
+import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.DayOfWeek
 
 class FavoriteBackupRepositoryImplTest {
-    private val codec = FavoriteBackupJsonCodec()
+    private val codec = FavoriteBackupJsonCodec(FavoriteScheduleValidator())
 
     @Test
     fun writeAndReadFavoritesRoundTripThroughGateway() =
         runTest {
             val gateway = FakeDocumentStreamGateway()
             val repository = FavoriteBackupRepositoryImpl(gateway, codec)
+            val schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY))
             val favorites =
                 listOf(
                     Favorite(
@@ -31,6 +35,7 @@ class FavoriteBackupRepositoryImplTest {
                         target = WolTarget("AA:BB:CC:DD:EE:01", TargetHost.Ipv4("192.168.0.2"), 9),
                         alias = "Desktop",
                         createdAtEpochMillis = 10L,
+                        schedule = schedule,
                     ),
                 )
 
@@ -48,6 +53,7 @@ class FavoriteBackupRepositoryImplTest {
                     listOf(
                         BackupFavoriteEntry.Parsed(
                             WolTargetInput("AA:BB:CC:DD:EE:01", "192.168.0.2", "9", "Desktop"),
+                            schedule = schedule,
                         ),
                     ),
                 ),

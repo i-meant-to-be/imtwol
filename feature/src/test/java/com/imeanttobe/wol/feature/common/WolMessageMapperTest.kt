@@ -287,4 +287,19 @@ class WolMessageMapperTest {
             ),
         )
     }
+
+    @Test
+    fun favoriteBackupMessageIncludesDisabledScheduleNoticeWithImportCounts() {
+        val summary = FavoriteImportSummary(2, 2, 0, 0, 0, hasDisabledImportedSchedule = true)
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_success_with_disabled_schedule, 2),
+            FavoriteBackupMessageMapper.toMessage(FavoriteImportResult.Success(summary)),
+        )
+        assertEquals(
+            UiText.StringResource(R.string.favorite_import_partial_success_with_disabled_schedule, 2, 1),
+            FavoriteBackupMessageMapper.toMessage(
+                FavoriteImportResult.Success(summary.copy(totalEntryCount = 3, duplicateCount = 1)),
+            ),
+        )
+    }
 }

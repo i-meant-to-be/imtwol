@@ -126,7 +126,15 @@ fun MainScreen(
                     snackbarJob =
                         launch {
                             snackbarHostState.currentSnackbarData?.dismiss()
-                            snackbarHostState.showSnackbar(effect.message.asString(context))
+                            snackbarHostState.showSnackbar(
+                                message = effect.message.asString(context),
+                                duration =
+                                    if (effect.isLongDuration) {
+                                        SnackbarDuration.Long
+                                    } else {
+                                        SnackbarDuration.Short
+                                    },
+                            )
                         }
                 }
 

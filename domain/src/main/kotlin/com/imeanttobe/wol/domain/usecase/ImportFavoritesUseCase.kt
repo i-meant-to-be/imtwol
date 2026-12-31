@@ -137,11 +137,13 @@ class ImportFavoritesUseCase internal constructor(
         var duplicateCount = 0
         var invalidCount = 0
         var limitSkippedCount = 0
+        var hasDisabledImportedSchedule = false
 
         entries.forEach { entry ->
-            val validated = validateEntry(entry)
+            val parsed = entry as? BackupFavoriteEntry.Parsed
+            val validated = parsed?.let { validateEntry(it) }
             when {
-                validated == null -> {
+                parsed == null || validated == null -> {
                     invalidCount += 1
                 }
 
@@ -154,6 +156,8 @@ class ImportFavoritesUseCase internal constructor(
                 }
 
                 else -> {
+                    val schedule = parsed.schedule
+                    if (schedule?.enabled == true) hasDisabledImportedSchedule = true
                     knownTargets.add(validated.target)
                     addedFavorites +=
                         Favorite(
@@ -163,6 +167,7 @@ class ImportFavoritesUseCase internal constructor(
                             createdAtEpochMillis = context.nowEpochMillis,
                             updatedAtEpochMillis = context.nowEpochMillis,
                             lastUsedAtEpochMillis = null,
+                            schedule = schedule?.copy(enabled = false),
                         )
                 }
             }
@@ -177,20 +182,13 @@ class ImportFavoritesUseCase internal constructor(
                     duplicateCount = duplicateCount,
                     invalidCount = invalidCount,
                     limitSkippedCount = limitSkippedCount,
+                    hasDisabledImportedSchedule = hasDisabledImportedSchedule,
                 ),
         )
     }
 
-    private fun validateEntry(entry: BackupFavoriteEntry): ValidatedWolInput? =
-        when (entry) {
-            BackupFavoriteEntry.Malformed -> {
-                null
-            }
-
-            is BackupFavoriteEntry.Parsed -> {
-                (validator.validate(entry.input) as? WolValidationResult.Valid)?.input
-            }
-        }
+    private fun validateEntry(entry: BackupFavoriteEntry.Parsed): ValidatedWolInput? =
+        (validator.validate(entry.input) as? WolValidationResult.Valid)?.input
 
     private fun resolveSelectedFavoriteId(
         favorites: List<Favorite>,

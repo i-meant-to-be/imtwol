@@ -2,6 +2,7 @@ package com.imeanttobe.wol.feature.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.imeanttobe.wol.domain.model.FavoriteImportResult
 import com.imeanttobe.wol.domain.model.StorageMode
 import com.imeanttobe.wol.domain.model.StorageWriteError
 import com.imeanttobe.wol.domain.usecase.ExportFavoritesUseCase
@@ -139,7 +140,10 @@ class FavoriteTransferViewModel
                 _uiState.update { it.copy(isImporting = false) }
                 _effect.send(
                     FavoriteTransferEffect.ShowSnackbar(
-                        FavoriteBackupMessageMapper.toMessage(result),
+                        message = FavoriteBackupMessageMapper.toMessage(result),
+                        isLongDuration =
+                            result is FavoriteImportResult.Success &&
+                                result.summary.hasDisabledImportedSchedule,
                     ),
                 )
             }
