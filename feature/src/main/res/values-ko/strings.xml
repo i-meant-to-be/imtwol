@@ -206,7 +206,7 @@
     <string name="settings_clear_histories_success">최근 기록을 모두 삭제했습니다.</string>
 
     <string name="settings_guide_title">WoL 사용 가이드</string>
-    <string name="settings_guide_subtitle">PC BIOS/UEFI·랜카드·공유기 점검 안내</string>
+    <string name="settings_guide_subtitle">PC BIOS/UEFI·네트워크·예약 전송 점검 안내</string>
     <string name="settings_guide_dialog_title">WoL 사용 가이드</string>
 
     <string name="settings_version_title">앱 버전</string>
