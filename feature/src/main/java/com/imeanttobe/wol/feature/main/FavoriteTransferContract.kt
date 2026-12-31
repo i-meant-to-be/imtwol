@@ -37,6 +37,7 @@ sealed interface FavoriteTransferIntent {
 sealed interface FavoriteTransferEffect {
     data class ShowSnackbar(
         val message: UiText,
+        val isLongDuration: Boolean = false,
     ) : FavoriteTransferEffect
 
     data class LaunchExportPicker(

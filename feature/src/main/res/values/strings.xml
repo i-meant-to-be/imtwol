@@ -174,8 +174,8 @@
     <string name="favorite_export_success" tools:ignore="PluralsCandidate">Exported favorites to a file (%1$d).</string>
     <string name="favorite_import_success" tools:ignore="PluralsCandidate">Imported favorites (%1$d).</string>
     <string name="favorite_import_partial_success" tools:ignore="PluralsCandidate">Imported favorites (%1$d). Skipped duplicate, invalid, or over-limit entries (%2$d).</string>
-    <string name="favorite_import_success_with_disabled_schedule" tools:ignore="PluralsCandidate">Imported favorites (%1$d). Imported schedules are off.</string>
-    <string name="favorite_import_partial_success_with_disabled_schedule" tools:ignore="PluralsCandidate">Imported favorites (%1$d). Skipped duplicate, invalid, or over-limit entries (%2$d). Imported schedules are off.</string>
+    <string name="favorite_import_success_with_disabled_schedule" tools:ignore="PluralsCandidate">Imported favorites (%1$d). Imported schedules are off until you turn them on in edit.</string>
+    <string name="favorite_import_partial_success_with_disabled_schedule" tools:ignore="PluralsCandidate">Imported favorites (%1$d). Skipped duplicate, invalid, or over-limit entries (%2$d). Imported schedules are off until you turn them on in edit.</string>
     <string name="favorite_import_empty_file">No favorites found in the selected file.</string>
     <string name="favorite_import_limit_reached" tools:ignore="PluralsCandidate">Favorites are already at the %1$d-item limit.</string>
     <string name="favorite_import_all_duplicates">All favorites in the file are already saved.</string>

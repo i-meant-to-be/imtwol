@@ -118,7 +118,13 @@ class FavoriteTransferViewModelTest {
             assertEquals(
                 listOf(
                     FavoriteTransferEffect.ShowSnackbar(
-                        UiText.StringResource(R.string.favorite_import_partial_success_with_disabled_schedule, 1, 1),
+                        message =
+                            UiText.StringResource(
+                                R.string.favorite_import_partial_success_with_disabled_schedule,
+                                1,
+                                1,
+                            ),
+                        isLongDuration = true,
                     ),
                 ),
                 effects.drop(countBeforeImport),
