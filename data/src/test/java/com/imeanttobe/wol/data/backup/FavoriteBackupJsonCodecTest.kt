@@ -10,6 +10,7 @@ import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.domain.model.WolTargetInput
 import com.imeanttobe.wol.domain.validator.FavoriteScheduleValidator
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -69,6 +70,7 @@ class FavoriteBackupJsonCodecTest {
             Json.parseToJsonElement("""{"enabled":true,"hour":23,"minute":59,"daysOfWeek":["MONDAY","WEDNESDAY"]}"""),
             schedule,
         )
+        assertEquals(JsonNull, items[2].jsonObject.getValue("schedule"))
 
         val decoded = codec.decode(encoded)
         assertEquals(
@@ -159,7 +161,14 @@ class FavoriteBackupJsonCodecTest {
                 """{"enabled":true,"hour":7,"minute":30,"daysOfWeek":["Monday"]}""",
                 """{"enabled":true,"hour":7,"minute":30,"daysOfWeek":[]}""",
                 """{"enabled":false,"hour":24,"minute":30,"daysOfWeek":[]}""",
+                """{"enabled":false,"hour":-1,"minute":30,"daysOfWeek":[]}""",
                 """{"enabled":false,"hour":7,"minute":60,"daysOfWeek":[]}""",
+                """{"enabled":false,"hour":7,"minute":-1,"daysOfWeek":[]}""",
+                """{"enabled":null,"hour":7,"minute":30,"daysOfWeek":["MONDAY"]}""",
+                """{"enabled":true,"hour":null,"minute":30,"daysOfWeek":["MONDAY"]}""",
+                """{"enabled":true,"hour":7,"minute":null,"daysOfWeek":["MONDAY"]}""",
+                """{"enabled":true,"hour":7,"minute":30,"daysOfWeek":null}""",
+                """{"enabled":true,"hour":7,"minute":30,"daysOfWeek":[null]}""",
                 """{"enabled":true,"hour":7,"daysOfWeek":["MONDAY"]}""",
             )
         val entries =
@@ -171,6 +180,12 @@ class FavoriteBackupJsonCodecTest {
                     """
                     {"macAddress":"AA:BB:CC:DD:EE:04",
                      "schedule":{"enabled":true,"hour":7,"minute":30,"daysOfWeek":["MONDAY"]}}
+                    """.trimIndent(),
+                )
+                add(
+                    """
+                    {"macAddress":"AA:BB:CC:DD:EE:05",
+                     "schedule":{"enabled":true,"hour":7,"minute":30,"daysOfWeek":["WEDNESDAY","MONDAY","MONDAY"]}}
                     """.trimIndent(),
                 )
             }.joinToString(",")
@@ -189,6 +204,10 @@ class FavoriteBackupJsonCodecTest {
                         BackupFavoriteEntry.Parsed(
                             input = WolTargetInput(macAddress = "AA:BB:CC:DD:EE:04"),
                             schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY)),
+                        ),
+                        BackupFavoriteEntry.Parsed(
+                            input = WolTargetInput(macAddress = "AA:BB:CC:DD:EE:05"),
+                            schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY)),
                         ),
                     ),
             ),
