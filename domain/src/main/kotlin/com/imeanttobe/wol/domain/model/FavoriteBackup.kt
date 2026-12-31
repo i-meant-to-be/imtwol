@@ -3,6 +3,7 @@ package com.imeanttobe.wol.domain.model
 sealed interface BackupFavoriteEntry {
     data class Parsed(
         val input: WolTargetInput,
+        val schedule: FavoriteSchedule? = null,
     ) : BackupFavoriteEntry
 
     data object Malformed : BackupFavoriteEntry
@@ -60,6 +61,7 @@ data class FavoriteImportSummary(
     val duplicateCount: Int,
     val invalidCount: Int,
     val limitSkippedCount: Int,
+    val hasDisabledImportedSchedule: Boolean = false,
 ) {
     val skippedCount: Int
         get() = duplicateCount + invalidCount + limitSkippedCount

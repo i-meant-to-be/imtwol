@@ -10,6 +10,7 @@ import com.imeanttobe.wol.domain.model.FavoriteBackupWriteResult
 import com.imeanttobe.wol.domain.model.FavoriteExportResult
 import com.imeanttobe.wol.domain.model.FavoriteImportResult
 import com.imeanttobe.wol.domain.model.FavoriteImportSummary
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.FavoriteTransferError
 import com.imeanttobe.wol.domain.model.StorageMode
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.DayOfWeek
 
 class FavoriteBackupUseCasesTest {
     private val validator = WolTargetValidator()
@@ -36,6 +38,7 @@ class FavoriteBackupUseCasesTest {
                     target = WolTarget("AA:BB:CC:DD:EE:02", TargetHost.Broadcast, 9),
                     alias = "Beta",
                     createdAtEpochMillis = 100L,
+                    schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY)),
                 )
             val favoriteA =
                 Favorite(
@@ -292,6 +295,82 @@ class FavoriteBackupUseCasesTest {
         }
 
     @Test
+    fun importDisablesNewSchedulesAndPreservesExistingActiveSchedules() =
+        runTest {
+            val enabled = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY))
+            val disabled = FavoriteSchedule(false, 19, 45, setOf(DayOfWeek.FRIDAY))
+            val existing =
+                Favorite(
+                    "existing",
+                    WolTarget(macFor(1), TargetHost.Broadcast, 9),
+                    createdAtEpochMillis = 1L,
+                    schedule = enabled,
+                )
+            val storage = FakeWolStorageRepository(initialSnapshot = AppSnapshot(favorites = listOf(existing)))
+            val backup =
+                FakeFavoriteBackupRepository().apply {
+                    readResult =
+                        FavoriteBackupReadResult.Success(
+                            listOf(
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(1)), disabled),
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(2)), enabled),
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(2)), disabled),
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(3)), disabled),
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(4))),
+                                BackupFavoriteEntry.Malformed,
+                            ),
+                        )
+                }
+            val useCase = ImportFavoritesUseCase(storage, backup, validator)
+
+            assertEquals(
+                FavoriteImportResult.Success(
+                    FavoriteImportSummary(6, 3, 2, 1, 0, hasDisabledImportedSchedule = true),
+                ),
+                useCase("content://scheduled.json"),
+            )
+            val favorites = storage.currentPersistentSnapshot.favorites
+            assertEquals(existing, favorites.first())
+            assertEquals(listOf(enabled, enabled.copy(enabled = false), disabled, null), favorites.map { it.schedule })
+        }
+
+    @Test
+    fun importReportsOnlySchedulesAddedByTheCommittedMerge() =
+        runTest {
+            val enabled = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY))
+            val existing =
+                Favorite(
+                    "existing",
+                    WolTarget(macFor(1), TargetHost.Broadcast, 9),
+                    createdAtEpochMillis = 1L,
+                    schedule = enabled,
+                )
+            val storage =
+                FakeWolStorageRepository(initialSnapshot = AppSnapshot(favorites = listOf(existing))).apply {
+                    // 사전 검사 결과와 실제 저장 시점의 스냅샷이 다른 상황을 재현함.
+                    readHandler = { StorageReadResult.Success(AppSnapshot()) }
+                }
+            val backup =
+                FakeFavoriteBackupRepository().apply {
+                    readResult =
+                        FavoriteBackupReadResult.Success(
+                            listOf(
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(1)), enabled),
+                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(2)), enabled.copy(enabled = false)),
+                            ),
+                        )
+                }
+            val useCase = ImportFavoritesUseCase(storage, backup, validator)
+
+            assertEquals(
+                FavoriteImportResult.Success(FavoriteImportSummary(2, 1, 1, 0, 0)),
+                useCase("content://concurrent.json"),
+            )
+            assertEquals(existing, storage.currentPersistentSnapshot.favorites.first())
+            assertEquals(1, storage.updateCount)
+        }
+
+    @Test
     fun importFavoritesHandlesFileErrorsTemporaryModeAndStorageWriteFailure() =
         runTest {
             val tempStorage = FakeWolStorageRepository(initialMode = StorageMode.TEMPORARY)
@@ -317,6 +396,7 @@ class FavoriteBackupUseCasesTest {
                     listOf(
                         BackupFavoriteEntry.Parsed(
                             WolTargetInput(macAddress = "AA:BB:CC:DD:EE:01", host = "", port = "9", alias = "PC"),
+                            schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY)),
                         ),
                     ),
                 )
@@ -325,6 +405,7 @@ class FavoriteBackupUseCasesTest {
                 FavoriteImportResult.Failure(FavoriteTransferError.StorageIoFailure),
                 importUnsupported("content://write-fail.json"),
             )
+            assertEquals(emptyList<Favorite>(), normalStorage.currentPersistentSnapshot.favorites)
         }
 
     @Test
@@ -344,7 +425,10 @@ class FavoriteBackupUseCasesTest {
                     readResult =
                         FavoriteBackupReadResult.Success(
                             listOf(
-                                BackupFavoriteEntry.Parsed(WolTargetInput(macFor(31), "", "9", "Over 1")),
+                                BackupFavoriteEntry.Parsed(
+                                    WolTargetInput(macFor(31), "", "9", "Over 1"),
+                                    schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY)),
+                                ),
                                 BackupFavoriteEntry.Parsed(WolTargetInput(macFor(31), "", "9", "Over 1 repeat")),
                             ),
                         )
