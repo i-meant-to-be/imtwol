@@ -1,5 +1,5 @@
 ## WoL 데이터 기기 내부 저장
-imtwol은 MAC 주소, IP 주소 또는 도메인, 포트, 별칭, 즐겨찾기, 최근 기록, 정렬 기준, 화면 테마, 광고 표시 설정 등 모든 WoL 앱 데이터를 별도 회원가입이나 개발자 서버 전송 없이 기기 내부에 저장합니다. 즐겨찾기 내보내기·불러오기 시에도 사용자가 시스템 파일 선택기에서 직접 지정한 위치의 JSON 파일만 읽고 씁니다. 다만 기기에서 Android 자동 백업 또는 기기 전환 백업이 활성화되어 있으면 앱 데이터 스냅샷이 Google 계정을 통해 백업될 수 있습니다.
+imtwol은 MAC 주소, IP 주소 또는 도메인, 포트, 별칭, 즐겨찾기, 즐겨찾기 예약 설정, 최근 기록, 정렬 기준, 화면 테마, 광고 표시 설정 등 모든 WoL 앱 데이터를 별도 회원가입이나 개발자 서버 전송 없이 기기 내부에 저장합니다. 즐겨찾기 내보내기·불러오기(예약 설정 포함) 시에도 사용자가 시스템 파일 선택기에서 직접 지정한 위치의 JSON 파일만 읽고 씁니다. 다만 기기에서 Android 자동 백업 또는 기기 전환 백업이 활성화되어 있으면 앱 데이터 스냅샷이 Google 계정을 통해 백업될 수 있습니다.
 
 ## 제3자 광고 SDK (Google AdMob 및 UMP)
 광고 표시가 켜져 있는 경우 imtwol은 배너 광고 제공과 지역별(EEA·영국·스위스 등) 광고 개인정보 동의 관리를 위해 Google LLC의 Google AdMob SDK 및 Google UMP(User Messaging Platform) SDK를 사용합니다. 광고 표시가 활성화되고 동의 요건이 충족되면 Google은 광고 제공·측정 및 부정행위 방지를 위해 광고 ID(AD_ID), 기기·앱 진단 정보, 대략적 위치, 광고 상호작용 데이터 등을 처리할 수 있습니다. 자세한 내용은 Google 개인정보처리방침(https://policies.google.com/privacy)과 Google 파트너 사이트·앱 정보 사용 안내(https://policies.google.com/technologies/partner-sites)에서 확인할 수 있습니다.
@@ -8,10 +8,10 @@ imtwol은 MAC 주소, IP 주소 또는 도메인, 포트, 별칭, 즐겨찾기, 
 사용자는 앱 내 설정 > 광고 표시 토글에서 언제든 무료로 광고를 끌 수 있습니다. 광고 표시가 꺼져 있거나 저장소 오류로 임시 모드에서 동작할 때, 또는 일시적인 저장소 읽기 오류가 발생했을 때는 광고 SDK를 새로 초기화하거나 광고 요청을 수행하지 않습니다(같은 실행 세션에서 이미 초기화된 경우에도 즉시 배너 표시와 광고 요청을 중단합니다). 개인정보 동의 관리 대상 지역에서는 설정 > 광고 개인정보 옵션에서 언제든 동의 선택을 변경하거나 철회할 수 있으며, Android 기기 설정에서 광고 ID를 재설정하거나 삭제할 수도 있습니다.
 
 ## 최소 권한 사용
-WoL 기능을 위해 매직 패킷 송신용 INTERNET 권한, 송신 전 로컬 네트워크 확인용 ACCESS_NETWORK_STATE 권한, Android 17 이상 로컬 네트워크 송신용 ACCESS_LOCAL_NETWORK 권한을 사용합니다. 예약 WoL 지원을 위해 기기 내부에서 정확한 알람을 등록·복구하는 SCHEDULE_EXACT_ALARM 및 RECEIVE_BOOT_COMPLETED 권한도 선언합니다. 광고 ID(AD_ID), Android AdServices 관련 권한 및 보조 백그라운드 권한(WAKE_LOCK, FOREGROUND_SERVICE)은 Google Mobile Ads SDK와 그 전이 의존성에 의해 포함됩니다.
+WoL 기능을 위해 매직 패킷 송신용 INTERNET 권한, 송신 전 로컬 네트워크 확인용 ACCESS_NETWORK_STATE 권한, Android 17 이상 로컬 네트워크 송신용 ACCESS_LOCAL_NETWORK 권한을 사용합니다. 사용자가 즐겨찾기 예약 전송을 직접 활성화한 경우(opt-in)에 한해 기기 내부에서 지정 시각의 정확한 알람을 실행하는 SCHEDULE_EXACT_ALARM 권한과 기기 재부팅 후 활성 예약을 복구하는 RECEIVE_BOOT_COMPLETED 권한을 사용합니다. Android 13 이상에서 사용하는 POST_NOTIFICATIONS 권한은 예약 WoL 실행 결과(성공·실패)를 기기 알림으로 표시하기 위한 선택 권한이며, 허용하지 않아도 예약 실행은 정상 동작하고 알림만 생략됩니다. 광고 ID(AD_ID), Android AdServices 관련 권한 및 보조 백그라운드 권한(WAKE_LOCK, FOREGROUND_SERVICE)은 Google Mobile Ads SDK와 그 전이 의존성에 의해 포함됩니다.
 
 ## 데이터 삭제 방법
 앱 내 개별 삭제 또는 최근 기록 전체 삭제 기능을 이용하거나, 기기 설정의 앱 데이터 삭제 및 앱 제거를 통해 언제든 저장된 모든 데이터를 삭제할 수 있습니다.
 
 ## 최종 수정일
-최종 수정일: 2026년 12월 29일
+최종 수정일: 2026년 12월 31일

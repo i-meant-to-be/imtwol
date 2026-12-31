@@ -9,3 +9,9 @@ Leave IP or domain blank to send to your local Wi-Fi subnet broadcast address (f
 
 ## 4. External network (DDNS, port forwarding, ARP binding)
 To wake a PC from outside your local network, enter your public IP or DDNS domain and the forwarded UDP port (default 9). Configure UDP port forwarding, a static local IP (DHCP reservation), and static ARP binding on your router.
+
+## 5. Scheduled wake
+In History > Favorites, add or edit a favorite and turn on Scheduled wake to choose a wake time and repeat days. On Android 12 and later, allow Alarms & reminders (SCHEDULE_EXACT_ALARM) so packets are sent on time; if revoked later, the favorite shows a Permission needed badge until re-allowed. Notification permission (Android 13+) is optional for viewing success or failure alerts, and local network access permission (Android 17+) is needed for local targets in the background. Each scheduled wake sends one magic packet without automatic retries, and imported JSON backups restore schedules as turned off until you enable them.
+
+## 6. Troubleshooting scheduled wake
+For local broadcast or private IP targets, your phone must be connected to the same Wi-Fi network at the scheduled time; to wake over cellular or external networks, use a public IP or DDNS domain with router port forwarding and static ARP binding. If scheduled wakes are missed or fail while the screen is off, set imtwol's battery usage to Unrestricted (disable battery optimization) in Android app settings, as manufacturer power-saving features can restrict background alarms or network access. Also verify that exact alarm and local network permissions remain enabled.

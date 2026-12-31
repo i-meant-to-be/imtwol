@@ -210,7 +210,7 @@
     <string name="settings_clear_histories_success">Cleared all recent history.</string>
 
     <string name="settings_guide_title">Wake-on-LAN guide</string>
-    <string name="settings_guide_subtitle">PC BIOS/UEFI, network adapter, and router checklist</string>
+    <string name="settings_guide_subtitle">PC BIOS/UEFI, network, and scheduled wake checklist</string>
     <string name="settings_guide_dialog_title">Wake-on-LAN guide</string>
 
     <string name="settings_version_title">App version</string>
