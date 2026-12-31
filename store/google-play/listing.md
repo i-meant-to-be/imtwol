@@ -40,7 +40,7 @@ Select your saved device and send a standard Wake-on-LAN magic packet with a sin
 Send a wake request by entering the device's MAC address (auto-formatted as you type). Optionally specify an IPv4 address or domain/DDNS (defaults to your local broadcast address), custom port (defaults to 9), and an alias. You can also save it as a favorite while sending.
 
 • Favorites Management & Local Backup
-Save up to 30 devices you wake often. Sort by recently used, date added, or alias. Wake, edit, or delete favorites anytime with instant undo, and export or import your favorites as a local JSON file when switching devices.
+Save up to 30 devices you wake often. Sort by recently used, date added, or alias. Wake, edit, or delete favorites anytime with instant undo. When switching devices, use a local JSON file to transfer favorites and their schedule settings. Imported schedules stay off until you turn them on.
 
 • Recent History
 Automatically saves up to 100 successful wake requests and merges duplicate targets so your list stays clean. Resend with one tap, promote any history item to Favorites, or undo accidental deletions.
@@ -93,7 +93,7 @@ imtwol(I meant to wake my desktop on LAN)은 자주 사용하는 PC나 홈 서�
 MAC 주소(입력 시 두 자리 단위 하이픈 자동 서식)만 입력해도 바로 전송할 수 있습니다. 필요에 따라 IPv4 또는 도메인(DDNS, 미입력 시 로컬 브로드캐스트 자동 사용), 포트(기본값 9), 별칭을 지정하고 전송과 동시에 즐겨찾기에 추가할 수 있습니다.
 
 • 즐겨찾기 관리 및 파일 백업
-자주 깨우는 장비를 최대 30개까지 등록하고 최근 사용 순, 등록 순서, 별칭 순서로 정렬할 수 있습니다. 목록에서 바로 원탭 전송하거나 패킷 전송 없이 단독으로 등록·수정·삭제(실행 취소 지원)할 수 있으며, 기기 변경 시 JSON 파일로 즐겨찾기를 내보내고 불러올 수 있습니다.
+자주 깨우는 장비를 최대 30개까지 등록하고 최근 사용 순, 등록 순서, 별칭 순서로 정렬할 수 있습니다. 목록에서 바로 원탭 전송하거나 패킷 전송 없이 단독으로 등록·수정·삭제(실행 취소 지원)할 수 있습니다. 기기를 바꿀 때 JSON 파일로 즐겨찾기와 예약 설정을 옮길 수 있습니다. 불러온 예약은 직접 켜기 전까지 꺼져 있습니다.
 
 • 최근 기록
 전송에 성공한 기록을 최대 100개까지 자동 저장하며, 같은 대상은 중복 생성하지 않고 최신 시각으로 깔끔하게 병합합니다. 원탭 재전송, 즐겨찾기 승격, 삭제 직후 실행 취소를 지원합니다.

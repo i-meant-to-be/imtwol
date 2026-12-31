@@ -43,6 +43,6 @@
 
 ## 현재 구조와 목표 구조 해석
 저장소가 초기 부트스트랩에서 단계적으로 전환되는 동안 현재 코드와 `목표` 구조를 구분해 해석함.
-- 현재 저장소는 `:app`, `:feature`, `:domain`, `:data` 모듈과 `:app` OS 스플래시 진입(`MainActivity`)·최상위 네비게이션(`navigation/`)·예약 결과 알림 및 DI(`notification/`, `di/`)·`:feature` 공용 UI 기반(`theme/`, `component/`, `common/`)·초기 선로드 및 저장소 손상 복구(`splash/`)·메인 셸 및 연결·기록·설정 탭(`main/`)·즐겨찾기 추가/수정 화면(`favoriteadd/`)이 구성된 상태이며, 선택 모듈 `:common`과 백업 v2 구성 요소가 `목표` 구조를 정의함. AdMob·UMP 실행부는 `:app/ad/`에 둠.
+- 현재 저장소는 `:app`, `:feature`, `:domain`, `:data` 모듈과 `:app` OS 스플래시 진입(`MainActivity`)·최상위 네비게이션(`navigation/`)·예약 결과 알림 및 DI(`notification/`, `di/`)·`:feature` 공용 UI 기반(`theme/`, `component/`, `common/`)·초기 선로드 및 저장소 손상 복구(`splash/`)·메인 셸 및 연결·기록·설정 탭(`main/`)·즐겨찾기 추가/수정 화면(`favoriteadd/`)이 구성된 상태임. 백업 v2는 `:data`의 `backup/`에서 처리하며, `:common`은 선택 모듈임. AdMob·UMP 실행부는 `:app/ad/`에 둠.
 - 목표 모듈이 아직 분리되지 않았다는 사실만으로 문서 불일치로 판단하지 않되, 신규 기능·모듈 구현 시 목표 경계를 준수함.
 - 본 문서와 세부 문서의 코드 조각은 핵심 계약을 설명하기 위한 개념 예시이며 `package`, `import`, 보일러플레이트는 생략함.
