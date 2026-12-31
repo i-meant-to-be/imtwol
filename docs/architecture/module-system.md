@@ -5,8 +5,8 @@
 앱의 기능 범위가 명확하고 추가 화면 확장 가능성이 낮으므로 기능 계층을 여러 모듈로 쪼개지 않고 단일 `:feature` 모듈로 운영하는 실용적 멀티 모듈 구조를 `목표`로 함.
 - **`:app`**: Android 애플리케이션 진입점이자 조립 루트(Composition Root)임. `Application`, `AndroidManifest.xml`, `MainActivity`, 의존성 조립(DI 바인딩 연결), 최상위 화면 네비게이션, 예약 권한·리시버 매니페스트 등록, 결과 알림 채널·`ScheduleNotificationGateway` 구현 및 알림 탭 `기록` 탭 딥링크 연결을 소유함. Google AdMob·UMP SDK, 동의 흐름, 광고 초기화·배너 및 상태/콜백 주입을 소유함.
 - **`:feature`**: 단일 기능 모듈로 [스플래시](../screens/splash.md), [메인](../screens/main.md), [즐겨찾기 추가](../screens/favorite-add.md) 등 모든 화면의 MVI(`Contract`, `ViewModel`), Compose `Screen`·`Content`, 전용 UI 컴포넌트와 테마를 소유함. 광고 영역과 옵션은 `:app`이 전달하는 슬롯과 콜백으로 구성함.
-- **`:domain`**: 순수 Kotlin(JVM) 모듈임. 도메인 모델, MAC 정규화·포트 및 주소 검증 규칙, Repository 인터페이스, UseCase, UI와 무관한 도메인 결과·오류 모델을 소유함. (`목표`: 즐겨찾기 예약 모델·다음 실행 시각 계산기·스케줄러/알림 포트 인터페이스·예약 실행 및 재동기화 UseCase.)
-- **`:data`**: 외부 통신 및 로컬 데이터 접근 구현을 소유함. UDP 매직 패킷 송신 데이터 소스, 네트워크 연결 상태 조회, Typed `DataStore<T>`(JSON `Serializer`) 로컬 저장소, 즐겨찾기 JSON 백업 v2 코덱 및 `:domain`의 Repository 구현체를 담당함. (`목표`: `AlarmManager` 기반 스케줄러 구현, 알람·재동기화 리시버, 스냅샷 예약 필드.)
+- **`:domain`**: 순수 Kotlin(JVM) 모듈임. 도메인 모델(즐겨찾기 예약 모델 포함), MAC 정규화·포트 및 주소 검증 규칙, 다음 실행 시각 계산기, Repository·스케줄러/알림 포트 인터페이스, UseCase(예약 실행·재동기화 포함), UI와 무관한 도메인 결과·오류 모델을 소유함.
+- **`:data`**: 외부 통신 및 로컬 데이터 접근 구현을 소유함. UDP 매직 패킷 송신 데이터 소스, 네트워크 연결 상태 조회, Typed `DataStore<T>`(JSON `Serializer`) 로컬 저장소(스냅샷 예약 필드 포함), 즐겨찾기 JSON 백업 v2 코덱, `AlarmManager` 기반 스케줄러·알람/재동기화 리시버 및 `:domain`의 Repository 구현체를 담당함.
 - **`:common` (선택 사항)**: 둘 이상의 모듈에서 실제로 함께 사용하는 플랫폼 독립 공통 유틸리티나 기반 모델이 생길 때만 추가함. 단일 모듈에서만 쓰는 코드를 모아두는 용도로 미리 생성하지 않음.
 
 ## 의존성 방향과 경계
@@ -77,23 +77,23 @@ imtwol/
 │           └── favoriteadd/             # FavoriteAddContract, FavoriteAddViewModel, FavoriteAddScreen
 ├── domain/                              # 순수 Kotlin 도메인 규칙 및 인터페이스
 │   └── src/main/kotlin/com/imeanttobe/wol/domain/
-│       ├── model/                       # 도메인 모델 및 오류·결과 타입 (목표: FavoriteSchedule, Favorite.schedule)
-│       ├── validator/                   # MAC·주소·포트 정규화·검증 (목표: 예약 검증·다음 실행 시각 계산기)
-│       ├── repository/                  # Repository·포트 인터페이스 (목표: FavoriteScheduleScheduler, ScheduleNotificationGateway)
-│       └── usecase/                     # 도메인 UseCase (목표: ExecuteScheduledWakeOnLanUseCase, SyncFavoriteSchedulesUseCase)
-├── data/                                # UDP·네트워크·로컬·백업·예약(목표) 데이터 소스 및 Repository 구현
+│       ├── model/                       # 도메인 모델 및 오류·결과 타입 (FavoriteSchedule, Favorite.schedule)
+│       ├── validator/                   # MAC·주소·포트 정규화·검증 및 예약 검증·다음 실행 시각 계산기
+│       ├── repository/                  # Repository·포트 인터페이스 (FavoriteScheduleScheduler, ScheduleNotificationGateway)
+│       └── usecase/                     # 도메인 UseCase (ExecuteScheduledWakeOnLanUseCase, SyncFavoriteSchedulesUseCase)
+├── data/                                # UDP·네트워크·로컬·백업·예약 데이터 소스 및 Repository 구현
 │   └── src/main/java/com/imeanttobe/wol/data/
 │       ├── backup/                      # 즐겨찾기 JSON 백업 v2 코덱 및 SAF 게이트웨이
 │       ├── network/                     # UDP 매직 패킷 송신 및 네트워크 상태 확인
-│       ├── local/                       # Typed DataStore<T>, JSON Serializer, 로컬 모델(목표: LocalFavoriteSchedule)
+│       ├── local/                       # Typed DataStore<T>, JSON Serializer, 로컬 모델 (LocalFavoriteSchedule)
 │       ├── locale/                      # AppCompat 기반 앱별 언어 플랫폼 어댑터
-│       ├── schedule/                    # 목표: AlarmManager 스케줄러·알람/재동기화 리시버(goAsync)
+│       ├── schedule/                    # AlarmManager 스케줄러·알람/재동기화 리시버(goAsync)
 │       ├── repository/                  # Repository 구현체 및 매퍼 (WoL·저장소·백업·언어)
 │       └── di/                          # Hilt DI 바인딩 모듈
 └── common/                              # 목표(선택): 다중 모듈 공유 유틸리티 발생 시에만 추가
 ```
 - `:app`의 초기 `ui/theme/` 테마 코드는 `:feature`의 `theme/` 패키지로 이전을 완료했음.
-- **라이브러리 모듈 매니페스트 관리**: Android Library 모듈은 `build.gradle.kts`의 `namespace`만으로 빌드되므로, 별도 컴포넌트나 권한 선언이 없는 모듈(`:feature` 등)은 빈 `AndroidManifest.xml`을 두지 않고 `:app`에서 중앙 관리함. 단, `:data`처럼 권한이 필요한 Android API를 직접 호출해 모듈 단독 Lint(`MissingPermission`) 통과가 필요한 모듈에 한해 최소 권한 매니페스트를 유지함. (`목표`: 예약 구현 시 `:data` 매니페스트에 `SCHEDULE_EXACT_ALARM` 추가.)
+- **라이브러리 모듈 매니페스트 관리**: Android Library 모듈은 `build.gradle.kts`의 `namespace`만으로 빌드되므로, 별도 컴포넌트나 권한 선언이 없는 모듈(`:feature` 등)은 빈 `AndroidManifest.xml`을 두지 않고 `:app`에서 중앙 관리함. 단, `:data`처럼 권한이 필요한 Android API를 직접 호출해 모듈 단독 Lint(`MissingPermission`) 통과가 필요한 모듈에 한해 최소 권한 매니페스트(`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_LOCAL_NETWORK`, `SCHEDULE_EXACT_ALARM`)를 유지함.
 - `settings.gradle.kts`에 모듈이 실제 추가·변경되면 본 문서의 현재 상태 설명도 함께 갱신함.
 - 새 모듈에 기존 명령에 포함되지 않는 실행 대상 테스트가 있으면 [AGENTS.md](../../AGENTS.md) 검증 기준의 동기화 규칙에 따라 관련 문서와 CI 명령을 함께 갱신함.
 
@@ -105,11 +105,11 @@ imtwol/
 - **손상 감지 및 폴백 연계**: JSON 역직렬화 실패 시 `Serializer.readFrom()`에서 `CorruptionException`을 전파하여 [스플래시 화면](../screens/splash.md)의 초기화 복구 및 인메모리 임시 모드 분기와 연결함.
 - **의존성 경계**: 직렬화 모델(`@Serializable`), `DataStore`·SAF `ContentResolver` 접근 및 직렬화용 R8 consumer 규칙(`data/consumer-rules.pro`, `local/` 및 `backup/` 패키지)은 `:data` 내부에만 격리하며 `:domain`, `:feature`, `:app`의 규칙 파일로 유출하지 않음.
 - **앱 언어 설정 분리**: `AppLanguage`(`SYSTEM`, `KOREAN`, `ENGLISH`)는 OS 앱별 언어 설정과의 이중 원본 충돌을 막고 저장소 손상·임시 모드에서도 독립 동작하도록 `DataStore` 스냅샷에 중복 저장하지 않으며, AndroidX `AppCompatDelegate`와 OS `LocaleManager`(API 33+)를 단일 원본으로 연동하는 `AppLanguageRepository`로 관리함. 세부 문구·문자열·로케일 규칙은 [UX 라이팅·국제화 컨벤션](../conventions/ux-writing-i18n.md)을 따름.
-- **예약 필드 하위 호환 및 저장소 폴백 (`목표`)**: `LocalFavorite`에 기본값이 `null`인 선택적 `schedule`(`LocalFavoriteSchedule? = null`)을 추가하고 `ignoreUnknownKeys = true`를 유지해 별도 마이그레이션 없이 기존 스냅샷과 호환함. 임시 모드 진입 시 기존 기기 등록 알람을 변경·삭제하지 않으며, `초기화 후 시작` 시 등록된 모든 알람을 일괄 해제함(API 34+는 `AlarmManager.cancelAll()`, API 30–33은 메인 스냅샷 밖 경량 레지스트리에 보관된 등록 알람 식별자 집합을 순회해 해제).
+- **예약 필드 하위 호환 및 저장소 폴백**: `LocalFavorite`에 기본값이 `null`인 선택적 `schedule`(`LocalFavoriteSchedule? = null`)을 추가하고 `ignoreUnknownKeys = true`를 유지해 별도 마이그레이션 없이 기존 스냅샷과 호환함. 임시 모드 진입 시 기존 기기 등록 알람을 변경·삭제하지 않으며, `초기화 후 시작` 시 등록된 모든 알람을 일괄 해제함(API 34+는 `AlarmManager.cancelAll()`, API 30–33은 메인 스냅샷 밖 경량 레지스트리에 보관된 등록 알람 식별자 집합을 순회해 해제).
 - **광고 설정 필드 하위 호환**을 위해 `LocalWolSnapshot`에 기본값이 `true`인 `isAdEnabled: Boolean = true`를 추가하고 `ignoreUnknownKeys = true`를 유지해 별도 마이그레이션 없이 기존 스냅샷과 호환함.
 
-## 백그라운드 예약·알림 계약 (목표)
-정확한 알람 실행과 결과 알림의 모듈별 기술 계약을 정의함. 도메인 정책은 [기능 정책서](../wiki.md#즐겨찾기-예약-전송-목표)를 따름.
+## 백그라운드 예약·알림 계약
+정확한 알람 실행과 결과 알림의 모듈별 기술 계약을 정의함. 도메인 정책은 [기능 정책서](../wiki.md#즐겨찾기-예약-전송)를 따름.
 - **`:domain` 예약 모델·계산·포트**: `FavoriteSchedule(enabled, hour, minute, daysOfWeek)`은 `java.time.DayOfWeek` 기반 순수 JVM 모델로 두고, 유효성 검증 및 다음 실행 시각 계산기는 `ZonedDateTime`·`ZoneId`로 구현함. 포트 인터페이스 `FavoriteScheduleScheduler`(권한 확인, 단건 등록·해제, 전체 재동기화, 일괄 해제)와 `ScheduleNotificationGateway`(성공·실패 결과 알림)만 소유함.
 - **`:domain` UseCase 연계 및 stale 가드**:
   - `ExecuteScheduledWakeOnLanUseCase`는 먼저 `readSnapshot()`으로 대상 즐겨찾기 존재, `schedule?.enabled == true`, 저장소 정상 여부를 확인하고 손상·불일치 상태면 무음 중단 및 해당 알람을 해제하며, 일시적 I/O 실패 시에는 알람을 유지한 채 무음 중단함. 조건 충족 시 `SendWakeOnLanUseCase(target, alias)`(`saveToFavorite = false`)를 호출해 최근 기록 저장과 `lastUsedAtEpochMillis` 갱신을 재사용한 뒤, `CancellationException`을 제외한 송신·알림 오류 여부와 무관하게 다음 회차 알람 재등록을 보장함.
