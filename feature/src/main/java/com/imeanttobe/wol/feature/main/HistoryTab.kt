@@ -16,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,8 +45,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -63,20 +67,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imeanttobe.wol.domain.model.Favorite
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteSortOrder
 import com.imeanttobe.wol.domain.model.SendHistory
 import com.imeanttobe.wol.domain.model.TargetHost
 import com.imeanttobe.wol.domain.model.ThemeMode
 import com.imeanttobe.wol.domain.model.WolTarget
 import com.imeanttobe.wol.feature.R
+import com.imeanttobe.wol.feature.common.FavoriteScheduleFormatter
 import com.imeanttobe.wol.feature.common.HistoryTimestampFormatter
 import com.imeanttobe.wol.feature.common.UiText
 import com.imeanttobe.wol.feature.common.WolMessageMapper
 import com.imeanttobe.wol.feature.common.WolTargetFormatter
 import com.imeanttobe.wol.feature.common.asString
+import com.imeanttobe.wol.feature.common.hasRuntimePermission
 import com.imeanttobe.wol.feature.common.openAppDetailsSettings
+import com.imeanttobe.wol.feature.common.rememberIs24HourFormat
 import com.imeanttobe.wol.feature.component.TemporaryModeBanner
 import com.imeanttobe.wol.feature.theme.ImtwolTheme
 import kotlinx.coroutines.Job
@@ -110,6 +121,9 @@ fun HistoryTab(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var timeFormatRefreshTick by remember { mutableIntStateOf(0) }
+    val is24HourFormat = rememberIs24HourFormat(refreshKey = timeFormatRefreshTick)
     val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
     val currentOnNavigateToFavoriteAdd by rememberUpdatedState(onNavigateToFavoriteAdd)
     val currentOnFocusSegmentConsumed by rememberUpdatedState(onFocusSegmentConsumed)
@@ -120,6 +134,20 @@ fun HistoryTab(
         ) { granted ->
             viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted))
         }
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    timeFormatRefreshTick += 1
+                    viewModel.onIntent(HistoryIntent.RefreshExactAlarmPermission)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(focusSegmentRequestId, focusSegment) {
         if (focusSegmentRequestId > 0 && focusSegment != null) {
@@ -152,10 +180,13 @@ fun HistoryTab(
                 }
 
                 HistoryEffect.RequestLocalNetworkPermission -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                        !context.hasRuntimePermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    ) {
                         permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
                     } else {
-                        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = false))
+                        viewModel.onIntent(HistoryIntent.OnLocalNetworkPermissionResult(granted = true))
                     }
                 }
 
@@ -180,6 +211,7 @@ fun HistoryTab(
         },
         modifier = modifier,
         bottomOverlayPadding = bottomOverlayPadding,
+        is24HourFormat = is24HourFormat,
     )
 }
 
@@ -189,6 +221,7 @@ fun HistoryContent(
     onIntent: (HistoryIntent) -> Unit,
     modifier: Modifier = Modifier,
     bottomOverlayPadding: Dp = 0.dp,
+    is24HourFormat: Boolean = rememberIs24HourFormat(),
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -224,6 +257,7 @@ fun HistoryContent(
                             uiState = uiState,
                             onIntent = onIntent,
                             bottomOverlayPadding = bottomOverlayPadding,
+                            is24HourFormat = is24HourFormat,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -333,6 +367,7 @@ private fun FavoritesSection(
     uiState: HistoryUiState,
     onIntent: (HistoryIntent) -> Unit,
     bottomOverlayPadding: Dp,
+    is24HourFormat: Boolean,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.favorites.isEmpty()) {
@@ -417,6 +452,8 @@ private fun FavoritesSection(
             ) { favorite ->
                 FavoriteItemCard(
                     favorite = favorite,
+                    canScheduleExactAlarms = uiState.canScheduleExactAlarms,
+                    is24HourFormat = is24HourFormat,
                     isSendingThisItem = uiState.sendingItemKey == favoriteSendingKey(favorite.id),
                     isSendingAny = uiState.isSending,
                     canModifyStorage = uiState.canModifyStorage && !uiState.isMutatingFavorite(favorite.id),
@@ -497,6 +534,8 @@ private fun FavoriteSortSelectorRow(
 @Composable
 private fun FavoriteItemCard(
     favorite: Favorite,
+    canScheduleExactAlarms: Boolean,
+    is24HourFormat: Boolean,
     isSendingThisItem: Boolean,
     isSendingAny: Boolean,
     canModifyStorage: Boolean,
@@ -542,6 +581,13 @@ private fun FavoriteItemCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                favorite.schedule?.takeIf { it.enabled }?.let { schedule ->
+                    FavoriteScheduleBadges(
+                        schedule = schedule,
+                        is24HourFormat = is24HourFormat,
+                        canScheduleExactAlarms = canScheduleExactAlarms,
+                    )
+                }
             }
 
             IconButton(
@@ -805,6 +851,54 @@ private fun RecentHistoryItemCard(
 }
 
 @Composable
+private fun FavoriteScheduleBadges(
+    schedule: FavoriteSchedule,
+    is24HourFormat: Boolean,
+    canScheduleExactAlarms: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val summary = FavoriteScheduleFormatter.formatSummary(schedule = schedule, is24HourFormat = is24HourFormat)
+    val summaryCd = stringResource(id = R.string.favorite_schedule_summary_cd, summary)
+
+    FlowRow(
+        modifier = modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = ImtwolTheme.colors.surfaceElevated,
+            contentColor = ImtwolTheme.colors.onBackground,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = summaryCd },
+        ) {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+
+        if (!canScheduleExactAlarms) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = ImtwolTheme.colors.warningSurface,
+                contentColor = ImtwolTheme.colors.onWarningSurface,
+            ) {
+                Text(
+                    text = stringResource(id = R.string.favorite_schedule_permission_required_badge),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun HistoryEmptyState(
     @DrawableRes iconResId: Int,
     title: String,
@@ -856,6 +950,7 @@ private val PreviewFavoriteOne =
             ),
         alias = "Home desktop",
         createdAtEpochMillis = 1_000L,
+        schedule = FavoriteSchedule.defaultEnabled(),
     )
 
 private val PreviewFavoriteTwo =
@@ -904,8 +999,31 @@ private fun HistoryFavoritesLightPreview() {
                         selectedSegment = HistorySegment.FAVORITES,
                         favorites = listOf(PreviewFavoriteOne, PreviewFavoriteTwo),
                         favoriteTargets = setOf(PreviewFavoriteOne.target, PreviewFavoriteTwo.target),
+                        canScheduleExactAlarms = true,
                     ),
                 onIntent = {},
+                is24HourFormat = true,
+            )
+        }
+    }
+}
+
+@Preview(name = "Favorites Permission Warning Dark (EN)", locale = "en", showBackground = true)
+@Preview(name = "Favorites Permission Warning Dark (KO)", locale = "ko", showBackground = true)
+@Composable
+private fun HistoryFavoritesPermissionWarningDarkPreview() {
+    ImtwolTheme(themeMode = ThemeMode.DARK) {
+        Surface(color = ImtwolTheme.colors.background) {
+            HistoryContent(
+                uiState =
+                    HistoryUiState(
+                        selectedSegment = HistorySegment.FAVORITES,
+                        favorites = listOf(PreviewFavoriteOne, PreviewFavoriteTwo),
+                        favoriteTargets = setOf(PreviewFavoriteOne.target, PreviewFavoriteTwo.target),
+                        canScheduleExactAlarms = false,
+                    ),
+                onIntent = {},
+                is24HourFormat = false,
             )
         }
     }

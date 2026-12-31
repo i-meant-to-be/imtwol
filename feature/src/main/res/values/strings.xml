@@ -16,6 +16,8 @@
     <string name="error_host_invalid_format">Enter a valid IPv4 address or domain.</string>
     <string name="error_port_not_a_number">Enter a numeric port.</string>
     <string name="error_port_out_of_range">Enter a port between 1 and 65535.</string>
+    <string name="error_schedule_empty_days">Select at least one repeat day.</string>
+    <string name="error_schedule_invalid_time">Select a valid schedule time.</string>
 
     <string name="wol_send_success">Magic packet sent.</string>
     <string name="error_send_no_network">No network connection. Check your connection and try again.</string>
@@ -90,6 +92,34 @@
     <string name="favorite_send_cd">Send magic packet to %1$s</string>
     <string name="favorite_more_cd">More options for %1$s</string>
 
+    <string name="schedule_day_mon_chip">M</string>
+    <string name="schedule_day_tue_chip">T</string>
+    <string name="schedule_day_wed_chip">W</string>
+    <string name="schedule_day_thu_chip">T</string>
+    <string name="schedule_day_fri_chip">F</string>
+    <string name="schedule_day_sat_chip">S</string>
+    <string name="schedule_day_sun_chip">S</string>
+    <string name="schedule_day_mon_short">Mon</string>
+    <string name="schedule_day_tue_short">Tue</string>
+    <string name="schedule_day_wed_short">Wed</string>
+    <string name="schedule_day_thu_short">Thu</string>
+    <string name="schedule_day_fri_short">Fri</string>
+    <string name="schedule_day_sat_short">Sat</string>
+    <string name="schedule_day_sun_short">Sun</string>
+    <string name="schedule_day_mon_full">Monday</string>
+    <string name="schedule_day_tue_full">Tuesday</string>
+    <string name="schedule_day_wed_full">Wednesday</string>
+    <string name="schedule_day_thu_full">Thursday</string>
+    <string name="schedule_day_fri_full">Friday</string>
+    <string name="schedule_day_sat_full">Saturday</string>
+    <string name="schedule_day_sun_full">Sunday</string>
+    <string name="schedule_days_every_day">Every day</string>
+    <string name="schedule_days_weekdays">Weekdays</string>
+    <string name="schedule_days_weekends">Weekends</string>
+    <string name="favorite_schedule_summary_format">%1$s · %2$s</string>
+    <string name="favorite_schedule_summary_cd">Scheduled wake: %1$s</string>
+    <string name="favorite_schedule_permission_required_badge">Permission needed</string>
+
     <string name="history_empty_title">No recent history yet</string>
     <string name="history_empty_description">Devices you wake from Connection will appear here.</string>
     <string name="history_empty_temporary_description">Recent history is not recorded while running in temporary mode.</string>
@@ -106,6 +136,21 @@
     <string name="favorite_edit_loading_cd">Loading favorite details</string>
     <string name="favorite_add_saving_cd">Saving favorite</string>
     <string name="favorite_edit_missing_action">Go back</string>
+    <string name="favorite_add_schedule_title">Scheduled wake</string>
+    <string name="favorite_add_schedule_description">Send a magic packet automatically on the selected days and time.</string>
+    <string name="favorite_add_schedule_time_label">Wake time</string>
+    <string name="favorite_add_schedule_time_cd">Select wake time, current value %1$s</string>
+    <string name="favorite_add_schedule_days_label">Repeat days</string>
+    <string name="favorite_add_schedule_time_picker_title">Select wake time</string>
+    <string name="favorite_add_schedule_time_picker_confirm">Set time</string>
+    <string name="favorite_add_schedule_exact_alarm_banner_title">Permission needed</string>
+    <string name="favorite_add_schedule_exact_alarm_banner_description">Allow exact alarm permission in system settings to run scheduled wake on time.</string>
+    <string name="favorite_add_schedule_exact_alarm_dialog_title">Allow exact alarms</string>
+    <string name="favorite_add_schedule_exact_alarm_dialog_description">imtwol needs exact alarm permission to send scheduled magic packets on time. Allow it in system settings and return to save.</string>
+    <string name="favorite_add_saved_local_network_warning">Saved to favorites. Scheduled wake may fail in the background without local network access permission. Allow it in app settings.</string>
+    <string name="favorite_edit_saved_local_network_warning">Updated favorite. Scheduled wake may fail in the background without local network access permission. Allow it in app settings.</string>
+    <string name="favorite_add_saved_notification_warning">Saved to favorites. Scheduled result notifications will be skipped without notification permission.</string>
+    <string name="favorite_edit_saved_notification_warning">Updated favorite. Scheduled result notifications will be skipped without notification permission.</string>
 
     <string name="settings_section_general">General</string>
     <string name="settings_section_data">Data</string>

@@ -19,7 +19,7 @@ complexity:
     ignoreAnnotated:
       - 'Composable'
   LongParameterList:
-    # Compose UI components, Hilt @Inject constructors, and test fixture builders with defaults are allowed.
+    # Compose UI components, Hilt @Inject/@AssistedInject constructors, and test fixture builders with defaults are allowed.
     excludes:
       - '**/test/**'
       - '**/androidTest/**'
@@ -27,6 +27,7 @@ complexity:
     ignoreAnnotated:
       - 'Composable'
       - 'Inject'
+      - 'AssistedInject'
   TooManyFunctions:
     # Allow well-decomposed private helpers and @Preview functions without inflating function counts.
     ignorePrivate: true
