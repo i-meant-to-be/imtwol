@@ -5,6 +5,7 @@ import com.imeanttobe.wol.domain.model.BackupFavoriteEntry
 import com.imeanttobe.wol.domain.model.Favorite
 import com.imeanttobe.wol.domain.model.FavoriteBackupReadResult
 import com.imeanttobe.wol.domain.model.FavoriteBackupWriteResult
+import com.imeanttobe.wol.domain.model.FavoriteSchedule
 import com.imeanttobe.wol.domain.model.FavoriteTransferError
 import com.imeanttobe.wol.domain.model.SnapshotMutation
 import com.imeanttobe.wol.domain.model.StorageMode
@@ -44,6 +45,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.DayOfWeek
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FavoriteTransferViewModelTest {
@@ -73,6 +75,7 @@ class FavoriteTransferViewModelTest {
                             listOf(
                                 BackupFavoriteEntry.Parsed(
                                     WolTargetInput("11:22:33:44:55:66", "192.168.0.20", "9", "Office PC"),
+                                    schedule = FavoriteSchedule(true, 7, 30, setOf(DayOfWeek.MONDAY)),
                                 ),
                                 BackupFavoriteEntry.Malformed,
                             ),
@@ -108,14 +111,17 @@ class FavoriteTransferViewModelTest {
             advanceUntilIdle()
             assertEquals(FavoriteTransferEffect.LaunchImportPicker, effects.last())
 
+            val countBeforeImport = effects.size
             viewModel.onIntent(FavoriteTransferIntent.ImportFromUri("content://backup/in.json"))
             advanceUntilIdle()
             assertEquals(2, viewModel.uiState.value.favoriteCount)
             assertEquals(
-                FavoriteTransferEffect.ShowSnackbar(
-                    UiText.StringResource(R.string.favorite_import_partial_success, 1, 1),
+                listOf(
+                    FavoriteTransferEffect.ShowSnackbar(
+                        UiText.StringResource(R.string.favorite_import_partial_success_with_disabled_schedule, 1, 1),
+                    ),
                 ),
-                effects.last(),
+                effects.drop(countBeforeImport),
             )
             assertFalse(viewModel.uiState.value.isImporting)
 

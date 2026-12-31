@@ -63,12 +63,24 @@ object FavoriteBackupMessageMapper {
     private fun toSummaryMessage(summary: FavoriteImportSummary): UiText =
         when {
             summary.addedCount > 0 && summary.skippedCount == 0 -> {
-                UiText.StringResource(R.string.favorite_import_success, summary.addedCount)
+                val message =
+                    if (summary.hasDisabledImportedSchedule) {
+                        R.string.favorite_import_success_with_disabled_schedule
+                    } else {
+                        R.string.favorite_import_success
+                    }
+                UiText.StringResource(message, summary.addedCount)
             }
 
             summary.addedCount > 0 -> {
+                val message =
+                    if (summary.hasDisabledImportedSchedule) {
+                        R.string.favorite_import_partial_success_with_disabled_schedule
+                    } else {
+                        R.string.favorite_import_partial_success
+                    }
                 UiText.StringResource(
-                    R.string.favorite_import_partial_success,
+                    message,
                     summary.addedCount,
                     summary.skippedCount,
                 )
